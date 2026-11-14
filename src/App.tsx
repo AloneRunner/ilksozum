@@ -54,7 +54,7 @@ export default function App(): React.ReactNode {
     // Update speech language
     setSpeechLanguage(getCurrentLanguage());
     // Update document title based on language
-    const appName = t('app.name', 'İlk Sözüm: Otizm & Okul Öncesi');
+    const appName = t('app.name', 'İlk Sözüm: Otizm & Özel Eğitim');
     document.title = appName;
     // Update meta description
     const appDescription = t('app.description', 'Çocuklar için kelimeleri, kavramları ve sesleri öğreten interaktif eğitici kartlar.');

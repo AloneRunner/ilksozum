@@ -1,3 +1,5 @@
+import { ALL_SUB_ACHIEVEMENTS } from '../../constants.ts';
+import { sonCalismaYaz } from '../../utils/sonCalisma.ts';
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { lazyGuvenli as lazy } from '../../utils/lazyGuvenli.ts';
 import { haftaninKagitlari } from '../worksheets/etkinlikKagitlari.ts';
@@ -69,8 +71,8 @@ const YuksekAlcakCalis = lazy(() => import('../ozel/YuksekAlcakCalis.tsx'));
 const TersDuzCalis = lazy(() => import('../ozel/TersDuzCalis.tsx'));
 const CiftCalis = lazy(() => import('../ozel/CiftCalis.tsx'));
 const IlkSonCalis = lazy(() => import('../ozel/IlkSonCalis.tsx'));
-type CiftKonu = 'islakKuru' | 'sicakSoguk' | 'aciTatli' | 'gurultuluSessiz' | 'kirisikDuz' | 'tekCift' | 'butunYarim' | 'azCok' | 'kacTane' | 'doluBos' | 'kalabalikTenha' | 'icDis' | 'yanYana' | 'sagSol' | 'arasinda' | 'yakinUzak' | 'duyular' | 'puruzlu' | 'sivriKut';
-const CIFT_ETKINLIK: Record<CiftKonu, ActivityType> = { islakKuru: ActivityType.WetDry, sicakSoguk: ActivityType.HotCold, aciTatli: ActivityType.BitterSweet, gurultuluSessiz: ActivityType.NoisyQuiet, kirisikDuz: ActivityType.KirisikDuzgun, tekCift: ActivityType.OddEven, butunYarim: ActivityType.HalfQuarterWhole, azCok: ActivityType.FewMuch, kacTane: ActivityType.CountMatch, doluBos: ActivityType.FullEmpty, kalabalikTenha: ActivityType.KalabalikTenha, icDis: ActivityType.InsideOutside, yanYana: ActivityType.BesideOpposite, sagSol: ActivityType.LeftRight, arasinda: ActivityType.Between, yakinUzak: ActivityType.NearFar, duyular: ActivityType.Senses, puruzlu: ActivityType.RoughSmooth, sivriKut: ActivityType.SivriKut };
+type CiftKonu = 'islakKuru' | 'sicakSoguk' | 'aciTatli' | 'gurultuluSessiz' | 'kirisikDuz' | 'tekCift' | 'butunYarim' | 'azCok' | 'kacTane' | 'doluBos' | 'kalabalikTenha' | 'icDis' | 'yanYana' | 'sagSol' | 'arasinda' | 'yakinUzak' | 'duyular' | 'puruzlu' | 'sivriKut' | 'acikKapali' | 'saglamKirik' | 'tazeCuruk' | 'cozukDugumlu' | 'eskiYeni' | 'temizKirli' | 'daginikDuzenli' | 'duzEgri' | 'canliCansiz' | 'acTok' | 'gencYasli' | 'calisiyorDinleniyor' | 'yenirYenmez' | 'tehlikeliGuvenli' | 'duygular' | 'buKimin';
+const CIFT_ETKINLIK: Record<CiftKonu, ActivityType> = { islakKuru: ActivityType.WetDry, sicakSoguk: ActivityType.HotCold, aciTatli: ActivityType.BitterSweet, gurultuluSessiz: ActivityType.NoisyQuiet, kirisikDuz: ActivityType.KirisikDuzgun, tekCift: ActivityType.OddEven, butunYarim: ActivityType.HalfQuarterWhole, azCok: ActivityType.FewMuch, kacTane: ActivityType.CountMatch, doluBos: ActivityType.FullEmpty, kalabalikTenha: ActivityType.KalabalikTenha, icDis: ActivityType.InsideOutside, yanYana: ActivityType.BesideOpposite, sagSol: ActivityType.LeftRight, arasinda: ActivityType.Between, yakinUzak: ActivityType.NearFar, duyular: ActivityType.Senses, puruzlu: ActivityType.RoughSmooth, sivriKut: ActivityType.SivriKut, acikKapali: ActivityType.OpenClosed, saglamKirik: ActivityType.BrokenIntact, tazeCuruk: ActivityType.TazeBayat, cozukDugumlu: ActivityType.DugumCozuk, eskiYeni: ActivityType.OldNew, temizKirli: ActivityType.CleanDirty, daginikDuzenli: ActivityType.MessyClean, duzEgri: ActivityType.StraightCurved, canliCansiz: ActivityType.AliveLifeless, acTok: ActivityType.HungryFull, gencYasli: ActivityType.YoungOld, calisiyorDinleniyor: ActivityType.TembelCaliskan, yenirYenmez: ActivityType.YenirYenmez, tehlikeliGuvenli: ActivityType.TehlikeliGuvenli, duygular: ActivityType.Emotions, buKimin: ActivityType.WhoseIsThis };
 const SekilOgren = lazy(() => import('../kutu/SekilOgren.tsx'));
 const TabagaKoy = lazy(() => import('../kutu/TabagaKoy.tsx'));
 const LineTracingScreen = lazy(() => import('../LineTracingScreen.tsx'));
@@ -211,6 +213,7 @@ export const AppRouter = () => {
             return;
         }
         ctx.profile.updateActivityAttempt(String(act));
+        sonCalismaYaz(ALL_SUB_ACHIEVEMENTS.find((s) => s.id === act)?.name);
         ctx.activity.setActivityType(act);
         setScreenState(ScreenState.Loading);
         const { fetchConceptActivityData } = await import('../../services/contentService.ts');
@@ -584,9 +587,10 @@ export const AppRouter = () => {
     switch (screenState) {
         case ScreenState.Loading: return <div className="flex items-center justify-center h-full w-full"><Spinner /></div>;
 
-        case ScreenState.ProfileSelection: return <ProfileSelectionScreen profiles={ctx.profile.profiles} onSelectProfile={(p) => { ctx.profile.handleSelectProfile(p); setScreenState(ScreenState.MainMenu); }} onCreateProfile={(n, a) => { ctx.profile.handleCreateProfile(n, a); setScreenState(ScreenState.MainMenu); }} onBack={() => setScreenState(ScreenState.MainMenu)} />;
+        case ScreenState.ProfileSelection: return <ProfileSelectionScreen profiles={ctx.profile.profiles} onSelectProfile={(p) => { ctx.profile.handleSelectProfile(p); setScreenState(ScreenState.MainMenu); }} onCreateProfile={(n, a, ek) => { ctx.profile.handleCreateProfile(n, a, ek); setScreenState(ScreenState.MainMenu); }} onUpdateProfile={ctx.profile.handleUpdateProfile} onBack={() => setScreenState(ScreenState.MainMenu)} />;
 
         case ScreenState.MainMenu: return <MainMenuScreen
+            onOgrenciler={() => setScreenState(ScreenState.ProfileSelection)}
             onSelectCategory={async (category) => {
                 if (beceriBul(category as BeceriId)) { setAktifBeceri(category as BeceriId); setScreenState(ScreenState.SkillMenu); return; }
                 if (category === 'reports') { setScreenState(ScreenState.ParentReport); return; }

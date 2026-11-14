@@ -5,7 +5,7 @@ import { ActivityType } from '../types.ts';
 
 export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'oyunOdasi';
 export type BeceriEkran = 'basara' | 'basara2' | 'sesTaklit' | 'besNBirK' | 'agiz' | 'tuvalet' | 'saat'
-  | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'sesinYeri' | 'islevselOkuma' // özel eğitim (ozel/OzelEkran.tsx)
+  | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'kediyiYakala' | 'sesinYeri' | 'islevselOkuma' // özel eğitim (ozel/OzelEkran.tsx)
   | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar';
 
 interface OgeTemel { emoji: string; baslik: string; alt: string; sadeceTr?: boolean }
@@ -77,6 +77,7 @@ export const BECERILER: Beceri[] = [
       o('memoryMatch', '🎴', 'Hafıza Çiftleri', 'Eşleşen kartları aç'),
       o('colorSequence', '🔴', 'Renk Sırası', 'Yanan renklere sırayla bas'),
       o('waitAndPress', '🚦', 'Bekle ve Bas', 'Kırmızıda bekle, yeşilde bas'),
+      { tur: 'ekran', ekran: 'kediyiYakala', emoji: '🐾', baslik: 'Kediyi Yakala', alt: 'Kedi çıkınca dokun' },
       e(ActivityType.SequencingStories, '🎞️', 'Olay Sıralama', 'Hikâyeyi doğru sıraya diz'),
       e(ActivityType.PatternCompletion, '🔷', 'Örüntü Tamamlama', 'Sıradakini bul'),
       e(ActivityType.Sudoku, '🧩', 'Görsel Sudoku', 'Eksik parçayı tamamla'),
@@ -125,7 +126,7 @@ export const BECERILER: Beceri[] = [
     ],
   },
   {
-    id: 'oyunOdasi', emoji: '🎈', baslik: 'Oyun Odası', alt: 'Ödül ve rahatlama oyunları',
+    id: 'oyunOdasi', emoji: '🎈', baslik: 'Mola Köşesi', alt: 'Mola ve rahatlama oyunları',
     renk: 'from-fuchsia-400 to-purple-500',
     ogeler: [
       o('bubblePop', '🫧', 'Baloncuk Patlat', 'Baloncuklara dokun'),

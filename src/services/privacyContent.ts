@@ -6,10 +6,10 @@ const enPolicyTitle = "Privacy Policy";
 const trSections = [
     {
         title: "1. Giriş",
-        content: `<strong>Uygulama Adı:</strong> İlk Sözüm: Otizm & Okul Öncesi<br>
+        content: `<strong>Uygulama Adı:</strong> İlk Sözüm: Otizm & Özel Eğitim<br>
                   <strong>Geliştirici:</strong> Ozarik<br>
                   <strong>Son Güncelleme:</strong> 11 Ekim 2026<br><br>
-                  "İlk Sözüm: Otizm & Okul Öncesi" ("Uygulama") olarak, kullanıcılarımızın ve özellikle çocuklarımızın gizliliğini korumaya büyük önem veriyoruz. Bu gizlilik politikası, uygulamamızın hangi verileri nasıl kullandığını şeffaf bir şekilde açıklamaktadır.`
+                  "İlk Sözüm: Otizm & Özel Eğitim" ("Uygulama") olarak, kullanıcılarımızın ve özellikle çocuklarımızın gizliliğini korumaya büyük önem veriyoruz. Bu gizlilik politikası, uygulamamızın hangi verileri nasıl kullandığını şeffaf bir şekilde açıklamaktadır.`
     },
     {
         title: "2. Toplanan Veriler ve Cihaz Üzerinde Saklama",

@@ -15,6 +15,7 @@ for (const d of V.DURUMLAR) { metinler.push(`${d.durum} Nasıl hisseder?`, d.dog
 for (const g of V.ZAMIR_GRUPLARI) for (const z of g) { metinler.push(z.soz, `Evet! ${z.soz}`, V.zamirSoru(z)); }
 for (const m of V.MEVSIMLER) { metinler.push(m.ad, `Hangisi ${m.ad.toLocaleLowerCase('tr-TR')}?`, m.agacSoz, m.cocukSoz, `Evet! ${m.agacSoz}`, `Evet! ${m.cocukSoz}`); }
 for (const k of V.KEDILER) metinler.push(`Buldun! ${k.yer}`);
+for (const h of Object.keys(V.YAKALA_HEDEFLER)) metinler.push(V.yakalaCumle(h));
 // Sesin Yeri ve İşlevsel Okuma (sözcüklerin kendisi ve "Evet, bu elma." zaten kayıtlı)
 metinler.push('Bir ses seç.', V.OKUMA_SORU, V.YAZI_SORU);
 for (const h of V.SES_HARFLERI) metinler.push(V.sesinYeriSoru(h));
@@ -72,6 +73,21 @@ for (const l of [CK.PURUZLU, CK.SIVRI_KUT, CK.DIKENLI, CK.TEK_CIFT, CK.DOLU_BOS,
 for (const p of CK.PARCALI) for (const k of ['bütün', 'yarım', 'çeyrek']) metinler.push(CK.parcaSoru(p.ad, k), CK.parcaDogru(p.ad, k), CK.taniSoz(CK.parcaDogru(p.ad, k)));
 for (const a of CK.AZ_COK_NESNE) for (const k of ['az', 'çok']) metinler.push(CK.azCokSoru(a, k), CK.azCokDogru(a, k), CK.taniSoz(CK.azCokDogru(a, k)));
 metinler.push(CK.KAC_SORU);
+// Gökhan Hoca 14 Kasım: Nesnenin Hali, Ben ve Çevrem (src/data/halKavramlar.ts)
+const HK = await import(new URL('../../src/data/halKavramlar.ts', import.meta.url).href);
+for (const l of [HK.ACIK_KAPALI, HK.SAGLAM_KIRIK, HK.TAZE_CURUK, HK.TAZE_BAYAT, HK.COZUK_DUGUMLU, HK.ESKI_YENI, HK.TEMIZ_KIRLI, HK.DAGINIK_DUZENLI, HK.DUZ_EGRI, HK.CANLI_CANSIZ, HK.CANLI_CANSIZ_ILERI,
+  HK.AC_TOK, HK.AC_TOK_HAYVAN, HK.GENC_YASLI, HK.BEBEK_COCUK, HK.COCUK_YETISKIN, HK.YAVRU_YETISKIN, HK.CALISIYOR_DINLENIYOR, HK.YENIR_BENZER, HK.TEHLIKELI_GUVENLI])
+  for (const s of l) for (const y of [s.a, s.b]) metinler.push(y.soru, y.dogru, CK.taniSoz(y.dogru));
+metinler.push(HK.CANLI_ACIKLAMA, HK.YENMEZ_UYARI, HK.yenirSoru(true), HK.yenirSoru(false));
+for (const a of HK.YENIR_BELIRGIN) metinler.push(HK.yenirDogru(a, true), CK.taniSoz(HK.yenirDogru(a, true)));
+for (const a of HK.YENMEZ_BELIRGIN) metinler.push(HK.yenirDogru(a, false), CK.taniSoz(HK.yenirDogru(a, false)));
+metinler.push(HK.BU_KIMIN_SORU);
+// İfade Tahtası: vücut haritası ve yeni hızlı kartlar
+const VH = await import(new URL('../../src/data/vucutHaritasi.ts', import.meta.url).href);
+for (const b of VH.AGRI_BOLGELER) metinler.push(`${b.cumle}.`);
+metinler.push(VH.AGRI_SORU, 'Bekle.', 'İstemiyorum.', 'Mola.');
+for (const s of HK.SAHIPLIK) metinler.push(HK.buKiminDogru(s), CK.taniSoz(HK.buKiminDogru(s)));
+for (const d of ['mutlu', 'üzgün', 'kızgın', 'korkmuş', 'şaşkın']) metinler.push(HK.duyguSoru(d), HK.duyguDogru(d), CK.taniSoz(HK.duyguDogru(d)));
 for (const a of CK.KAC_NESNE) for (const n of [1, 2, 3, 4, 5]) metinler.push(CK.kacDogru(n, a), CK.taniSoz(CK.kacDogru(n, a)));
 metinler.push(CK.DOKUNMA_SORU, CK.DOKUNMA_KURAL, CK.SES_CIKARIYOR, CK.SES_CIKARMIYOR);
 for (const s of CK.DOKUNMA_SICAK) metinler.push(CK.dokunmaDogru(s.ad));

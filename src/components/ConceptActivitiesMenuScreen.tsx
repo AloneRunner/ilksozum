@@ -330,22 +330,22 @@ const buildEskiTabs = (lang: ReturnType<typeof getCurrentLanguage>): ConceptTab[
         },
         {
           type: ActivityType.BrokenIntact,
-          title: isTr ? "Kırık / Sağlam" : t("concepts.activities.brokenIntact", "Broken / Intact"),
+          title: isTr ? "Sağlam / Kırık" : t("concepts.activities.brokenIntact", "Intact / Broken"),
           subtitle: isTr ? "Durumları ayırt et" : t("concepts.subtitles.distinguishCondition", "Distinguish condition"),
         },
         {
           type: ActivityType.TembelCaliskan,
-          title: isTr ? "Tembel / Çalışkan" : t("concepts.activities.tembelCaliskan", "Lazy / Hardworking"),
-          subtitle: isTr ? "Hareketi karşılaştır" : t("concepts.subtitles.compareActivity", "Compare activity levels"),
+          title: isTr ? "Çalışıyor / Dinleniyor" : t("concepts.activities.tembelCaliskan", "Working / Resting"),
+          subtitle: isTr ? "Aynı kişi, aynı yer" : t("concepts.subtitles.compareActivity", "Compare activity levels"),
         },
         {
           type: ActivityType.TazeBayat,
-          title: isTr ? "Taze / Bayat" : t("concepts.activities.tazeBayat", "Fresh / Stale"),
-          subtitle: isTr ? "Durumları fark et" : t("concepts.subtitles.noticeFreshness", "Notice freshness"),
+          title: isTr ? "Taze / Çürük" : t("concepts.activities.tazeBayat", "Fresh / Rotten"),
+          subtitle: isTr ? "Meyve, sebze; ileride bayat ekmek" : t("concepts.subtitles.noticeFreshness", "Notice freshness"),
         },
         {
           type: ActivityType.DugumCozuk,
-          title: isTr ? "Düğümlü / Çözük" : t("concepts.activities.dugumCozuk", "Knotted / Untied"),
+          title: isTr ? "Çözük / Düğümlü" : t("concepts.activities.dugumCozuk", "Untied / Knotted"),
           subtitle: isTr ? "Bağlantıları çöz" : t("concepts.subtitles.untangleConnections", "Untangle connections"),
         },
       ],
@@ -392,7 +392,7 @@ const buildEskiTabs = (lang: ReturnType<typeof getCurrentLanguage>): ConceptTab[
         },
         {
           type: ActivityType.MessyClean,
-          title: isTr ? "Dağınık / Toplu" : t("concepts.activities.messyClean", "Messy / Tidy"),
+          title: isTr ? "Dağınık / Düzenli" : t("concepts.activities.messyClean", "Messy / Tidy"),
           subtitle: isTr ? "Düzeni kıyasla" : t("concepts.subtitles.compareOrder", "Compare order"),
         },
         {

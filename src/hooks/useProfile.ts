@@ -161,11 +161,17 @@ export const useProfile = ({ showToast }: UseProfileProps) => {
         setActiveProfileId(profile.id);
     }, [setActiveProfileId]);
 
-    const handleCreateProfile = useCallback((name: string, avatar: string) => {
-        const newProfile: Profile = { id: Date.now().toString(), name, avatar };
+    const handleCreateProfile = useCallback((name: string, avatar: string, ek: Partial<Profile> = {}) => {
+        const newProfile: Profile = { id: Date.now().toString(), name, avatar, ...ek };
         setProfiles(prev => [...prev, newProfile]);
         handleSelectProfile(newProfile);
     }, [setProfiles, handleSelectProfile]);
+
+    /** Öğrencinin adı, avatarı, yaşı, seviyesi değişir (ilerleme kayıtları kimliğe bağlı, etkilenmez) */
+    const handleUpdateProfile = useCallback((id: string, degisen: Partial<Profile>) => {
+        setProfiles(prev => prev.map(p => (p.id === id ? { ...p, ...degisen, id } : p)));
+        setActiveProfile(prev => (prev && prev.id === id ? { ...prev, ...degisen, id } : prev));
+    }, [setProfiles]);
 
     const handleResetProgress = useCallback(() => {
         if (activeProfile) {
@@ -267,6 +273,7 @@ export const useProfile = ({ showToast }: UseProfileProps) => {
         parentOverrides,
         handleSelectProfile,
         handleCreateProfile,
+        handleUpdateProfile,
         handleResetProgress,
         updateActivityAttempt,
         handleToggleActivityEnabled,

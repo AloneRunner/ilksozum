@@ -13,10 +13,14 @@ import PandaIcon from './icons/avatars/PandaIcon.tsx';
 import ArrowLeftIcon from './icons/ArrowLeftIcon.tsx';
 import { useAppContext } from '../contexts/AppContext.ts';
 
+// Öğrenciler (Gökhan Hoca, 2026-11-14): adın yanında yaş ve seviye; var olan öğrenci de düzenlenir.
+export type ProfilEk = Pick<Profile, 'yas' | 'seviye'>;
+
 interface ProfileSelectionScreenProps {
   profiles: Profile[];
   onSelectProfile: (profile: Profile) => void;
-  onCreateProfile: (name: string, avatar: string) => void;
+  onCreateProfile: (name: string, avatar: string, ek?: ProfilEk) => void;
+  onUpdateProfile?: (id: string, degisen: Partial<Profile>) => void;
   onBack: () => void;
 }
 
@@ -36,42 +40,57 @@ export const getAvatar = (avatarKey: string) => {
     return avatars[avatarKey] || RobotAvatarIcon; // Default to RobotAvatarIcon if not found
 };
 
+const SEVIYELER = ['Okul öncesi', 'Başlangıç', 'Orta', 'İleri'];
+const YASLAR = Array.from({ length: 17 }, (_, i) => i + 2);
 
-const ProfileSelectionScreen: React.FC<ProfileSelectionScreenProps> = ({ profiles, onSelectProfile, onCreateProfile, onBack }) => {
-    const [isCreating, setIsCreating] = useState(false);
+const ProfileSelectionScreen: React.FC<ProfileSelectionScreenProps> = ({ profiles, onSelectProfile, onCreateProfile, onUpdateProfile, onBack }) => {
+    const [form, setForm] = useState<null | { id?: string }>(null);
     const [newName, setNewName] = useState('');
     const [selectedAvatar, setSelectedAvatar] = useState('robot');
+    const [yas, setYas] = useState<number | ''>('');
+    const [seviye, setSeviye] = useState('');
     const { settings } = useAppContext();
     const isThemed = settings.theme !== 'simple';
 
-    const handleCreate = () => {
-        if (newName.trim()) {
-            onCreateProfile(newName.trim(), selectedAvatar);
-            setNewName('');
-            setSelectedAvatar('robot');
-            setIsCreating(false);
-        }
+    const ac = (p?: Profile) => {
+        setNewName(p?.name || ''); setSelectedAvatar(p?.avatar || 'robot'); setYas(p?.yas ?? ''); setSeviye(p?.seviye || '');
+        setForm({ id: p?.id });
+    };
+
+    const handleSave = () => {
+        if (!newName.trim() || !form) return;
+        const ek: ProfilEk = { yas: yas === '' ? undefined : yas, seviye: seviye || undefined };
+        if (form.id && onUpdateProfile) onUpdateProfile(form.id, { name: newName.trim(), avatar: selectedAvatar, ...ek });
+        else onCreateProfile(newName.trim(), selectedAvatar, ek);
+        setForm(null);
     };
 
     const ProfileCard: React.FC<{ profile: Profile }> = ({ profile }) => {
         const Avatar = getAvatar(profile.avatar);
+        const bilgi = [profile.yas ? `${profile.yas} yaş` : '', profile.seviye || ''].filter(Boolean).join(' · ');
         return (
-            <button 
-                onClick={() => onSelectProfile(profile)}
-                className="flex flex-col items-center justify-center gap-2 p-4 bg-white/70 backdrop-blur-md rounded-2xl shadow-lg transition-transform transform hover:scale-105"
-            >
-                <div className="w-24 h-24 bg-sky-100 rounded-full flex items-center justify-center">
-                    <Avatar className="w-20 h-20 text-sky-600"/>
-                </div>
-                <h3 className={`text-xl font-bold ${isThemed ? 'text-white text-shadow-soft' : 'text-slate-700'} truncate`}>{profile.name}</h3>
-            </button>
+            <div className="relative">
+                <button
+                    onClick={() => onSelectProfile(profile)}
+                    className="w-full flex flex-col items-center justify-center gap-2 p-4 bg-white/70 backdrop-blur-md rounded-2xl shadow-lg transition-transform transform hover:scale-105"
+                >
+                    <div className="w-24 h-24 bg-sky-100 rounded-full flex items-center justify-center">
+                        <Avatar className="w-20 h-20 text-sky-600"/>
+                    </div>
+                    <h3 className={`text-xl font-bold ${isThemed ? 'text-white text-shadow-soft' : 'text-slate-700'} truncate max-w-full`}>{profile.name}</h3>
+                    {bilgi && <span className="text-xs font-bold text-slate-500">{bilgi}</span>}
+                </button>
+                {onUpdateProfile && (
+                    <button onClick={() => ac(profile)} className="absolute top-2 right-2 w-9 h-9 rounded-full bg-white shadow flex items-center justify-center active:scale-95" aria-label={`${profile.name} düzenle`}>✏️</button>
+                )}
+            </div>
         )
     };
 
-    if (isCreating) {
+    if (form) {
         return (
-            <div className="flex flex-col items-center justify-center h-full max-w-md mx-auto p-4 animate-fade-in">
-                <h2 className={`text-3xl font-bold ${isThemed ? 'text-white text-shadow-soft' : 'text-slate-700'} mb-6`}>Yeni Profil Oluştur</h2>
+            <div className="flex flex-col items-center justify-center h-full max-w-md mx-auto p-4 animate-fade-in overflow-y-auto">
+                <h2 className={`text-3xl font-bold ${isThemed ? 'text-white text-shadow-soft' : 'text-slate-700'} mb-6`}>{form.id ? 'Öğrenciyi Düzenle' : 'Yeni Öğrenci'}</h2>
                 <div className="w-full bg-white/80 p-6 rounded-2xl shadow-xl space-y-4">
                     <input
                         type="text"
@@ -81,11 +100,25 @@ const ProfileSelectionScreen: React.FC<ProfileSelectionScreenProps> = ({ profile
                         maxLength={15}
                         className="w-full p-3 text-lg border-2 border-slate-300 rounded-lg focus:ring-4 focus:ring-sky-300 focus:border-sky-500 outline-none"
                     />
+                    <div className="grid grid-cols-2 gap-3">
+                        <label className="flex flex-col gap-1 text-sm font-bold text-slate-600">Yaş
+                            <select value={yas} onChange={(e) => setYas(e.target.value ? Number(e.target.value) : '')} className="p-3 text-lg border-2 border-slate-300 rounded-lg bg-white">
+                                <option value="">—</option>
+                                {YASLAR.map((y) => <option key={y} value={y}>{y}</option>)}
+                            </select>
+                        </label>
+                        <label className="flex flex-col gap-1 text-sm font-bold text-slate-600">Seviye
+                            <select value={seviye} onChange={(e) => setSeviye(e.target.value)} className="p-3 text-lg border-2 border-slate-300 rounded-lg bg-white">
+                                <option value="">—</option>
+                                {SEVIYELER.map((s) => <option key={s} value={s}>{s}</option>)}
+                            </select>
+                        </label>
+                    </div>
                     <div className="grid grid-cols-3 gap-3">
                         {Object.keys(avatars).map(avatarKey => {
                             const AvatarIcon = avatars[avatarKey];
                             return (
-                                <button 
+                                <button
                                     key={avatarKey}
                                     onClick={() => setSelectedAvatar(avatarKey)}
                                     className={`p-2 rounded-xl transition-all ${selectedAvatar === avatarKey ? 'bg-sky-200 ring-4 ring-sky-400' : 'bg-slate-100 hover:bg-slate-200'}`}
@@ -96,45 +129,45 @@ const ProfileSelectionScreen: React.FC<ProfileSelectionScreenProps> = ({ profile
                         })}
                     </div>
                     <div className="flex gap-4 mt-4">
-                         <button 
-                            onClick={() => setIsCreating(false)}
+                         <button
+                            onClick={() => setForm(null)}
                             className="flex-1 bg-slate-400 text-white font-bold py-3 rounded-lg shadow-md hover:bg-slate-500 transition-colors"
                         >
                             İptal
                         </button>
-                        <button 
-                            onClick={handleCreate}
+                        <button
+                            onClick={handleSave}
                             disabled={!newName.trim()}
                             className="flex-1 bg-green-500 text-white font-bold py-3 rounded-lg shadow-md hover:bg-green-600 disabled:bg-slate-300 transition-colors"
                         >
-                            Oluştur
+                            {form.id ? 'Kaydet' : 'Oluştur'}
                         </button>
                     </div>
                 </div>
             </div>
         );
     }
-    
+
     return (
         <div className="flex flex-col items-center justify-start h-full max-w-2xl mx-auto p-4 animate-fade-in">
              <div className="w-full flex items-center mb-8 relative">
-                <button 
-                    onClick={onBack} 
-                    className="absolute left-0 p-2 rounded-full bg-white/50 hover:bg-white/80 transition-colors" 
-                    aria-label="Ayarlara dön"
+                <button
+                    onClick={onBack}
+                    className="absolute left-0 p-2 rounded-full bg-white/50 hover:bg-white/80 transition-colors"
+                    aria-label="Geri dön"
                 >
                     <ArrowLeftIcon className="w-8 h-8 text-slate-700" />
                 </button>
                 <h1 className={`flex-1 text-center text-3xl sm:text-4xl font-black ${isThemed ? 'text-white text-shadow-soft' : 'text-slate-700'}`}>
-                    Profilleri Yönet
+                    Öğrenciler
                 </h1>
             </div>
 
-            <div className="w-full flex-grow">
+            <div className="w-full flex-grow overflow-y-auto">
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
                     {profiles.map(p => <ProfileCard key={p.id} profile={p} />)}
-                     <button 
-                        onClick={() => setIsCreating(true)}
+                     <button
+                        onClick={() => ac()}
                         className="flex flex-col items-center justify-center gap-2 p-4 bg-slate-100/70 border-4 border-dashed border-slate-300 rounded-2xl shadow-inner text-slate-500 hover:bg-white/70 hover:border-sky-400 hover:text-sky-600 transition-colors"
                     >
                         <div className="w-24 h-24 rounded-full flex items-center justify-center">
@@ -142,7 +175,7 @@ const ProfileSelectionScreen: React.FC<ProfileSelectionScreenProps> = ({ profile
                              <path strokeLinecap="round" strokeLinejoin="round" d="M12 9v6m3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
                            </svg>
                         </div>
-                        <h3 className="text-xl font-bold">Yeni Profil Ekle</h3>
+                        <h3 className="text-xl font-bold">Öğrenci Ekle</h3>
                     </button>
                 </div>
             </div>

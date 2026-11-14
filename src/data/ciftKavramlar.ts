@@ -2,7 +2,7 @@
 // Her çiftte aynı nesne, yalnız kavram değişir. a: ilk öğretilen yan, b: öteki yan.
 // bekliyor: görseli Flow'dan henüz gelmedi; sesi hazır, oyunda çıkmaz (tools/gorsel-envanter/flow-kavram-kasim.md).
 export interface Yan { url: string; soru: string; dogru: string; uyari?: string } // uyari: Tanı'da dokununca cümleden sonra (güvenlik)
-export interface CiftSet { ad: string; a: Yan; b: Yan; ses?: string; bekliyor?: boolean }
+export interface CiftSet { ad: string; a: Yan; b: Yan; ses?: string; bekliyor?: boolean; sonda?: boolean } // sonda: yalnız karışıkta, en son sorulur (musluk)
 
 const im = (id: number) => `/images/${id}.webp`;
 const yeni = (dosya: string) => `/images/ozel/cift/${dosya}.webp`;

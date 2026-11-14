@@ -1166,10 +1166,11 @@ const createYesNoRounds = (count: number = 8): Word[] => {
             continue;
         }
 
-        // New logic: Find a distractor from the same category first.
+        // Gökhan Hoca 2026-11-14: önce uzak yanlışlar (ev mi? halı mı?), sonra yakınlar (sandalet mi? terlik mi?)
+        const yakinSira = rounds.length - numYes >= Math.floor((count - numYes) / 2);
         let distractorPool = uniquePool.filter(
-            item => item.tags.category === shownItem.tags.category && item.word !== shownItem.word &&
-                !karisabilir(item.word, shownItem.word)
+            item => (yakinSira ? item.tags.category === shownItem.tags.category : item.tags.category !== shownItem.tags.category) &&
+                item.word !== shownItem.word && !karisabilir(item.word, shownItem.word)
         );
 
         // Fallback: If no distractors in the same category, use any other item.
@@ -1189,7 +1190,14 @@ const createYesNoRounds = (count: number = 8): Word[] => {
         }
     }
 
-    return shuffleArray(rounds);
+    // Evet ve hayır yarı yarıya, sırası rastgele; hayırlar kendi içinde uzaktan yakına dizili kalır
+    const evetler = rounds.slice(0, numYes), hayirlar = rounds.slice(numYes), sonuc: Word[] = [];
+    let i = 0, j = 0;
+    while (i < evetler.length || j < hayirlar.length) {
+        if (j >= hayirlar.length || (i < evetler.length && Math.random() < 0.5)) sonuc.push(evetler[i++]);
+        else sonuc.push(hayirlar[j++]);
+    }
+    return sonuc;
 };
 
 const createColorsRounds = (count: number = 8): ConceptRound[] => {
@@ -1535,7 +1543,7 @@ export const fetchConceptActivityData = async (
     const NUM_ROUNDS_DYNAMIC = count || 4; // Sudoku/Hafıza için 4 tur yeterli 
 
     // Dynamic Generators
-    if (activity === ActivityType.YesNo) return createYesNoRounds(MAX_QUESTIONS_STATIC);
+    if (activity === ActivityType.YesNo) return createYesNoRounds(10); // Hoca: her etkinlikte 10 soru
     if (activity === ActivityType.AyniniBul) return createAyniniBulRounds(MAX_QUESTIONS_STATIC);
     if (activity === ActivityType.Colors && !YENI_SORULAR_AKTIF) return createColorsRounds(MAX_QUESTIONS_STATIC);
     if (activity === ActivityType.Shapes && !YENI_SORULAR_AKTIF) return createShapesRounds(MAX_QUESTIONS_STATIC);

@@ -13,16 +13,29 @@ interface Props {
   selam: string;
   baslik: string;
   children?: React.ReactNode;
+  ogrenci?: React.ReactNode; // üstte öğrenci kartı (Hoca 2026-11-14)
 }
 
-const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, ebeveyn, selam, baslik, children }) => (
+const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, ebeveyn, selam, baslik, children, ogrenci }) => (
   <div className="relative flex flex-col items-center h-full w-full max-w-lg landscape:max-w-5xl mx-auto px-4 pt-4 pb-6 overflow-y-auto animate-fade-in">
     <div className={`text-center mb-5 ${tas.baslikKutu}`}>
       <p className={tas.baslikUst}>{selam}</p>
       <h1 className={tas.baslikAna}>{baslik}</h1>
     </div>
 
-    <div className={`w-full grid gap-4 mb-5 ${onRastgele ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    {ogrenci && <div className="w-full mb-5">{ogrenci}</div>}
+
+    <div className="w-full grid grid-cols-2 landscape:grid-cols-4 gap-4">
+      {kartlar.map((k, i) => (
+        <button key={k.id} onClick={() => onKart(k.id)} className={`flex flex-col items-center text-center p-3 pt-4 min-h-[150px] transition ${tas.kart(i, k.grad)}`}>
+          <span className={`w-16 h-16 flex items-center justify-center text-4xl mb-2 ${tas.kartIkon(i, k.grad)}`} aria-hidden="true">{k.emoji}</span>
+          <span className={`text-sm font-black leading-tight ${tas.kartBaslik(i)}`}>{k.title}</span>
+          <span className={`mt-1 text-[11px] leading-snug line-clamp-2 ${tas.kartAlt(i)}`}>{k.subtitle}</span>
+        </button>
+      ))}
+    </div>
+
+    <div className={`w-full grid gap-4 mt-5 ${onRastgele ? 'grid-cols-2' : 'grid-cols-1'}`}>
       {[
         { on: onProgram, cls: tas.programDugme, emoji: '🎓', ad: 'Program Modu', alt: '7 beceri · günlük plan' },
         ...(onRastgele ? [{ on: onRastgele, cls: tas.rastgeleDugme, emoji: '🎲', ad: 'Rastgele Oyna', alt: 'Karışık etkinlikler' }] : []),
@@ -31,16 +44,6 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
           <span className="text-4xl" aria-hidden="true">{d.emoji}</span>
           <span className={`text-base font-black leading-tight ${tas.modYazi}`}>{d.ad}</span>
           <span className={`text-[11px] font-semibold ${tas.modAlt}`}>{d.alt}</span>
-        </button>
-      ))}
-    </div>
-
-    <div className="w-full grid grid-cols-2 landscape:grid-cols-4 gap-4">
-      {kartlar.map((k, i) => (
-        <button key={k.id} onClick={() => onKart(k.id)} className={`flex flex-col items-center text-center p-3 pt-4 min-h-[150px] transition ${tas.kart(i, k.grad)}`}>
-          <span className={`w-16 h-16 flex items-center justify-center text-4xl mb-2 ${tas.kartIkon(i, k.grad)}`} aria-hidden="true">{k.emoji}</span>
-          <span className={`text-sm font-black leading-tight ${tas.kartBaslik(i)}`}>{k.title}</span>
-          <span className={`mt-1 text-[11px] leading-snug line-clamp-2 ${tas.kartAlt(i)}`}>{k.subtitle}</span>
         </button>
       ))}
     </div>

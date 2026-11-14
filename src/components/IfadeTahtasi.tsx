@@ -1,9 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ifadeSay } from '../services/sayac.ts';
 import ArrowLeftIcon from './icons/ArrowLeftIcon.tsx';
 import { CommunicationCard, CommunicationCategory } from '../types.ts';
 import { imageData } from '../services/database/imageData.ts';
 import { nesneUrl } from '../services/nesneGorsel.ts';
+import VucutHaritasi from './VucutHaritasi.tsx';
 
 // İfade Tahtası (2026-10, Kaan: "daha pratik kullanım lazım").
 // Tek ekran: üstte büyük cümle şeridi, altında hızlı kelimeler, sonra kategori sekmeleri ve kartlar.
@@ -28,9 +29,12 @@ interface Props {
 const HIZLI: CommunicationCard[] = [
   { id: 'hz_ben', text: 'Ben', audioKey: 'ben', emoji: '🙋' },
   { id: 'hz_istiyorum', text: 'istiyorum', audioKey: 'istiyorum', emoji: '🙏', fiil: true },
+  { id: 'hz_istemiyorum', text: 'istemiyorum', audioKey: 'istemiyorum', emoji: '🙅', fiil: true }, // Hoca 2026-11-14
   { id: 'hz_ver', text: 'ver', audioKey: 'ver', emoji: '🤲', fiil: true },
   { id: 'hz_daha', text: 'Daha', audioKey: 'daha', emoji: '➕' },
   { id: 'hz_bitti', text: 'Bitti', audioKey: 'bitti', emoji: '✅' },
+  { id: 'hz_mola', text: 'Mola', audioKey: 'mola', emoji: '🛋️' },
+  { id: 'hz_bekle', text: 'Bekle', audioKey: 'bekle', emoji: '⏳' },
   { id: 'hz_yardim', text: 'Yardım et', audioKey: 'yardim_et', emoji: '🆘' },
   { id: 'hz_evet', text: 'Evet', audioKey: 'evet', emoji: '👍' },
   { id: 'hz_hayir', text: 'Hayır', audioKey: 'hayir', emoji: '👎' },
@@ -40,9 +44,16 @@ const HIZLI: CommunicationCard[] = [
 const KATEGORI_EMOJI: Record<string, string> = {
   ihtiyaclar: '🍎', eylemler: '🏃', duygular: '😊', kisiler: '👪', yerler: '🏠', esyalar: '🧸', hayvanlar: '🐶', tasitlar: '🚗',
 };
-// İlk açılışta (henüz sayaç yokken) sık kullanılanlar
-const VARSAYILAN_SIK = ['su', 'süt', 'elma', 'muz', 'ekmek', 'yemek yemek', 'tuvalete gitmek', 'uyumak', 'anne', 'baba', 'sarılmak', 'oyun oynamak istiyorum', 'parka gitmek istiyorum', 'dışarı çıkmak istiyorum', 'mola vermek istiyorum', 'yardım istiyorum'];
-const SIK_SAYI = 16;
+// Sık kullanılanlar SABİT ve bizim seçtiğimiz liste (Kaan, 2026-11-14: "sık kullanılanları biz seçelim").
+// Kullanıma göre değişmez: AAC'de kart hep aynı yerde durmalı (motor planlama). Üstteki hızlı kelimelerle çakışmaz.
+// Sıra: içme-yeme → beden → aile → istekler → duygular (3 sütunda satır satır, 5 sütunda sütun sütun okunur).
+const SABIT_SIK = [
+  'su', 'süt', 'yemek yemek',
+  'tuvalete gitmek', 'uyumak', 'acıyor',
+  'anne', 'baba', 'sarılmak',
+  'oyun oynamak istiyorum', 'dışarı çıkmak istiyorum', 'mola vermek istiyorum',
+  'mutlu', 'üzgün', 'kızgın',
+];
 const BOYUT = { buyuk: 'grid-cols-2 landscape:grid-cols-4', orta: 'grid-cols-3 landscape:grid-cols-5', kucuk: 'grid-cols-4 landscape:grid-cols-7' } as const;
 type Boyut = keyof typeof BOYUT;
 
@@ -50,7 +61,7 @@ const oku = <T,>(k: string, v: T): T => { try { const x = localStorage.getItem(k
 const yaz = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* yok say */ } };
 
 const resimHaritasi = new Map(imageData.map((i) => [i.id, i.imageUrl]));
-const kartResmi = (c: CommunicationCard) => (c.imageId ? nesneUrl(resimHaritasi.get(c.imageId)) : null);
+const kartResmi = (c: CommunicationCard) => c.resim || (c.imageId ? nesneUrl(resimHaritasi.get(c.imageId)) : null);
 
 const KartIcerik: React.FC<{ card: CommunicationCard; kucuk?: boolean }> = ({ card, kucuk }) => {
   const url = kartResmi(card);
@@ -67,9 +78,7 @@ const KartIcerik: React.FC<{ card: CommunicationCard; kucuk?: boolean }> = ({ ca
   );
 };
 
-const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSpeakSentence, onClearSentence, onRemoveLast, onBack, isPremium, printPool, onTogglePrintPool, profilId }) => {
-  const sayacAnahtar = `ifade_sayac_v1_${profilId || 'misafir'}`;
-  const [sayac, setSayac] = useState<Record<string, number>>(() => oku(sayacAnahtar, {}));
+const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSpeakSentence, onClearSentence, onRemoveLast, onBack, isPremium, printPool, onTogglePrintPool }) => {
   const [boyut, setBoyut] = useState<Boyut>(() => oku('ifade_boyut_v1', 'orta'));
   const [katId, setKatId] = useState<string>('sik');
   const [altId, setAltId] = useState<string | null>(null);
@@ -86,22 +95,10 @@ const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSp
     return m;
   }, [categories]);
 
-  // Sık kullanılanlar SABİT yerde durur (Kaan, 2026-10-07: "yeri değişiyor, çocuğun aklı karışmaz mı?").
-  // AAC'de kartın hep aynı yerde olması önemli: çocuk konumu ezberler (motor planlama).
-  // Yeni kart boş yere eklenir; doluysa yalnız çok kullanılan yeni kart, en az kullanılanın YERİNE geçer.
-  const siraAnahtar = `ifade_sira_v1_${profilId || 'misafir'}`;
-  const [sira, setSira] = useState<string[] | null>(() => oku<string[] | null>(siraAnahtar, null));
-  const ilkSira = useMemo(() => {
-    const sirali = Object.entries(sayac).sort((a, b) => b[1] - a[1]).map(([id]) => id).filter((id) => tumKartlar.has(id));
-    const ek = VARSAYILAN_SIK
-      .map((v) => [...tumKartlar.values()].find((c) => c.text.toLocaleLowerCase('tr-TR') === v)?.id)
-      .filter((id): id is string => !!id && !sirali.includes(id));
-    return [...sirali, ...ek].slice(0, SIK_SAYI);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const sikKullanilan = useMemo(() => {
+    const kartlar = [...tumKartlar.values()];
+    return SABIT_SIK.map((v) => kartlar.find((c) => c.text.toLocaleLowerCase('tr-TR') === v)).filter(Boolean) as CommunicationCard[];
   }, [tumKartlar]);
-  const aktifSira = sira ?? ilkSira;
-  useEffect(() => { if (!sira && ilkSira.length) { setSira(ilkSira); yaz(siraAnahtar, ilkSira); } }, [sira, ilkSira, siraAnahtar]);
-  const sikKullanilan = useMemo(() => aktifSira.map((id) => tumKartlar.get(id)).filter(Boolean) as CommunicationCard[], [aktifSira, tumKartlar]);
 
   const kategori = categories.find((k) => k.id === katId);
   const altlar = kategori?.subCategories || [];
@@ -112,21 +109,6 @@ const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSp
     if (yazdirma) { onTogglePrintPool({ ...c, categoryColor: kategori?.color || 'slate' }); return; }
     onCardClick(c);
     ifadeSay(katId === 'sik' ? 'sik' : (kategori?.id || katId), c.text); // kimliksiz kart sayacı
-    if (!c.id.startsWith('hz_')) {
-      const yeni = { ...sayac, [c.id]: (sayac[c.id] || 0) + 1 };
-      setSayac(yeni); yaz(sayacAnahtar, yeni);
-      if (!aktifSira.includes(c.id)) {
-        const y = [...aktifSira];
-        if (y.length < SIK_SAYI) y.push(c.id);
-        else {
-          let enAz = 0;
-          y.forEach((id, i) => { if ((yeni[id] || 0) < (yeni[y[enAz]] || 0)) enAz = i; });
-          // tek dokunuşla yer kapmasın: en az 3 kez kullanılmış ve en azdan çok kullanılmış olmalı
-          if (yeni[c.id] >= 3 && yeni[c.id] > (yeni[y[enAz]] || 0)) y[enAz] = c.id;
-        }
-        if (y.join() !== aktifSira.join()) { setSira(y); yaz(siraAnahtar, y); }
-      }
-    }
   };
   const boyutDegistir = () => {
     const sira: Boyut[] = ['buyuk', 'orta', 'kucuk'];
@@ -191,7 +173,7 @@ const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSp
 
       {/* Kategori sekmeleri */}
       <div className="flex gap-2 overflow-x-auto pb-2">
-        {[{ id: 'sik', title: 'Sık kullanılan', emoji: '⭐' }, ...categories.map((k) => ({ id: k.id, title: k.title, emoji: KATEGORI_EMOJI[k.id] || '📁' }))].map((k) => (
+        {[{ id: 'sik', title: 'Sık kullanılan', emoji: '⭐' }, { id: 'agri', title: 'Neresi ağrıyor?', emoji: '🩹' }, ...categories.map((k) => ({ id: k.id, title: k.title, emoji: KATEGORI_EMOJI[k.id] || '📁' }))].map((k) => (
           <button key={k.id} onClick={() => { setKatId(k.id); setAltId(null); }}
             className={`flex-shrink-0 px-3 py-2 rounded-full text-sm font-black whitespace-nowrap shadow-sm active:scale-95 ${katId === k.id ? 'bg-sky-600 text-white' : 'bg-white/90 text-sky-900'}`}>
             {k.emoji} {k.title}
@@ -214,7 +196,8 @@ const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSp
       {/* Kartlar */}
       <div className="flex-1 overflow-y-auto pb-24">
         {yazdirma && <p className="text-center text-sm font-bold text-rose-600 mb-2">Yazdırmak istediğin kartlara dokun.</p>}
-        <div className={`grid gap-3 ${BOYUT[boyut]}`}>
+        {katId === 'agri' && <VucutHaritasi onSec={(b) => kartaBas({ id: `agri_${b.id}`, text: b.cumle, audioKey: b.cumle, emoji: b.emoji })} />}
+        <div className={`grid gap-3 ${BOYUT[boyut]} ${katId === 'agri' ? 'hidden' : ''}`}>
           {kartlar.map((c) => (
             <button key={c.id} onClick={() => kartaBas(c)}
               className={`relative aspect-square flex flex-col items-center p-1.5 rounded-3xl bg-white shadow-md border-2 active:scale-95 transition ${yazdirma && yazdirmaIdleri.has(c.id) ? 'border-rose-500 ring-4 ring-rose-200' : 'border-white'}`}>

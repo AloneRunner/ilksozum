@@ -3,7 +3,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.omer.sesogrenme.cocuklarim',
-  appName: 'İlk Sözüm: Otizm & Okul Öncesi',
+  appName: 'İlk Sözüm: Otizm & Özel Eğitim',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

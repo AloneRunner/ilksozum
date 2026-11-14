@@ -2,6 +2,10 @@ import React, { useEffect, useMemo, useState } from 'react';
 import ArrowLeftIcon from '../icons/ArrowLeftIcon.tsx';
 import KonusanAgiz from '../agiz/KonusanAgiz.tsx';
 import { speak, playEffect, getMutedState } from '../../services/speechService.ts';
+import { sonCalismaYaz } from '../../utils/sonCalisma.ts';
+
+/** Öğrenci kartındaki "kaldığı yer" için: oyun ya da aşama açılınca adı yazılır */
+const SonKayit: React.FC<{ ad: string }> = ({ ad }) => { useEffect(() => { sonCalismaYaz(ad); }, [ad]); return null; };
 
 // Ortak oyun kiti (Kaan, 2026-10-08: "mini oyunları baştan, çok daha kaliteli, çocuklara yönelik").
 // Kurallar: puan, süre, can yok; başarısızlık ekranı yok; yazı okumadan oynanır (yönerge sesli);
@@ -50,6 +54,7 @@ export const OyunCercevesi: React.FC<{
 }> = ({ baslik, emoji, onBack, adim, toplamAdim, yonerge, children }) => (
   <div className="relative flex flex-col h-full w-full overflow-hidden bg-gradient-to-b from-sky-100 via-white to-emerald-50">
     <style>{STIL}</style>
+    <SonKayit ad={baslik} />
     <header className="flex items-center gap-2 px-3 pt-3 pb-1 shrink-0 z-10 w-full max-w-3xl mx-auto">
       <button onClick={onBack} className="w-12 h-12 rounded-full bg-white shadow-md flex items-center justify-center active:scale-95" aria-label="Geri dön">
         <ArrowLeftIcon className="w-7 h-7 text-slate-700" />

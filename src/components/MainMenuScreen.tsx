@@ -22,6 +22,7 @@ import BrainIcon from "./icons/BrainIcon.tsx";
 import HandIcon from "./icons/HandIcon.tsx";
 import NumberIcon from "./icons/NumberIcon.tsx";
 import GameIcon from "./icons/GameIcon.tsx";
+import OgrenciKarti from "./OgrenciKarti.tsx";
 type MainMenuCategory =
   | "letterSound"
   | "objectCategories"
@@ -49,6 +50,7 @@ interface MainMenuScreenProps {
   onSelectParentTips: () => void;
   onSelectWorksheets?: () => void;
   onSelectSettings?: () => void;
+  onOgrenciler?: () => void;
   theme: string;
 }
 
@@ -135,30 +137,24 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
         
         {isTr ? (
           <>
-            {/* Duyurular 9.2 (Kaan, 2026-10-21: "duyuruları komple değiştirebiliriz"); en üstte Kasım yenilikleri (YenilikPenceresi ile aynı) */}
+            {/* Duyurular 9.5 (Kaan, 2026-11-14: "duyurular eski kalmış"): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Kasım kavramları:</b> <b>Miktar</b> (Kaç Tane, Az/Çok, Tek/Çift, Dolu/Boş, Kalabalık/Tenha, Bütün/Yarım), <b>Konum</b> (İç/Dış, Arasında, Sağ/Sol, Yan Yana, Yakın/Uzak) ve <b>Duyular</b> (Duyularımız, Islak/Kuru, Sıcak/Soğuk, Acı/Tatlı, Gürültülü/Sessiz, Kırışık/Düz, Pürüzlü/Pürüzsüz, Sivri/Küt) aşamalı çalışmalarla yenilendi.
+              <b>YENİ — Öğrenciler:</b> Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi ve kaldığı yer. Öğrenciler arasında tek dokunuşla geçin.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Kelimeleri tek tek öğren:</b> Kategoriye girince önce çalışma sayfası açılır. <b>Tek Tek Öğren</b>'de hep aynı kelime sorulur: önce 2, sonra 3, sonra 4 şık; her biri 10 soru, 8 doğru olunca sıradaki. Bütün kelimelerle <b>2'li, 3'lü, 4'lü Tekrar</b>; karışık 20 soru <b>Hızlı Sorular</b>'da.
+              <b>YENİ — Nesnenin Hali ve Ben ve Çevrem:</b> 17 kavram Gökhan Hoca’nın önerileriyle aşamalı: aynı nesnede yalnız o özellik değişir; önce bir yanı, sonra öteki, en son karışık. 10 sorudan 8 doğru olunca sıradaki aşama açılır.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Saat Merkezi:</b> Akrep ve yelkovanı tanı, saatle oyna, tam saat, buçuk, çeyrek geçiyor, çeyrek var, dijital saat ve parmakla saati kur. <b>Kavramlar › Zaman</b> ya da <b>Sayılar</b> menüsünde.
+              <b>YENİ — İfade Kartları:</b> <b>Neresi ağrıyor?</b> sekmesinde vücuda dokunun. <b>Mola, Bekle, Bitti, istemiyorum</b> kartları eklendi; sık kullanılanlar sabit.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>Özel eğitimcilerin önerisi:</b> <b>Ayarlar › Yanlışta kavramı olumsuzla</b> açılınca yanlışta "Hayır, bu atkı kısa." yerine "Hayır, bu atkı uzun değil." denir. Olay Sıralama yenilendi; harf ve ses etkinlikleri kısa kelimelerle başlıyor.
+              <b>YENİ — Kediyi Yakala ve Odak modu:</b> Çalıdan çıkan hayvanlar arasında kediyi yakalayın (Düşünme ve Hafıza). <b>Ayarlar › Odak modu</b> açılınca çalışılan yer aydınlık, geri kalanı karanlık olur.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Kelime Kitabı:</b> Soru yok, puan yok. Kategoriyi seçin, resme dokunun; konuşan yüz kelimeyi söylesin. Bebekler ve konuşmaya yeni başlayan çocuklar için. <b>Kelimeler</b> menüsünün en üstünde.
+              <b>Özel eğitimcilerin önerisi:</b> <b>Ayarlar › Yanlışta kavramı olumsuzla</b> açılınca yanlışta "Hayır, bu atkı kısa." yerine "Hayır, bu atkı uzun değil." denir.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Sürükle, yerleştir:</b> <b>Kutu Oyunu</b> (Kavramlar › Konum) ve <b>Nesneyi Yerleştir</b>: nesneyi kutunun içine, masanın altına, ağacın arkasına, iki kutunun arasına koy. <b>Nesneleri Taşı</b>: "Tabağa iki kurabiye koy."
-            </p>
-            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>Program Modu:</b> Artık <b>üniteli (eski)</b> ya da <b>beceri kulvarlı (yeni)</b> programı seçebilirsiniz. Çocuğun takıldığı etkinliği <b>Geç</b> ile atlayabilirsiniz.
-            </p>
-            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>Gerçek insan sesi:</b> Soruların, kelimelerin, hikâyelerin ve oyun yönergelerinin neredeyse tamamı gerçek bir insan sesiyle. <b>Ağzımı İzle</b>'de konuşan yüz sesleri ve kelimeleri dudak hareketiyle gösteriyor.
+              <b>Gerçek insan sesi:</b> Soruların, kelimelerin, hikâyelerin ve oyun yönergelerinin neredeyse tamamı gerçek bir insan sesiyle. <b>Ağzımı İzle</b>’de konuşan yüz sesleri ve kelimeleri dudak hareketiyle gösteriyor.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               İlk Sözüm <b>tamamen ücretsiz ve reklamsızdır.</b> Hiçbir özellik için ödeme gerekmez.
@@ -233,7 +229,7 @@ const BilgiDugmeleri: React.FC<{ theme?: string }> = () => {
       <div className="w-full flex flex-wrap justify-center gap-2">
         {sesYok && (
           <button onClick={() => setAcik('ses')} className="w-full rounded-2xl bg-amber-100 border-2 border-amber-300 px-4 py-2 text-sm font-black text-amber-900 shadow-sm active:scale-95">
-            🔈 Telefonunuzda Türkçe ses bulunamadı. Nasıl düzeltilir?
+            🔈 Cihazınızda Türkçe okuma sesi yok. Kayıtlı sesler çalışır, birkaç cümle sessiz kalabilir. Nasıl düzeltilir?
           </button>
         )}
         <button onClick={() => setAcik('duyuru')} className="rounded-full bg-white/80 border border-slate-200 px-4 py-2 text-xs font-bold text-slate-700 shadow-sm active:scale-95">📢 Duyurular</button>
@@ -258,9 +254,11 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   onSelectParentTips,
   onSelectWorksheets,
   onSelectSettings,
+  onOgrenciler,
   theme,
 }) => {
-  const rastgeleGoster = (() => { try { return localStorage.getItem('rastgeleGoster_v1') !== 'false'; } catch { return true; } })();
+  // Gökhan Hoca 2026-11-14: Rastgele varsayılan kapalı (Ayarlar'dan açılır); üstte öğrenci kartı, Program Modu kartların altında
+  const rastgeleGoster = (() => { try { return localStorage.getItem('rastgeleGoster_v2') === 'true'; } catch { return false; } })();
   const { settings: ayarlar } = useAppContext();
   // Ebeveyn Köşesi "💛 Destek Ol" (Kaan, 2026-10-08: "seslendirme ve Apple için lazım"): bağış Google Play ile, yalnız Android
   const destekGoster = Capacitor.getPlatform() === 'android' && !!onSelectSettings;
@@ -307,7 +305,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
     { id: "dusunme", emoji: "🧠", label: "Düşünme ve Hafıza", icon: BrainIcon, title: "Düşünme ve Hafıza", subtitle: "Hangisi farklı, hafıza, sıralama, örüntü", color: "indigo", grad: "from-indigo-300 to-violet-400", hex: "#6366f1" },
     { id: "el", emoji: "✋", label: "El Becerisi", icon: HandIcon, title: "El Becerisi", subtitle: "Çizgi, boyama, labirent, yapboz", color: "rose", grad: "from-rose-300 to-pink-400", hex: "#f43f5e" },
     { id: "konusma", emoji: "🗣️", label: "Konuşma ve Anlama", icon: SpeakerIcon, title: "Konuşma ve Anlama", subtitle: "Ses taklidi, 5N1K, günlük işler", color: "cyan", grad: "from-cyan-300 to-teal-400", hex: "#06b6d4" },
-    { id: "oyunOdasi", emoji: "🎈", label: "Oyun Odası", icon: GameIcon, title: "Oyun Odası", subtitle: "Ödül ve rahatlama oyunları", color: "fuchsia", grad: "from-fuchsia-300 to-purple-400", hex: "#a855f7" },
+    { id: "oyunOdasi", emoji: "🎈", label: "Mola Köşesi", icon: GameIcon, title: "Mola Köşesi", subtitle: "Mola ve rahatlama oyunları", color: "fuchsia", grad: "from-fuchsia-300 to-purple-400", hex: "#a855f7" },
   ];
   const menuItems = anaKartlar;
   const kartSec = (id: KartId) => onSelectCategory(id);
@@ -336,6 +334,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         onKart={(id) => kartSec(id as KartId)}
         onProgram={() => onSelectCategory('programMode')}
         onRastgele={rastgeleGoster ? onStartRandomMode : undefined}
+        ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} /> : undefined}
         ebeveyn={[
           { id: 'tips', emoji: '💡', label: 'İpuçları', onClick: onSelectParentTips },
           ...(onSelectWorksheets ? [{ id: 'sheets', emoji: '🖨️', label: 'Çalışma Kâğıtları', onClick: onSelectWorksheets }] : []),
@@ -343,7 +342,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           ...(destekGoster ? [{ id: 'destek', emoji: '💛', label: 'Destek Ol', onClick: destegeGit }] : []),
         ]}
         selam={`${t("menu.hello", "Merhaba")} 👋`}
-        baslik={t("menu.appTitle", "İlk Sözüm: Otizm & Okul Öncesi")}
+        baslik={t("menu.appTitle", "İlk Sözüm: Otizm & Özel Eğitim")}
       >
         <BilgiDugmeleri theme={theme} />
         <TesekkurNotu />
@@ -372,7 +371,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         <h1
           className={`text-base sm:text-lg landscape:text-base sm-landscape:text-sm font-black ${textColorClass} ${titleExtras}`}
         >
-          {t("menu.appTitle", "İlk Sözüm: Otizm & Okul Öncesi")}
+          {t("menu.appTitle", "İlk Sözüm: Otizm & Özel Eğitim")}
         </h1>
       </div>
 
@@ -392,7 +391,24 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           </>
         )}
         <div className={`relative space-y-4 ${gridPadding}`}>
-          {/* Üstte iki büyük düğme: Program Modu ve Rastgele */}
+          {onOgrenciler && <OgrenciKarti onOgrenciler={onOgrenciler} />}
+
+          {/* Öğrenme alanları: 8 kart */}
+          <div className="grid grid-cols-2 landscape:grid-cols-4 gap-3">
+            {menuItems.map((item) => (
+              <button
+                key={item.id}
+                onClick={() => kartSec(item.id)}
+                className="flex flex-col items-center text-center rounded-3xl bg-white/90 border border-white p-3 pt-4 min-h-[140px] shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_24px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 active:scale-95 transition"
+              >
+                <span className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${item.grad} flex items-center justify-center text-4xl shadow-inner mb-2`} aria-hidden="true">{item.emoji}</span>
+                <span className="text-sm font-black leading-tight text-slate-800">{item.title}</span>
+                <span className="mt-1 text-[11px] leading-snug text-slate-500 line-clamp-2">{item.subtitle}</span>
+              </button>
+            ))}
+          </div>
+
+          {/* Program Modu (ve açıksa Rastgele) kartların altında */}
           <div className={`grid gap-3 ${rastgeleGoster ? 'grid-cols-2' : 'grid-cols-1'}`}>
             <button
               onClick={() => onSelectCategory('programMode')}
@@ -412,20 +428,6 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
             </button>}
           </div>
 
-          {/* Öğrenme alanları: 8 kart */}
-          <div className="grid grid-cols-2 landscape:grid-cols-4 gap-3">
-            {menuItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => kartSec(item.id)}
-                className="flex flex-col items-center text-center rounded-3xl bg-white/90 border border-white p-3 pt-4 min-h-[140px] shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_24px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 active:scale-95 transition"
-              >
-                <span className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${item.grad} flex items-center justify-center text-4xl shadow-inner mb-2`} aria-hidden="true">{item.emoji}</span>
-                <span className="text-sm font-black leading-tight text-slate-800">{item.title}</span>
-                <span className="mt-1 text-[11px] leading-snug text-slate-500 line-clamp-2">{item.subtitle}</span>
-              </button>
-            ))}
-          </div>
           {lang !== "tr" && (
             <div className="text-center text-xs text-slate-500">
               {t("settings.languageNote", "Letter activities are currently Turkish-only.")}

@@ -222,6 +222,8 @@ export interface Profile {
   id: string;
   name: string;
   avatar: string;
+  yas?: number; // Gökhan Hoca 2026-11-14: öğrenci kartında yaş ve seviye
+  seviye?: string;
 }
 
 export interface AttemptRecord {
@@ -482,6 +484,7 @@ export interface CommunicationCard {
   categoryColor?: string;
   emoji?: string;   // Hızlı kelimeler (istiyorum, ver, daha...) için
   fiil?: boolean;   // Cümlede sona gider: "İstiyorum" + "Elma" → "Elma istiyorum"
+  resim?: string;   // Doğrudan fotoğraf yolu (Hoca 2026-11-14: mola, bekle, bitti, istemiyorum, acıyor)
 }
 
 export interface CommunicationSubCategory {

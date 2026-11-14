@@ -6,16 +6,17 @@ import { etkinlikSay } from '../services/sayac.ts';
 // Açılışta "Bu sürümde yeni" penceresi (Kaan, 2026-10-28): her yeni sürümde bir kez kendiliğinden açılır.
 // 2. sayfa bağış ricası; bağış Google Play ile alındığı için yalnız Android'de.
 // Yeni sürümde: SURUM'ü değiştir, YENILIKLER'i yeniden yaz.
-const SURUM = '2026-11-b';
+const SURUM = '2026-11-c';
 const ANAHTAR = 'yenilikGoruldu_v1';
 
 const YENILIKLER: { emoji: string; baslik: string; metin: string }[] = [
-  { emoji: '🧮', baslik: 'Miktar kavramları yenilendi', metin: 'Kaç Tane Var?, Az/Çok, Tek/Çift, Dolu/Boş, Kalabalık/Tenha ve Bütün/Yarım aşamalı. Bütün/Yarım’da el pizzayı ikiye ve dörde böler, geriye yalnız yarım ya da çeyrek kalır; çeyrek ileri aşamada. Kavramlar › Miktar.' },
-  { emoji: '👁️', baslik: 'Duyularımız', metin: 'Göz, kulak, el, burun, dil: önce tek tek, sonra karışık. Kulak sorularında gerçek sesler. Kavramlar › Duyular.' },
-  { emoji: '🌡️', baslik: 'Duyular kavramları', metin: 'Islak/Kuru, Sıcak/Soğuk (hava aşamasıyla), Acı/Tatlı, Gürültülü/Sessiz, Kırışık/Düz, Pürüzlü/Pürüzsüz ve Sivri/Küt aşamalı: aynı nesnede yalnız o özellik değişir.' },
-  { emoji: '📍', baslik: 'Konumda yeni çalışmalar', metin: 'İç/Dış, Arasında, Sağ/Sol, Yan Yana ve Yakın/Uzak aşamalı. Önce kavramın bir yanı, sonra öteki, en son karışık; 10 sorudan 8 doğru olunca sıradaki aşama açılır. Kavramlar › Konum.' },
-  { emoji: '🔊', baslik: 'Daha çok insan sesi', metin: '5N1K cevapları ve yeni kavramların cümleleri gerçek bir insan sesiyle.' },
-  { emoji: '⚙️', baslik: 'Rastgele Oyna seçmeli', metin: 'Ana menüdeki Rastgele Oyna düğmesini Ayarlar’dan kapatabilirsiniz.' },
+  { emoji: '👧', baslik: 'Öğrenciler', metin: 'Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi ve kaldığı yer. Öbür öğrenciye tek dokunuşla geçin; yeni öğrenci “+ Öğrenci” ile eklenir.' },
+  { emoji: '🔧', baslik: 'Nesnenin Hali yenilendi', metin: 'Açık/Kapalı, Sağlam/Kırık, Taze/Çürük (ileride bayat ekmek), Çözük/Düğümlü, Eski/Yeni, Temiz/Kirli, Dağınık/Düzenli, Düz/Eğri, Canlı/Cansız: aynı nesnede yalnız o özellik değişir. Önce bir yanı, sonra öteki, en son karışık; 10 sorudan 8 doğru olunca sıradaki aşama açılır.' },
+  { emoji: '🙂', baslik: 'Ben ve Çevrem yenilendi', metin: 'Duygular (önce mutlu ve üzgün), Aç/Tok, Genç/Yaşlı (bebek, çocuk, yetişkin; yavru hayvanlar), Çalışıyor/Dinleniyor, Bu Kimin?, Yenir/Yenmez (“Ağzımıza koymayız, büyüğe söyleriz.”) ve Tehlikeli/Güvenli (nedeniyle: “Sıcak, yakar.”) aşamalı.' },
+  { emoji: '🩹', baslik: 'İfade Kartları', metin: '“Neresi ağrıyor?” sekmesinde vücuda dokunun, “Dişim ağrıyor.” desin. Yeni kartlar: Mola, Bekle, Bitti, istemiyorum. Sık kullanılanlar artık sabit, kartlar yer değiştirmez.' },
+  { emoji: '🐾', baslik: 'Yeni oyun: Kediyi Yakala', metin: 'Çalıların arkasından hayvanlar çıkar, yalnız kediye dokunulur. Dikkat ve bekleme becerisi, 5 aşama. Düşünme ve Hafıza menüsünde.' },
+  { emoji: '💡', baslik: 'Odak modu', metin: 'Ayarlar › Odak modu: Çizgi Takip ve Kediyi Yakala’da çalışılan yer aydınlık, ekranın geri kalanı karanlık; masa lambası gibi.' },
+  { emoji: '🎈', baslik: 'Mola Köşesi', metin: 'Oyun Odası’nın adı Mola Köşesi oldu. Program Modu kartların altında; Rastgele Oyna isterseniz Ayarlar’dan açılır.' },
 ];
 
 // Daha önce kullanılmış cihaz mı? (yeni kuruluma "yenilikler" gösterilmez)

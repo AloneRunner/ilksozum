@@ -1,8 +1,8 @@
 {
   "id": "com.omer.sesogrenme.cocuklarim",
-  "name": "İlk Sözüm: Otizm & Okul Öncesi",
+  "name": "İlk Sözüm: Otizm & Özel Eğitim",
   "short_name": "İlk Sözüm",
-  "description": "Otizmli ve okul öncesi çocuklar için ücretsiz eğitim uygulaması: kavramlar, nesneler, harf-ses çalışmaları, iletişim kartları ve sesli yönergeli mini oyunlar.",
+  "description": "Otizmli, özel eğitim alan ve okul öncesi çocuklar için ücretsiz eğitim uygulaması: kavramlar, nesneler, harf-ses çalışmaları, iletişim kartları ve sesli yönergeli mini oyunlar.",
   "lang": "tr-TR",
   "dir": "ltr",
   "start_url": "/?source=windows-app",

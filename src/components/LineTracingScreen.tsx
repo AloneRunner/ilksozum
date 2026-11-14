@@ -5,6 +5,7 @@ import { playEffect } from '../services/speechService.ts';
 import { sayInstruction, sayCorrect } from '../utils/gameVoice.ts';
 import { useAppContext } from '../contexts/AppContext.ts';
 import { titret } from '../utils/titresim.ts';
+import { odakAcik, ODAK_KARANLIK } from '../utils/odakModu.ts';
 
 export type LineTracingLevel = 'straight' | 'wave' | 'spiral' | 'zigzag' | 'curve' | 'loop';
 
@@ -38,8 +39,16 @@ const ILERLE_TAMAM = 0.96;   // bu orana gelince hedefe vardı
 const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, totalCards, onAdvance, onBack, level }) => {
   const { settings } = useAppContext();
   const isCosmic = settings.theme === 'deneme2';
+  const [odak] = useState(odakAcik); // odak modu: yalnız karakterin çevresi aydınlık
 
-  const COLORS = isCosmic ? {
+  // Odak modunda çizgi alanı lamba altındaki beyaz kâğıt gibi: aydınlık daire içinde çizgi koyu görünür
+  const COLORS = odak ? {
+    grid: 'rgba(15,23,42,0.05)',
+    band: 'rgba(15,23,42,0.10)',
+    line: 'rgba(15,23,42,0.45)',
+    done: '#22c55e',
+    trailError: '#ef4444',
+  } : isCosmic ? {
     grid: 'rgba(6,182,212,0.15)',
     band: 'rgba(30,41,59,0.85)',
     line: '#0e7490',
@@ -246,7 +255,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
   };
 
   return (
-    <div className={`flex flex-col h-full w-full overflow-hidden landscape:flex-row ${isCosmic ? 'bg-slate-900' : 'bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500'}`}>
+    <div className={`flex flex-col h-full w-full overflow-hidden landscape:flex-row ${odak ? 'bg-slate-950' : isCosmic ? 'bg-slate-900' : 'bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-500'}`}>
       {isCosmic && (
         <>
           <div className="absolute inset-0 bg-[linear-gradient(rgba(6,182,212,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(6,182,212,0.05)_1px,transparent_1px)] bg-[size:40px_40px] pointer-events-none" />
@@ -254,7 +263,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
         </>
       )}
 
-      <div className={`relative z-10 flex items-center justify-between p-3 backdrop-blur-sm landscape:flex-col landscape:h-full landscape:w-20 landscape:justify-start landscape:gap-4 landscape:py-4 ${isCosmic ? 'bg-slate-800/80 border-b landscape:border-r border-cyan-500/20' : 'bg-black/20'}`}>
+      <div className={`relative z-10 flex items-center justify-between p-3 backdrop-blur-sm ${odak ? 'opacity-30' : ''} landscape:flex-col landscape:h-full landscape:w-20 landscape:justify-start landscape:gap-4 landscape:py-4 ${isCosmic ? 'bg-slate-800/80 border-b landscape:border-r border-cyan-500/20' : 'bg-black/20'}`}>
         <button onClick={onBack} aria-label={t('app.back', 'Geri')} className={`p-2 rounded-full transition-all active:scale-95 ${isCosmic ? 'bg-slate-700 border border-cyan-500/30 text-cyan-400 hover:bg-cyan-500/20' : 'hover:bg-white/30'}`}>
           <ArrowLeftIcon className={`w-7 h-7 landscape:w-6 landscape:h-6 drop-shadow-lg ${isCosmic ? 'text-cyan-400' : 'text-white'}`} />
         </button>
@@ -264,7 +273,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
       </div>
 
       <div className="relative z-10 flex-1 flex flex-col overflow-hidden">
-        <div className="px-4 py-2 landscape:py-1 text-center">
+        <div className={`px-4 py-2 landscape:py-1 text-center ${odak ? 'opacity-30' : ''}`}>
           <p className={`text-lg landscape:text-sm font-bold drop-shadow-md ${isCosmic ? 'text-cyan-100' : 'text-white'}`}>
             {bitti ? 'Aferin! 🎉' : sahne.cumle}
           </p>
@@ -275,13 +284,19 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
           <div className="flex-1 relative min-h-0">
             <canvas
               ref={canvasRef}
-              className={`w-full h-full touch-none rounded-2xl shadow-2xl border-4 ${isCosmic ? 'bg-slate-800/50 border-cyan-500/10 shadow-cyan-900/20' : 'bg-black/30 border-white/20'}`}
+              className={`w-full h-full touch-none rounded-2xl shadow-2xl border-4 ${odak ? 'bg-white border-white/10' : isCosmic ? 'bg-slate-800/50 border-cyan-500/10 shadow-cyan-900/20' : 'bg-black/30 border-white/20'}`}
               onPointerDown={handlePointer}
               onPointerMove={handlePointer}
               onPointerUp={handlePointer}
               onPointerCancel={handlePointer}
               onPointerLeave={handlePointer}
             />
+            {/* Odak modu: karakterin çevresi lamba altında gibi aydınlık, geri kalanı karanlık; hedef karanlığın üstünde görünür */}
+            {odak && kimPos && (() => {
+              const c = canvasRef.current, R = Math.max(80, Math.min(c?.clientWidth ?? 400, c?.clientHeight ?? 300) * 0.3);
+              return <div className="absolute pointer-events-none rounded-full -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-75"
+                style={{ left: kimPos.x + 4, top: kimPos.y + 4, width: R * 2, height: R * 2, boxShadow: `0 0 0 200vmax ${ODAK_KARANLIK}, inset 0 0 ${R * 0.5}px ${R * 0.3}px ${ODAK_KARANLIK}` }} />;
+            })()}
             {/* Hedef ve karakter (canvas'ın üstünde, dokunmayı engellemez) */}
             {hedefPos && (
               <div className={`absolute pointer-events-none text-5xl -translate-x-1/2 -translate-y-1/2 ${bitti ? 'animate-bounce' : ''}`}

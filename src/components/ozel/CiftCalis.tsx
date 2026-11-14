@@ -6,15 +6,23 @@ import { GercekSesAyari, gercekSesCal } from './gercekSes.tsx';
 import { duyuYapi } from './DuyuCalis.tsx';
 import { AraTani, AzCokTani, Grup, KacTani, ParcaTani, YakinSahne, YakinTani, nesneResmi, yerSec } from './miktarParca.tsx';
 import { karistir, konus, zar, type Tur } from './ozelOrtak.tsx';
+import { nesneUrl } from '../../services/nesneGorsel.ts';
 import {
   ISLAK_KURU, SICAK_SOGUK, HAVA_SICAK_SOGUK, GURULTULU_SESSIZ, KIRISIK_DUZ, TATLAR, DOKUNMA_SORU, DOKUNMA_SICAK, DOKUNMA_GUVENLI,
   PURUZLU, SIVRI_KUT, DIKENLI, DOLU_BOS, KALABALIK_TENHA, IC_DIS, YAN_YANA, SAG_SOL, ARASINDA, YAKIN_NESNE, YAKIN_YER, BIZE_YAKIN, yakinSoru, yakinDogru, type AraSet,
   TEK_CIFT, PARCALI, AZ_COK_NESNE, KAC_NESNE, KAC_SORU, azCokSoru, azCokDogru, kacDogru, parcaSoru, parcaDogru,
   dokunmaDogru, hazir, taniSoz, tatSoru, tatDogru, type CiftSet, type Tat, type Yiyecek, type Parcali, type Kisim,
 } from '../../data/ciftKavramlar.ts';
+import {
+  ACIK_KAPALI, SAGLAM_KIRIK, TAZE_CURUK, TAZE_BAYAT, COZUK_DUGUMLU, ESKI_YENI, TEMIZ_KIRLI, DAGINIK_DUZENLI, DUZ_EGRI, CANLI_CANSIZ, CANLI_CANSIZ_ILERI, CANLI_ACIKLAMA,
+  AC_TOK, AC_TOK_HAYVAN, GENC_YASLI, BEBEK_COCUK, COCUK_YETISKIN, YAVRU_YETISKIN, CALISIYOR_DINLENIYOR, YENIR_BELIRGIN, YENMEZ_BELIRGIN, YENIR_BENZER, yenirSoru, yenirDogru, TEHLIKELI_GUVENLI,
+  DUYGU_YUZLER, duyguSoru, duyguDogru, type Duygu, type DuyguYuz, SAHIPLIK, BU_KIMIN_SORU, buKiminDogru, type Sahiplik,
+} from '../../data/halKavramlar.ts';
 
 // Gökhan Hoca'nın 2026-11-09 turu: fotoğraf çiftli kavramların aşamalı çalışması. Tanı → önce bir yan (10) → öteki yan (10) → karışık.
-export type CiftKonu = 'islakKuru' | 'sicakSoguk' | 'aciTatli' | 'gurultuluSessiz' | 'kirisikDuz' | 'tekCift' | 'butunYarim' | 'azCok' | 'kacTane' | 'doluBos' | 'kalabalikTenha' | 'icDis' | 'yanYana' | 'sagSol' | 'arasinda' | 'yakinUzak' | 'duyular' | 'puruzlu' | 'sivriKut';
+export type CiftKonu = 'islakKuru' | 'sicakSoguk' | 'aciTatli' | 'gurultuluSessiz' | 'kirisikDuz' | 'tekCift' | 'butunYarim' | 'azCok' | 'kacTane' | 'doluBos' | 'kalabalikTenha' | 'icDis' | 'yanYana' | 'sagSol' | 'arasinda' | 'yakinUzak' | 'duyular' | 'puruzlu' | 'sivriKut'
+  | 'acikKapali' | 'saglamKirik' | 'tazeCuruk' | 'cozukDugumlu' | 'eskiYeni' | 'temizKirli' | 'daginikDuzenli' | 'duzEgri' | 'canliCansiz'
+  | 'acTok' | 'gencYasli' | 'calisiyorDinleniyor' | 'yenirYenmez' | 'tehlikeliGuvenli' | 'duygular' | 'buKimin';
 type Yon = 'a' | 'b';
 
 // Havuz karışık gezilir: bütün çiftler bir kez çıkmadan aynı çift yeniden gelmez
@@ -30,8 +38,12 @@ const turKur = (s: CiftSet, y: Yon, etiketler: Record<Yon, string>): Tur => ({
   soru: s[y].soru, dogruId: y, dogruSoz: s[y].dogru, sonraSes: s.ses ? () => sesCal(s, y) : undefined,
   secenekler: karistir<Yon>(['a', 'b']).map((id) => ({ id, url: s[id].url, sonraYazi: id === y ? etiketler[y] : undefined })),
 });
-const yanTurlari = (l: CiftSet[], y: Yon, e: Record<Yon, string>, n = 10) => () => havuzdan(l, n).map((s) => turKur(s, y, e));
-const karisikTurlari = (l: CiftSet[], e: Record<Yon, string>, n = 20) => () => havuzdan(l, n).map((s) => turKur(s, zar(2) ? 'a' : 'b', e));
+// sonda: yan aşamalarında çıkmaz, karışığın en sonunda sorulur (Hoca: musluk en sona)
+const yanTurlari = (l: CiftSet[], y: Yon, e: Record<Yon, string>, n = 10) => () => havuzdan(l.filter((s) => !s.sonda), n).map((s) => turKur(s, y, e));
+const karisikTurlari = (l: CiftSet[], e: Record<Yon, string>, n = 20) => () => {
+  const son = l.filter((s) => s.sonda);
+  return [...havuzdan(l.filter((s) => !s.sonda), n - son.length), ...son].map((s) => turKur(s, zar(2) ? 'a' : 'b', e));
+};
 
 const CiftTani: React.FC<{ baslik: string; emoji: string; setler: CiftSet[]; etiketler: Record<Yon, string>; ust?: React.ReactNode; onBack: () => void }> = ({ baslik, emoji, setler, etiketler, ust, onBack }) => {
   const dinlet = async (s: CiftSet, y: Yon) => { await konus(taniSoz(s[y].dogru)); if (s[y].uyari) await konus(s[y].uyari as string); await sesCal(s, y); };
@@ -151,7 +163,170 @@ const ikiYan = (id: string, baslik: string, emoji: string, setler: CiftSet[], a:
   };
 };
 
+// --- Gökhan Hoca 2026-11-14: Nesnenin Hali ve Ben ve Çevrem ---
+const ileriUc = (setler: CiftSet[], a: string, b: string, baslikA: string, baslikB: string): Asama[] => {
+  const e = { a, b };
+  return [
+    { ad: `${baslikA} · 2 şık`, alt: '10 soru', secenek: 2, turlar: yanTurlari(setler, 'a', e) },
+    { ad: `${baslikB} · 2 şık`, alt: '10 soru', secenek: 2, turlar: yanTurlari(setler, 'b', e) },
+    { ad: 'İkisi karışık', alt: '10 soru', secenek: 2, turlar: karisikTurlari(setler, e, 10) },
+  ];
+};
+
+/** Hoca'nın kavram anlatımı: üstte sesli kutu (Canlı / Cansız) */
+const Anlatim: React.FC<{ metin: string }> = ({ metin }) => (
+  <button onClick={() => void speak(metin)} className="mx-auto flex max-w-xl items-center gap-2 rounded-2xl bg-amber-50 px-4 py-2 text-left font-bold text-amber-900 shadow-sm active:scale-95 shrink-0">
+    <span aria-hidden>🔊</span>{metin}
+  </button>
+);
+
+// Yenir / Yenmez belirgin çiftler: yiyecek ve yiyeceğe hiç benzemeyen eşya, her açılışta farklı eşleşir
+const yenirBelirgin = (): CiftSet[] => {
+  const y = YENIR_BELIRGIN.filter((a) => nesneResmi(a)), n = karistir(YENMEZ_BELIRGIN.filter((a) => nesneResmi(a)));
+  return y.slice(0, n.length).map((ad, i) => ({
+    ad, a: { url: nesneResmi(ad) as string, soru: yenirSoru(true), dogru: yenirDogru(ad, true) },
+    b: { url: nesneResmi(n[i]) as string, soru: yenirSoru(false), dogru: yenirDogru(n[i], false) },
+  }));
+};
+
+// Duygular: önce aynı çocuğun iki yüzü; yoksa iki ayrı çocuk. Korkmuş ile şaşkın birlikte sorulmaz (Hoca).
+const DUYGU_AYRI: [Duygu, Duygu][] = [['korkmuş', 'şaşkın']];
+const birlikteOlur = (a: Duygu, b: Duygu) => a !== b && !DUYGU_AYRI.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+const duyguTur = (hedef: Duygu, celdiriciler: Duygu[]): Tur => {
+  const hedefler = DUYGU_YUZLER.filter((y) => y.duygu === hedef);
+  const izinli = celdiriciler.filter((d) => birlikteOlur(hedef, d));
+  const ayni = hedefler.flatMap((h) => DUYGU_YUZLER.filter((o) => o.cocuk === h.cocuk && izinli.includes(o.duygu)).map((o) => [h, o] as const));
+  let h: DuyguYuz, o: DuyguYuz;
+  if (ayni.length && zar(4) > 0) [h, o] = ayni[zar(ayni.length)];
+  else {
+    h = hedefler[zar(hedefler.length)];
+    const l = DUYGU_YUZLER.filter((y) => izinli.includes(y.duygu));
+    o = l[zar(l.length)];
+  }
+  return { soru: duyguSoru(hedef), dogruId: 'h', dogruSoz: duyguDogru(hedef), secenekler: karistir([{ id: 'h', url: h.url, sonraYazi: hedef }, { id: 'o', url: o.url }]) };
+};
+const DUYGU_SIRA: Duygu[] = ['mutlu', 'üzgün', 'kızgın', 'korkmuş', 'şaşkın'];
+const DuyguTani: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <OyunCercevesi baslik="Duygular" emoji="😊" onBack={onBack} yonerge="Resme dokun, dinle.">
+    <div className="absolute inset-0 flex flex-col gap-4 px-3 pb-3 overflow-y-auto">
+      {DUYGU_SIRA.map((d) => (
+        <div key={d} className="w-full max-w-4xl mx-auto rounded-3xl bg-white p-3 shadow-lg">
+          <div className="text-2xl font-black text-slate-800 text-center mb-2">{d}</div>
+          <div className="grid grid-cols-3 landscape:grid-cols-5 gap-2">
+            {DUYGU_YUZLER.filter((y) => y.duygu === d).map((y) => (
+              <button key={y.url} onClick={() => void speak(taniSoz(duyguDogru(d)))} className="rounded-2xl overflow-hidden active:scale-95">
+                <img src={y.url} alt="" draggable={false} className="w-full aspect-square object-cover" />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </OyunCercevesi>
+);
+
+// Bu Kimin?: eşya üstte büyük, şıklar aynı gruptan (meslek ya da hayvan)
+const kiminTur = (s: Sahiplik, sik: number): Tur => {
+  const digerleri = karistir(SAHIPLIK.filter((o) => o.grup === s.grup && o.sahip !== s.sahip)).slice(0, sik - 1);
+  return {
+    soru: BU_KIMIN_SORU, gorsel: nesneUrl(s.esyaUrl), dogruId: s.sahip, dogruSoz: buKiminDogru(s),
+    secenekler: karistir([s, ...digerleri]).map((o) => ({ id: o.sahip, url: nesneUrl(o.sahipUrl), sonraYazi: o.sahip === s.sahip ? s.sahip : undefined })),
+  };
+};
+const KiminTani: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <OyunCercevesi baslik="Bu Kimin?" emoji="🎒" onBack={onBack} yonerge="Resme dokun, dinle.">
+    <div className="absolute inset-0 overflow-y-auto px-3 pb-3">
+      <div className="grid grid-cols-1 landscape:grid-cols-2 gap-3 w-full max-w-4xl mx-auto">
+        {SAHIPLIK.map((s) => (
+          <button key={s.esya} onClick={() => void speak(taniSoz(buKiminDogru(s)))} className="grid grid-cols-2 gap-2 rounded-3xl bg-white p-2 shadow-lg active:scale-95">
+            <img src={nesneUrl(s.esyaUrl)} alt="" draggable={false} className="w-full aspect-square object-contain" />
+            <img src={nesneUrl(s.sahipUrl)} alt="" draggable={false} className="w-full aspect-square object-cover rounded-2xl" />
+          </button>
+        ))}
+      </div>
+    </div>
+  </OyunCercevesi>
+);
+const kiminYapi = (): Yapi => {
+  const grup = (g: Sahiplik['grup'], sik: number, n: number) => () => havuzdan(SAHIPLIK.filter((s) => s.grup === g), n).map((s) => kiminTur(s, sik));
+  return {
+    id: 'buKiminCalis', baslik: 'Bu Kimin?', emoji: '🎒', taniAlt: 'Eşya ve sahibi, dokun ve dinle',
+    aciklama: 'Soru hep aynı: “Bu kimin?” Eşya üstte büyük. Önce meslekler, sonra hayvanlar; en son karışık, 3 şık.',
+    tani: (bitti) => <KiminTani onBack={bitti} />,
+    asamalar: [
+      { ad: 'Meslekler · 2 şık', alt: '10 soru', secenek: 2, turlar: grup('meslek', 2, 10) },
+      { ad: 'Hayvanlar · 2 şık', alt: '10 soru', secenek: 2, turlar: grup('hayvan', 2, 10) },
+    ],
+    karisik: { alt: '20 soru, 3 şık', secenek: 3, turlar: () => havuzdan(SAHIPLIK, 20).map((s) => kiminTur(s, 3)) },
+  };
+};
+
+const UC: Duygu[] = ['mutlu', 'üzgün', 'kızgın'];
+const halYapi = (konu: CiftKonu): Yapi | null => {
+  if (konu === 'acikKapali') return ikiYan('acikKapaliCalis', 'Açık / Kapalı', '🚪', ACIK_KAPALI, 'açık', 'kapalı', undefined, 'Aynı nesne bir resimde açık, ötekinde kapalı. Cümlede “açtık, kapattık” denir (açık renkle karışmasın). Önce “açık”, sonra “kapalı”; en son karışık, musluk en sonda.');
+  if (konu === 'saglamKirik') return ikiYan('saglamKirikCalis', 'Sağlam / Kırık', '🥚', SAGLAM_KIRIK, 'sağlam', 'kırık', undefined, 'Aynı nesne bir resimde sağlam, ötekinde kırık. Önce “sağlam”, sonra “kırık”; en son karışık.');
+  if (konu === 'tazeCuruk') return {
+    ...ikiYan('tazeCurukCalis', 'Taze / Çürük', '🍎', TAZE_CURUK, 'taze', 'çürük', undefined, 'Meyve ve sebze taze ya da çürük. Önce “taze”, sonra “çürük”; en son karışık. Sonra ileri aşama: ekmek, simit ve kek taze ya da bayat.'),
+    ileri: ileriUc(TAZE_BAYAT, 'taze', 'bayat', 'Taze ekmek', 'Bayat ekmek'),
+  };
+  if (konu === 'cozukDugumlu') return ikiYan('cozukDugumluCalis', 'Çözük / Düğümlü', '🎀', COZUK_DUGUMLU, 'çözük', 'düğümlü', undefined, 'Aynı nesnenin düğümlü ve çözük hali. Önce “çözük”, sonra “düğümlü”; en son karışık.');
+  if (konu === 'eskiYeni') return ikiYan('eskiYeniCalis', 'Eski / Yeni', '🪣', ESKI_YENI, 'eski', 'yeni', undefined, 'Aynı nesnenin eski ve yeni hali; eskilik kirle değil, solma ve aşınmayla. Önce “eski”, sonra “yeni”; en son karışık.');
+  if (konu === 'temizKirli') return ikiYan('temizKirliCalis', 'Temiz / Kirli', '🧼', TEMIZ_KIRLI, 'temiz', 'kirli');
+  if (konu === 'daginikDuzenli') return ikiYan('daginikDuzenliCalis', 'Dağınık / Düzenli', '🧸', DAGINIK_DUZENLI, 'dağınık', 'düzenli', undefined, 'Aynı yer bir resimde dağınık, ötekinde düzenli. Önce “dağınık”, sonra “düzenli”; en son karışık.');
+  if (konu === 'duzEgri') return ikiYan('duzEgriCalis', 'Düz / Eğri', '📏', DUZ_EGRI, 'düz', 'eğri');
+  if (konu === 'canliCansiz') return {
+    ...ikiYan('canliCansizCalis', 'Canlı / Cansız', '🐱', CANLI_CANSIZ, 'canlı', 'cansız', <Anlatim metin={CANLI_ACIKLAMA} />, `${CANLI_ACIKLAMA} Önce “canlı”, sonra “cansız”; en son karışık. Benzerler (ağaç-bank, civciv-oyuncak ördek) ileri aşamada.`),
+    ileri: [{ ad: 'Benzerler', alt: '10 soru: ağaç, civciv, kirpi', secenek: 2, turlar: karisikTurlari(CANLI_CANSIZ_ILERI, { a: 'canlı', b: 'cansız' }, 10) }],
+  };
+  if (konu === 'acTok') return {
+    ...ikiYan('acTokCalis', 'Aç / Tok', '🍽️', AC_TOK, 'aç', 'tok', undefined, 'Önce insan: aç olanın tabağı boş, karnı guruldıyor; tok olanın karnı doydu. Önce “aç”, sonra “tok”; en son karışık. Sonra ileri aşama: aynı hayvan ve kabı.'),
+    ileri: ileriUc(AC_TOK_HAYVAN, 'aç', 'tok', 'Aç hayvan', 'Tok hayvan'),
+  };
+  if (konu === 'gencYasli') {
+    const gy = ikiYan('gencYasliCalis', 'Genç / Yaşlı', '👵', GENC_YASLI, 'genç', 'yaşlı', undefined, 'Hoca\'nın sırası: önce bebek ve çocuk, sonra çocuk ve yetişkin (aynı kişinin iki yaşı), sonra genç ve yaşlı (yüzden, bastona bakmadan); en son karışık. İleri aşama: yavru ve yetişkin hayvanlar.');
+    const bc = { a: 'bebek', b: 'çocuk' }, cy = { a: 'çocuk', b: 'yetişkin' };
+    return {
+      ...gy,
+      asamalar: [
+        { ad: 'Bebek · 2 şık', alt: '10 soru: bebek, çocuk', secenek: 2, turlar: yanTurlari(BEBEK_COCUK, 'a', bc) },
+        { ad: 'Çocuk · 2 şık', alt: '10 soru: çocuk, bebek', secenek: 2, turlar: yanTurlari(BEBEK_COCUK, 'b', bc) },
+        { ad: 'Yetişkin · 2 şık', alt: '10 soru: yetişkin, çocuk', secenek: 2, turlar: yanTurlari(COCUK_YETISKIN, 'b', cy) },
+        ...gy.asamalar,
+      ],
+      ileri: ileriUc(YAVRU_YETISKIN, 'yavru', 'yetişkin', 'Yavru', 'Yetişkin'),
+    };
+  }
+  if (konu === 'calisiyorDinleniyor') return ikiYan('calisiyorCalis', 'Çalışıyor / Dinleniyor', '🧹', CALISIYOR_DINLENIYOR, 'çalışıyor', 'dinleniyor', undefined, 'Aynı kişi aynı yerde: bir resimde çalışıyor, ötekinde dinleniyor. Dinlenmek de gerekli. Önce “çalışıyor”, sonra “dinleniyor”; en son karışık.');
+  if (konu === 'yenirYenmez') return {
+    ...ikiYan('yenirYenmezCalis', 'Yenir / Yenmez', '🍌', yenirBelirgin(), 'yenir', 'yenmez', undefined, 'Önce belirgin olanlar: elma yenir, kalem yenmez. Yenmezde “Ağzımıza koymayız, büyüğe söyleriz.” denir. Sonra ileri aşama: yiyeceğe benzeyen eşyalar.'),
+    ileri: ileriUc(YENIR_BENZER, 'yenir', 'yenmez', 'Yenir, benzerler', 'Yenmez, benzerler'),
+  };
+  if (konu === 'tehlikeliGuvenli') return ikiYan('tehlikeliCalis', 'Tehlikeli / Güvenli', '⚠️', TEHLIKELI_GUVENLI, 'tehlikeli', 'güvenli', undefined, 'Tehlikelide nedeni de söylenir: “Sıcak, yakar.”, “Keskin, keser.”, “Kimyasal, içilmez.” Önce “tehlikeli”, sonra “güvenli”; en son karışık.');
+  if (konu === 'buKimin') return kiminYapi();
+  if (konu === 'duygular') {
+    const iki = (h: Duygu, c: Duygu[], n = 10) => () => Array.from({ length: n }, () => duyguTur(h, c));
+    return {
+      id: 'duygularCalis', baslik: 'Duygular', emoji: '😊', taniAlt: 'Yüzlere dokun, dinle',
+      aciklama: 'Sıra: önce mutlu ve üzgün, sonra kızgın; korkmuş ve şaşkın ileri aşamada. Yüzler abartılı ve net; mümkünse aynı çocuğun iki yüzü.',
+      tani: (bitti) => <DuyguTani onBack={bitti} />,
+      asamalar: [
+        { ad: 'Mutlu · 2 şık', alt: '10 soru: mutlu, üzgün', secenek: 2, turlar: iki('mutlu', ['üzgün']) },
+        { ad: 'Üzgün · 2 şık', alt: '10 soru: üzgün, mutlu', secenek: 2, turlar: iki('üzgün', ['mutlu']) },
+        { ad: 'Kızgın · 2 şık', alt: '10 soru', secenek: 2, turlar: iki('kızgın', ['mutlu', 'üzgün']) },
+      ],
+      karisik: { alt: '20 soru: mutlu, üzgün, kızgın', secenek: 2, turlar: () => Array.from({ length: 20 }, () => { const h = UC[zar(3)]; return duyguTur(h, UC.filter((d) => d !== h)); }) },
+      ileri: [
+        { ad: 'Korkmuş · 2 şık', alt: '10 soru', secenek: 2, turlar: iki('korkmuş', ['mutlu', 'kızgın', 'üzgün']) },
+        { ad: 'Şaşkın · 2 şık', alt: '10 soru', secenek: 2, turlar: iki('şaşkın', ['üzgün', 'kızgın']) },
+      ],
+    };
+  }
+  return null;
+};
+
 const yapiKur = (konu: CiftKonu): Yapi => {
+  const hal = halYapi(konu);
+  if (hal) return hal;
   if (konu === 'puruzlu') return ikiYan('puruzluCalis', 'Pürüzlü / Pürüzsüz', '🪨', PURUZLU, 'pürüzlü', 'pürüzsüz', undefined, 'Aynı nesne, yalnız yüzeyi farklı. Pürüzlü elimize takılır, pürüzsüz düzdür. Önce “pürüzlü”, sonra “pürüzsüz”; en son karışık.');
   if (konu === 'sivriKut') return {
     ...ikiYan('sivriKutCalis', 'Sivri / Küt', '✏️', SIVRI_KUT, 'sivri', 'küt', undefined, 'Aynı nesnenin yalnız ucu farklı. Önce “sivri”, sonra “küt”; en son karışık. Sivri şeyler batar, dikkat ederiz. Sonra ileri aşama: dikenli, dikensiz.'),

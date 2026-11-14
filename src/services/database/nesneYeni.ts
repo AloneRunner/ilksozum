@@ -87,7 +87,7 @@ export const NESNE_YENI: Record<number, string> = {
   119: '/images/8119.webp', // zeytin
   120: '/images/8120.webp', // jilet
   121: '/images/5810.webp', // kalem
-  123: '/images/2604.webp', // 
+  123: '/images/8982.webp', // su (Kaan 2026-11-14: portakal suyu bardağı görünüyordu)
   124: '/images/2603.webp', // bardak
   125: '/images/3908.webp', // kaşık
   126: '/images/8126.webp', // çatal

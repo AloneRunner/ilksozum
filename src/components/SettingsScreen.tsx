@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { SAHNELER } from './ui/ArkaPlanSahnesi.tsx';
 import { trIlgi } from '../utils/trDil.ts';
 import { useLocalStorage } from '../hooks/useLocalStorage.ts';
+import { ODAK_ANAHTAR } from '../utils/odakModu.ts';
 import { DESTEK_URUNLERI, destekFiyatlari, destekSatinAl } from '../services/monetizationService.ts';
 import { setKayitliSes, speak } from '../services/speechService.ts';
 import ArrowLeftIcon from './icons/ArrowLeftIcon.tsx';
@@ -347,7 +348,8 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
 }) => {
   const [kayitliSes, setKayitliSesAyar] = useLocalStorage<boolean>('kayitliSes_v1', true);
   const [yanlisOlumsuz, setYanlisOlumsuz] = useLocalStorage<boolean>('yanlisOlumsuz_v1', false);
-  const [rastgeleGoster, setRastgeleGoster] = useLocalStorage<boolean>('rastgeleGoster_v1', true);
+  const [rastgeleGoster, setRastgeleGoster] = useLocalStorage<boolean>('rastgeleGoster_v2', false); // Hoca 2026-11-14: Rastgele varsayılan kapalı
+  const [odakModu, setOdakModu] = useLocalStorage<boolean>(ODAK_ANAHTAR, false);
   // Somut destek ürünleri (Play'de varsa görünür, tekrar alınabilir)
   const [destekFiyat, setDestekFiyat] = useState<Record<string, string>>({});
   const [destekMesaj, setDestekMesaj] = useState<string | null>(null);
@@ -1111,6 +1113,13 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
             isThemed={isThemed} themeVariant={themeVariant}
           >
             <ToggleSwitch isEnabled={rastgeleGoster} onToggle={() => setRastgeleGoster(v => !v)} themeVariant={themeVariant} />
+          </SettingsRow>
+          <SettingsRow
+            title="Odak modu"
+            subtitle="Çizgi Takip ve Kediyi Yakala'da çalışılan yer aydınlık kalır, ekranın geri kalanı kararır; masa lambası altında gibi. Gözü ekrandan kayan çocuklar için."
+            isThemed={isThemed} themeVariant={themeVariant}
+          >
+            <ToggleSwitch isEnabled={odakModu} onToggle={() => setOdakModu(v => !v)} themeVariant={themeVariant} />
           </SettingsRow>
           <SettingsRow
             title="Yanlışta kavramı olumsuzla"

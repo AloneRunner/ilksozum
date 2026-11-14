@@ -10,6 +10,7 @@ import { nesneUrl } from '../../services/nesneGorsel.ts';
 const SosyalOyku = lazy(() => import('./SosyalOyku.tsx'));
 const OzBakim = lazy(() => import('./OzBakim.tsx'));
 const KediyiBul = lazy(() => import('./KediyiBul.tsx'));
+const KediyiYakala = lazy(() => import('./KediyiYakala.tsx'));
 const SesinYeri = lazy(() => import('./SesinYeri.tsx'));
 const IslevselOkuma = lazy(() => import('./IslevselOkuma.tsx'));
 const YonergeTakibi = lazy(() => import('./YonergeTakibi.tsx'));
@@ -18,7 +19,7 @@ const GunlerAylar = lazy(() => import('./GunlerAylar.tsx'));
 const Paralar = lazy(() => import('./Paralar.tsx'));
 
 export type OzelEkranId = 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'sesinYeri' | 'islevselOkuma'
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar';
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala';
 
 // --- Ne yapıyor? Eylem fotoğrafları: Tanı (dokun, dinle) + Soru ("Kim uyuyor?") ---
 const NeYapiyor: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -145,6 +146,7 @@ const OzelEkran: React.FC<{ ekran: OzelEkranId; onBack: () => void }> = ({ ekran
     {ekran === 'sosyalOyku' && <SosyalOyku onBack={onBack} />}
     {ekran === 'ozBakim' && <OzBakim onBack={onBack} />}
     {ekran === 'kediyiBul' && <KediyiBul onBack={onBack} />}
+    {ekran === 'kediyiYakala' && <KediyiYakala onBack={onBack} />}
     {ekran === 'nasilHisseder' && <NasilHisseder onBack={onBack} />}
     {ekran === 'benSenO' && <BenSenO onBack={onBack} />}
     {ekran === 'mevsimler' && <Mevsimler onBack={onBack} />}

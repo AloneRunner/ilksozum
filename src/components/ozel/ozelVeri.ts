@@ -208,3 +208,11 @@ export const PARALAR: Para[] = [
 export const paraSoru = (p: Para) => `Hangisi ${kucukHarf(p.ad)}?`;
 export const DAHA_COK_SORU = 'Hangisi daha çok?';
 export const dahaCokDogru = (p: Para) => `Evet, ${kucukHarf(p.ad)} daha çok.`;
+// --- Kediyi Yakala (dikkat, bekle-dokun; Kaan, 2026-11-10): çalıların arkasından hayvan çıkar, yalnız hedefe dokunulur ---
+// Tavuk yok: resmi horozla aynı. Hedef olabilenlerin gerçek sesi var (public/audio/gercek).
+export const YAKALA_HAYVANLAR = ['kedi', 'köpek', 'eşek', 'koyun', 'horoz', 'inek', 'aslan', 'ördek'];
+export const YAKALA_HEDEFLER: Record<string, { belirtme: string; ses: string }> = {
+  kedi: { belirtme: 'Kediyi', ses: 'kedi' }, köpek: { belirtme: 'Köpeği', ses: 'kopek' }, eşek: { belirtme: 'Eşeği', ses: 'esek' },
+  horoz: { belirtme: 'Horozu', ses: 'horoz' }, inek: { belirtme: 'İneği', ses: 'inek' }, aslan: { belirtme: 'Aslanı', ses: 'aslan' },
+};
+export const yakalaCumle = (hedef: string) => `${YAKALA_HEDEFLER[hedef].belirtme} yakala!`;

@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "İlk Sözüm: Otizm & Okul Öncesi",
+    "name": "İlk Sözüm: Otizm & Özel Eğitim",
     "description": "Çocuklar için kelimeleri, kavramları ve sesleri öğreten interaktif eğitici kartlar.",
     "printPreview": "Yazdırma Önizlemesi",
     "savePdf": "PDF Kaydet",
@@ -10,7 +10,7 @@
     "pdfSavedInfo": "PDF kaydedildi. Cihazınızın Belgeler klasörünü kontrol edin veya paylaşım menüsünü kullanın.",
     "pdfSaveError": "PDF kaydedilirken bir hata oluştu. Lütfen tekrar deneyin.",
     "pdfCreateError": "PDF oluşturulurken bir hata oluştu. Lütfen tekrar deneyin.",
-    "pdfJobName": "İlk Sözüm: Otizm & Okul Öncesi",
+    "pdfJobName": "İlk Sözüm: Otizm & Özel Eğitim",
     "shareTitle": "PDF Kaydedildi",
     "shareText": "PDF dosyası kaydedildi. Paylaşmak ister misiniz?",
     "shareDialogTitle": "PDF Paylaş",
@@ -63,7 +63,7 @@
   },
   "menu": {
     "hello": "Merhaba",
-    "appTitle": "İlk Sözüm: Otizm & Okul Öncesi",
+    "appTitle": "İlk Sözüm: Otizm & Özel Eğitim",
     "experimentalTag": "Deneme",
     "random": {
       "title": "Rastgele Mod",

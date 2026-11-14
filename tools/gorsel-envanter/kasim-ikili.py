@@ -36,6 +36,52 @@ ESLEME['kasim6'] = {  # külah ve böğürtlen dalı olmadı (iki yarım aynı),
 }
 KIRP = {'Two_blue_birds_on_branch_c283aea8', 'Two_horses_in_two_panels_143c199b', 'Swimming_pool_crowded_versus_empty_6dd12ba1', 'Beach_crowd_comparison_split_view_e8b4acd7',
         'Comparing_crowded_and_empty_park_e3403a32', 'Town_street_comparison_panels_a956d3cc', 'Rose_stem_thorn_comparison_0922bac6'}
+# Gökhan Hoca 14 Kasım (flow-hoca-14kasim.md): kasim7. Dosya adının sonundaki kimlikle eşlenir. Sol = a, sağ = b.
+# Bağcık (e4a8a2ac) olmadı: iki yarıda da fiyonk yok. Çitin altındaki "STRAIGHT / CROOKED" yazısı ham kopyada zeminle örtüldü.
+K7 = {
+    '699bd71f': ('duz-cubuk-a', 'duz-cubuk-b'), '2bdeaa9e': ('temiz-araba-a', 'temiz-araba-b'), '71691bcd': ('duz-cit-a', 'duz-cit-b'),
+    '0d1f1833': ('eski-tisort-a', 'eski-tisort-b'), '5e644604': ('kirik-yumurta-a', 'kirik-yumurta-b'), '92f15afa': ('kirik-araba-a', 'kirik-araba-b'),
+    '5c60f06b': ('taze-ekmek-a', 'taze-ekmek-b'), '7a037c8c': ('eski-ayakkabi-a', 'eski-ayakkabi-b'), 'e394d463': ('kirik-gozluk-a', 'kirik-gozluk-b'),
+    '2f3ac2cd': ('acik-kutu-a', 'acik-kutu-b'), '3a1eb2b2': ('taze-kek-a', 'taze-kek-b'), 'fcd57237': ('eski-ayi-a', 'eski-ayi-b'),
+    '6dce1d90': ('temiz-yuz-a', 'temiz-yuz-b'), '9e40082d': ('temiz-tabak-a', 'temiz-tabak-b'), '5753b315': ('acik-pencere-a', 'acik-pencere-b'),
+    '499c45f6': ('temiz-ayakkabi-a', 'temiz-ayakkabi-b'), 'c6e78a15': ('eski-kova-a', 'eski-kova-b'), '55fe9bc9': ('temiz-ayi-a', 'temiz-ayi-b'),
+    '075ea667': ('eski-kapi-a', 'eski-kapi-b'), '2af9f245': ('genc-adam1-a', 'genc-adam1-b'), 'b115713e': ('ac-kopek-a', 'ac-kopek-b'),
+    'baee966d': ('acik-goz-a', 'acik-goz-b'), '76910edd': ('calisma-oglan-a', 'calisma-oglan-b'), '6aab9435': ('calisma-kiz-a', 'calisma-kiz-b'),
+    '905c76fa': ('calisma-bahce-a', 'calisma-bahce-b'), '580a97db': ('duygu-1-korkmus', 'duygu-1-mutlu'), '2252e08b': ('ac-kedi-a', 'ac-kedi-b'),
+    'c653571f': ('calisma-mutfak-a', 'calisma-mutfak-b'), '6a4e931b': ('duygu-2-mutlu', 'duygu-2-uzgun'), 'f8dbc4f4': ('genc-adam2-a', 'genc-adam2-b'),
+    '87dfd715': ('ac-oglan-a', 'ac-oglan-b'), 'a534a48e': ('ac-kiz-a', 'ac-kiz-b'), '2e55bada': ('duygu-3-mutlu', 'duygu-3-kizgin'),
+    'e61d705f': ('duygu-4-saskin', 'duygu-4-uzgun'), 'b7a43418': ('genc-kadin-a', 'genc-kadin-b'), 'd8bff877': ('duygu-5-korkmus', 'duygu-5-kizgin'),
+    'd0276ddf': ('calisma-tarla-a', 'calisma-tarla-b'), 'a3eda148': ('ac-bebek-a', 'ac-bebek-b'), '41cdb3f3': ('duygu-6-uzgun', 'duygu-6-kizgin'),
+    '11504db6': ('tg-igne', 'tg-pamuk'), '9b7fb018': ('tg-sprey', 'tg-su-sisesi'), '8182e712': ('tg-deterjan', 'tg-ordek'),
+    'e72b41ce': ('tg-kibrit', 'tg-boya'), '0db4c354': ('tg-yol', 'tg-park'), '54103172': ('tg-mum', 'tg-kup'),
+    '54eec293': ('tg-caydanlik', 'tg-su-bardagi'), 'eb543c6c': ('kirik-bardak-a', 'kirik-bardak-b'),
+}
+K7_SAHNE = {'2bdeaa9e', 'c6e78a15', '0db4c354', '2af9f245', 'b115713e', 'baee966d', '76910edd', '6aab9435', '905c76fa', '580a97db', '2252e08b', 'c653571f',
+            '6a4e931b', 'f8dbc4f4', '87dfd715', 'a534a48e', '2e55bada', 'e61d705f', 'b7a43418', 'd8bff877', 'd0276ddf', 'a3eda148', '41cdb3f3', '6dce1d90'}
+ESLEME['kasim7'] = {}
+for _f in sorted((KOK / 'gorsel-ham/kasim7').glob('*.jpg')):
+    _k = _f.stem.rsplit('_', 1)[-1]
+    if _k in K7:
+        ESLEME['kasim7'][_f.stem] = K7[_k]
+        if _k in K7_SAHNE: KIRP.add(_f.stem)
+
+# Hoca 14 Kasım, dördüncü tur (kasim8): eksik çiftler. Kare ifade kartları (beşinci tur) bu betikte değil, k8-yerlestir ile.
+K8 = {
+    'ead60186': ('duygu-7-uzgun', 'duygu-7-mutlu'), '02b8e2bb': ('taze-kepek-a', 'taze-kepek-b'), 'c2cb2a0a': ('dugum-bagcik-a', 'dugum-bagcik-b'),
+    '8a38058c': ('ac-muhabbet-a', 'ac-muhabbet-b'), '4c47d7ce': ('bebek-oglan-a', 'bebek-oglan-b'), '0d451640': ('ac-tavsan-a', 'ac-tavsan-b'),
+    'e2d4760b': ('taze-kruvasan-a', 'taze-kruvasan-b'), '75a1fc70': ('cocuk-kadin-a', 'cocuk-kadin-b'), 'd126b3b8': ('taze-pide-a', 'taze-pide-b'),
+    '09414024': ('acik-kapi-a', 'acik-kapi-b'), '21ebac54': ('taze-corek-a', 'taze-corek-b'), '505862ec': ('ac-at-a', 'ac-at-b'),
+    '1b205037': ('duygu-8-uzgun', 'duygu-8-mutlu'), '58fb4948': ('bebek-kiz-a', 'bebek-kiz-b'), '2d6a28ad': ('duygu-9-mutlu', 'duygu-9-uzgun'),
+    '0fb878a1': ('duygu-10-mutlu', 'duygu-10-uzgun'),
+}
+K8_SAHNE = {'ead60186', '8a38058c', '4c47d7ce', '0d451640', '75a1fc70', '09414024', '505862ec', '1b205037', '58fb4948', '2d6a28ad', '0fb878a1'}
+ESLEME['kasim8'] = {}
+for _f in sorted((KOK / 'gorsel-ham/kasim8').glob('*.jpg')):
+    _k = _f.stem.rsplit('_', 1)[-1]
+    if _k in K8:
+        ESLEME['kasim8'][_f.stem] = K8[_k]
+        if _k in K8_SAHNE: KIRP.add(_f.stem)
+
 PAY = 6  # beyaz aralığın kenarındaki yumuşak geçiş
 EN_COK = 14  # ortadan en çok bu kadar uzaklaşır: beyaz zeminli resimde aralık zeminle birleşir
 

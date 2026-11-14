@@ -28,6 +28,11 @@ const createCardFromImage = (id: number, customText?: string): CommunicationCard
     };
 };
 
+// Fotoğraflı kart (Gökhan Hoca, 2026-11-14): public/images/ozel/ifade/
+const fotoKart = (id: string, text: string, dosya: string, fiil?: boolean): CommunicationCard => ({
+    id, text, audioKey: text.toLocaleLowerCase('tr-TR').replace(/ /g, '_'), resim: `/images/ozel/ifade/${dosya}.webp`, ...(fiil ? { fiil } : {}),
+});
+
 // Helper function for manual cards without a specific image
 const createManualCard = (id: string, text: string, imageId?: number): CommunicationCard => {
     const audioKey = text.toLocaleLowerCase('tr-TR').replace(/ /g, '_');
@@ -42,6 +47,10 @@ export const communicationCategories: CommunicationCategory[] = [
     icon: WantIcon,
     color: 'blue',
     subCategories: [
+      { id: 'istekler', title: 'Mola ve İstekler', imageId: 873, cards: [
+          fotoKart('foto_mola', 'Mola', 'mola'), fotoKart('foto_bekle', 'Bekle', 'bekle'), fotoKart('foto_bitti', 'Bitti', 'bitti'),
+          fotoKart('foto_istemiyorum', 'istemiyorum', 'istemiyorum', true), fotoKart('foto_aciyor', 'Acıyor', 'aciyor-diz'), fotoKart('foto_disim', 'Dişim ağrıyor', 'disim-agriyor'),
+      ] },
       { id: 'meyveler', title: 'Meyveler', imageId: 43, cards: [
           createCardFromImage(43, 'Elma'), createCardFromImage(114, 'Muz'), createCardFromImage(115, 'Portakal'),
           createCardFromImage(88, 'Üzüm'), createCardFromImage(171, 'Çilek'), createCardFromImage(170, 'Karpuz'),
@@ -97,7 +106,7 @@ export const communicationCategories: CommunicationCategory[] = [
           createManualCard('kulagim_agriyor', 'Kulağım ağrıyor', 898),
           createManualCard('usuyorum', 'Üşüyorum', 899),
           createManualCard('sicakladim', 'Sıcakladım', 900),
-          createCardFromImage(873, 'Acıyor'),
+          { ...createCardFromImage(873, 'Acıyor'), resim: '/images/ozel/ifade/aciyor-diz.webp' }, // eski resim kötüydü (Kaan)
           createCardFromImage(241, 'İlaç'), 
           createCardFromImage(871, 'Yara bandı'), 
           createCardFromImage(324, 'Doktor'), 
