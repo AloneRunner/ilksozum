@@ -2392,6 +2392,7 @@ export const SES_KAYITLARI: Record<string, string> =
  "davul hangisi?": "gokce-62d03073",
  "davul ses çıkarır.": "gokce-a8a1097a",
  "davulu kulakla duyarız.": "gokce-85853035",
+ "dayı": "gokce-61bab3be",
  "de": "gokce-5c1ccea2",
  "dede": "gokce-a8e76575",
  "dede hangisi?": "gokce-5795e66f",

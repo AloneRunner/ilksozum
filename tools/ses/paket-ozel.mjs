@@ -86,6 +86,8 @@ metinler.push(HK.BU_KIMIN_SORU);
 const VH = await import(new URL('../../src/data/vucutHaritasi.ts', import.meta.url).href);
 for (const b of VH.AGRI_BOLGELER) metinler.push(`${b.cumle}.`);
 metinler.push(VH.AGRI_SORU, 'Bekle.', 'İstemiyorum.', 'Mola.');
+// Ağzımı İzle, Ailem: hala ve dayı (Kaan 2026-11-10: "dayı yok, ayıp olur")
+metinler.push('hala', 'dayı');
 for (const s of HK.SAHIPLIK) metinler.push(HK.buKiminDogru(s), CK.taniSoz(HK.buKiminDogru(s)));
 for (const d of ['mutlu', 'üzgün', 'kızgın', 'korkmuş', 'şaşkın']) metinler.push(HK.duyguSoru(d), HK.duyguDogru(d), CK.taniSoz(HK.duyguDogru(d)));
 for (const a of CK.KAC_NESNE) for (const n of [1, 2, 3, 4, 5]) metinler.push(CK.kacDogru(n, a), CK.taniSoz(CK.kacDogru(n, a)));

@@ -36,7 +36,7 @@ const BOLUMLER: Bolum[] = [
   ] },
   // Kaan, 2026-10-11: "anne yok, anne kıskandı; abi de yok". Kaydı olmayanlar (abi, teyze, amca, kardeş) kayıt gelince kendiliğinden görünür.
   { id: 'aile', ad: 'Ailem', emoji: '👪', ogeler: [
-    ['anne'], ['baba'], ['abla'], ['abi'], ['kardeş'], ['bebek'], ['dede'], ['nine'], ['teyze'], ['amca'],
+    ['anne'], ['baba'], ['abla'], ['abi'], ['kardeş'], ['bebek'], ['dede'], ['nine'], ['teyze'], ['amca'], ['hala'], ['dayı'], // hala, dayı: Kaan 2026-11-10
   ] },
   { id: 'kelime', ad: 'İlk kelimeler', emoji: '⭐', ogeler: [
     ['anne'], ['baba'], ['mama'], ['bebek'], ['su'], ['süt'], ['muz'], ['elma'], ['bal'], ['çay'], ['ev'], ['el'],
