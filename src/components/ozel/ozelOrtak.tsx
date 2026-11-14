@@ -1,3 +1,4 @@
+import { oturumYaz } from '../../utils/raporKayit.ts';
 import React, { useEffect, useRef, useState } from 'react';
 import { OyunCercevesi, Kutlama, OyunSonu, useSeviye } from '../oyunKiti/OyunKiti.tsx';
 import { speak, playEffect } from '../../services/speechService.ts';
@@ -60,6 +61,8 @@ export const SecimOyunu: React.FC<{
   const [bitti, setBitti] = useState(false);
   const ilkDeneme = useRef(true);
   const dogrular = useRef(0);
+  // Rapor kaydı (Hoca 2026-11-14): süre, ipucuyla bulunan, yanlış dokunuş, ilk denemede yapılamayan sorular
+  const kayit = useRef({ bas: Date.now(), ipucu: 0, yanlis: 0, hatalar: [] as string[] });
   const tur = turlar[i];
 
   useEffect(() => { etkinlikSay(sayacAdi, 'acildi'); }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -74,6 +77,7 @@ export const SecimOyunu: React.FC<{
     if (kilit || sonen.includes(s.id)) return;
     if (s.id !== tur.dogruId) {
       ilkDeneme.current = false;
+      if (!tur.tekrar) kayit.current.yanlis++;
       setSallanan(s.id); void playEffect('softincorrect', { volume: 0.4 });
       setTimeout(() => { setSallanan(null); setSonen(x => [...x, s.id]); }, 700);
       return;
@@ -84,6 +88,7 @@ export const SecimOyunu: React.FC<{
       if (ilkDeneme.current) { dogrular.current++; basari(); }
       else {
         zorlandi();
+        kayit.current.hatalar.push(tur.soru); if (sonen.length >= 2) kayit.current.ipucu++;
         const yer = Math.min(i + 3 + zar(2), turlar.length); // 2 ya da 3 soru sonra
         sira = [...turlar.slice(0, yer), { ...tur, tekrar: true, secenekler: karistir(tur.secenekler) }, ...turlar.slice(yer)];
         setTurlar(sira);
@@ -95,6 +100,7 @@ export const SecimOyunu: React.FC<{
     setKutla(false);
     if (i + 1 < sira.length) { setI(i + 1); return; }
     etkinlikSay(sayacAdi, 'bitti'); basariSay(sayacAdi, dogrular.current, asilSayi.current);
+    oturumYaz({ ad: baslik, id: oyunId, sure: Math.round((Date.now() - kayit.current.bas) / 1000), dogru: dogrular.current, toplam: asilSayi.current, ipucu: kayit.current.ipucu, yanlis: kayit.current.yanlis, hatalar: kayit.current.hatalar });
     onBitti?.(dogrular.current, asilSayi.current);
     setBitti(true);
   };
@@ -102,6 +108,7 @@ export const SecimOyunu: React.FC<{
     const yeni = turlariKur(secenekSayilari[seviye]);
     asilSayi.current = yeni.length;
     setTurlar(yeni); setBitti(false); setI(0); dogrular.current = 0; setOyun(o => o + 1);
+    kayit.current = { bas: Date.now(), ipucu: 0, yanlis: 0, hatalar: [] };
   };
 
   if (!tur) return null;

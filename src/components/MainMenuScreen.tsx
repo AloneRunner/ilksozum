@@ -139,7 +139,7 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
           <>
             {/* Duyurular 9.5 (Kaan, 2026-11-14: "duyurular eski kalmış"): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Öğrenciler:</b> Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi ve kaldığı yer. Öğrenciler arasında tek dokunuşla geçin.
+              <b>YENİ — Öğrenciler:</b> Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi, kaldığı yer ve Program Modu’nda bugünün planı. Öğrenciler arasında tek dokunuşla geçin.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>YENİ — Nesnenin Hali ve Ben ve Çevrem:</b> 17 kavram Gökhan Hoca’nın önerileriyle aşamalı: aynı nesnede yalnız o özellik değişir; önce bir yanı, sonra öteki, en son karışık. 10 sorudan 8 doğru olunca sıradaki aşama açılır.
@@ -334,7 +334,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         onKart={(id) => kartSec(id as KartId)}
         onProgram={() => onSelectCategory('programMode')}
         onRastgele={rastgeleGoster ? onStartRandomMode : undefined}
-        ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} /> : undefined}
+        ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} /> : undefined}
         ebeveyn={[
           { id: 'tips', emoji: '💡', label: 'İpuçları', onClick: onSelectParentTips },
           ...(onSelectWorksheets ? [{ id: 'sheets', emoji: '🖨️', label: 'Çalışma Kâğıtları', onClick: onSelectWorksheets }] : []),
@@ -391,7 +391,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           </>
         )}
         <div className={`relative space-y-4 ${gridPadding}`}>
-          {onOgrenciler && <OgrenciKarti onOgrenciler={onOgrenciler} />}
+          {onOgrenciler && <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} />}
 
           {/* Öğrenme alanları: 8 kart */}
           <div className="grid grid-cols-2 landscape:grid-cols-4 gap-3">

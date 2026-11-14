@@ -1,4 +1,5 @@
 
+import { ifadeCumleSay } from '../utils/raporKayit.ts';
 import { useState, useCallback } from 'react';
 import { CommunicationCard, CommunicationCategory, CommunicationSubCategory } from '../types.ts';
 import { kayitVarMi, speak } from '../services/speechService.ts';
@@ -24,6 +25,7 @@ export const useCommunication = () => {
     }, []);
 
     const handleSpeakSentence = useCallback(() => {
+        ifadeCumleSay(sentence.length); // rapor: cümle kaç karttan
         const lang = getCurrentLanguage();
         const parcalar = sentence.map(card => (lang === 'tr' ? card.text : translateLabel(card.text, lang)));
         // Her kartın Gökçe kaydı varsa kartları sırayla kayıttan oku (kart ile cümle aynı sesle duyulsun)

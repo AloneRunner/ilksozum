@@ -10,7 +10,7 @@ const SURUM = '2026-11-c';
 const ANAHTAR = 'yenilikGoruldu_v1';
 
 const YENILIKLER: { emoji: string; baslik: string; metin: string }[] = [
-  { emoji: '👧', baslik: 'Öğrenciler', metin: 'Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi ve kaldığı yer. Öbür öğrenciye tek dokunuşla geçin; yeni öğrenci “+ Öğrenci” ile eklenir.' },
+  { emoji: '👧', baslik: 'Öğrenciler', metin: 'Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi, kaldığı yer ve Program Modu’nda bugünün planı. Öbür öğrenciye tek dokunuşla geçin; yeni öğrenci “+ Öğrenci” ile eklenir.' },
   { emoji: '🔧', baslik: 'Nesnenin Hali yenilendi', metin: 'Açık/Kapalı, Sağlam/Kırık, Taze/Çürük (ileride bayat ekmek), Çözük/Düğümlü, Eski/Yeni, Temiz/Kirli, Dağınık/Düzenli, Düz/Eğri, Canlı/Cansız: aynı nesnede yalnız o özellik değişir. Önce bir yanı, sonra öteki, en son karışık; 10 sorudan 8 doğru olunca sıradaki aşama açılır.' },
   { emoji: '🙂', baslik: 'Ben ve Çevrem yenilendi', metin: 'Duygular (önce mutlu ve üzgün), Aç/Tok, Genç/Yaşlı (bebek, çocuk, yetişkin; yavru hayvanlar), Çalışıyor/Dinleniyor, Bu Kimin?, Yenir/Yenmez (“Ağzımıza koymayız, büyüğe söyleriz.”) ve Tehlikeli/Güvenli (nedeniyle: “Sıcak, yakar.”) aşamalı.' },
   { emoji: '🩹', baslik: 'İfade Kartları', metin: '“Neresi ağrıyor?” sekmesinde vücuda dokunun, “Dişim ağrıyor.” desin. Yeni kartlar: Mola, Bekle, Bitti, istemiyorum. Sık kullanılanlar artık sabit, kartlar yer değiştirmez.' },

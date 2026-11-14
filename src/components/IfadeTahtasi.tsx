@@ -5,6 +5,7 @@ import { CommunicationCard, CommunicationCategory } from '../types.ts';
 import { imageData } from '../services/database/imageData.ts';
 import { nesneUrl } from '../services/nesneGorsel.ts';
 import VucutHaritasi from './VucutHaritasi.tsx';
+import { ifadeKartSay } from '../utils/raporKayit.ts';
 
 // İfade Tahtası (2026-10, Kaan: "daha pratik kullanım lazım").
 // Tek ekran: üstte büyük cümle şeridi, altında hızlı kelimeler, sonra kategori sekmeleri ve kartlar.
@@ -108,6 +109,7 @@ const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSp
   const kartaBas = (c: CommunicationCard) => {
     if (yazdirma) { onTogglePrintPool({ ...c, categoryColor: kategori?.color || 'slate' }); return; }
     onCardClick(c);
+    ifadeKartSay(c.text); // öğrenci başına kullanım (rapor)
     ifadeSay(katId === 'sik' ? 'sik' : (kategori?.id || katId), c.text); // kimliksiz kart sayacı
   };
   const boyutDegistir = () => {
