@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mağaza görseli</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  /* Mağaza görselleri için çerçeve. ?n=1..8 telefon görseli (432x768 görünüm, 2.5x = 1080x1920), ?ozellik özellik grafiği */
+  :root { --yazi: #1e1b4b; --alt: #475569; }
+  html, body { margin: 0; height: 100%; font-family: 'Poppins', sans-serif; background: #f8fafc; }
+  .sahne { position: relative; width: 432px; height: 768px; overflow: hidden; display: flex; flex-direction: column; align-items: center; }
+  .baslik { margin: 34px 22px 0; text-align: center; font-weight: 800; font-size: 27px; line-height: 1.18; color: var(--yazi); }
+  .alt { margin: 8px 26px 0; text-align: center; font-weight: 600; font-size: 15px; line-height: 1.35; color: var(--alt); }
+  .telefon { margin-top: 22px; width: 330px; height: 587px; border-radius: 34px; overflow: hidden; border: 7px solid #1e1b4b; box-shadow: 0 18px 40px rgba(30, 27, 75, .28); background: #fff; }
+  .telefon img { width: 100%; display: block; }
+  .ozellik { width: 960px; height: 469px; display: flex; align-items: center; gap: 34px; padding: 0 56px; box-sizing: border-box; background: linear-gradient(135deg, #e0f2fe 0%, #ede9fe 55%, #fce7f3 100%); overflow: hidden; position: relative; }
+  .ozellik .ikon { width: 150px; height: 150px; border-radius: 36px; box-shadow: 0 12px 30px rgba(30, 27, 75, .2); }
+  .ozellik h1 { margin: 0; font-size: 50px; font-weight: 800; color: var(--yazi); line-height: 1.05; }
+  .ozellik h2 { margin: 6px 0 14px; font-size: 27px; font-weight: 800; color: #7c3aed; }
+  .ozellik p { margin: 0; font-size: 18px; font-weight: 600; color: var(--alt); }
+  .ozellik .tel { position: absolute; right: 48px; top: 40px; width: 230px; height: 409px; border-radius: 28px; border: 6px solid #1e1b4b; overflow: hidden; box-shadow: 0 16px 36px rgba(30, 27, 75, .3); background: #fff; }
+  .ozellik .tel img { width: 100%; display: block; }
+</style>
+</head>
+<body>
+<div id="kok"></div>
+<script>
+  const SLAYT = [
+    ['m1-menu', 'Her öğrenciye ayrı takip', 'Adı, yaşı, kaldığı yer ve bugünün planı', ['#e0f2fe', '#f5f3ff']],
+    ['m2-kavram', 'Adım adım kavram öğretimi', 'Aynı nesne, yalnız kavram değişir', ['#dcfce7', '#ecfeff']],
+    ['m3-kesme', 'Bütün, yarım, çeyrek', 'Elle kes, gör ve dinle', ['#fef3c7', '#fff7ed']],
+    ['m4-ifade', 'Konuşamayan çocuklar için ifade kartları', 'Dokun, cümle kur, sesli söylesin', ['#ede9fe', '#fdf2f8']],
+    ['m5-agri', 'Neresi ağrıyor?', 'Vücuda dokun: “Dişim ağrıyor.”', ['#ffe4e6', '#fff1f2']],
+    ['m6-agiz', 'Ağzımı İzle', 'Sesleri ve kelimeleri ağız hareketiyle öğren', ['#fce7f3', '#f5f3ff']],
+    ['m7-kedi', 'Dikkat oyunu: Kediyi Yakala', 'Bekle, bak, doğru anda dokun', ['#dcfce7', '#e0f2fe']],
+    ['m8-duygu', 'Duyguları tanı', 'Gerçek fotoğraflar, gerçek insan sesi', ['#fef9c3', '#fae8ff']],
+  ];
+  const q = new URLSearchParams(location.search), kok = document.getElementById('kok');
+  const RESIM = (ad) => `../../ilksozum-video/is/f-${ad}.png`;
+  if (q.has('hero')) {
+    // Windows Store 16:9 Super hero art (960x540 görünüm, 4x = 3840x2160). Yazı yok: mağaza adı kendisi yazar.
+    kok.innerHTML = `<div style="width:960px;height:540px;position:relative;overflow:hidden;background:linear-gradient(135deg,#e0f2fe 0%,#ede9fe 55%,#fce7f3 100%)">
+      <div style="position:absolute;left:44px;top:175px;width:180px;height:180px;border-radius:44px;background:#fff;box-shadow:0 16px 40px rgba(30,27,75,.22);display:flex;align-items:center;justify-content:center"><img src="../public/images/icon-512x512.png" style="width:86%" alt=""></div>
+      <div style="position:absolute;right:250px;top:70px;width:430px;border-radius:20px;overflow:hidden;border:6px solid #1e1b4b;box-shadow:0 18px 40px rgba(30,27,75,.28);transform:rotate(-3deg)"><img src="${RESIM('m2-kavram')}" style="width:100%;display:block" alt=""></div>
+      <div style="position:absolute;right:40px;top:210px;width:420px;border-radius:20px;overflow:hidden;border:6px solid #1e1b4b;box-shadow:0 18px 40px rgba(30,27,75,.3);transform:rotate(3deg)"><img src="${RESIM('m1-menu')}" style="width:100%;display:block" alt=""></div></div>`;
+  } else if (q.has('logo')) {
+    // Windows Store: kare kutu resmi (540x540 görünüm) ve 9:16 poster (480x720 görünüm)
+    const poster = q.get('logo') === 'poster';
+    const [w, h, ik, bs, as] = poster ? [480, 720, 190, 52, 24] : [540, 540, 260, 58, 26];
+    kok.innerHTML = `<div style="width:${w}px;height:${h}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:${poster ? 26 : 18}px;background:linear-gradient(160deg,#e0f2fe 0%,#ede9fe 55%,#fce7f3 100%)">
+      <div style="width:${ik}px;height:${ik}px;border-radius:${ik * 0.24}px;background:#fff;box-shadow:0 14px 34px rgba(30,27,75,.22);display:flex;align-items:center;justify-content:center">
+        <img src="../public/images/icon-512x512.png" style="width:86%;height:86%" alt=""></div>
+      <div style="text-align:center"><div style="font-family:Poppins;font-weight:800;font-size:${bs}px;color:#1e1b4b;line-height:1.05">İlk Sözüm</div>
+      <div style="font-family:Poppins;font-weight:800;font-size:${as}px;color:#7c3aed;margin-top:8px">Otizm &amp; Özel Eğitim</div></div></div>`;
+  } else if (q.has('t')) {
+    // Tablet: 960x540 görünüm, 2x = 1920x1080; solda başlık, sağda yatay ekran
+    const [ad, baslik, alt, [r1, r2]] = SLAYT[(Number(q.get('t')) || 1) - 1];
+    kok.innerHTML = `<div style="width:960px;height:540px;display:flex;align-items:center;gap:30px;padding:0 34px;box-sizing:border-box;background:linear-gradient(135deg, ${r1}, ${r2})">
+      <div style="flex:0 0 250px"><div class="baslik" style="margin:0;text-align:left;font-size:32px">${baslik}</div><div class="alt" style="margin:12px 0 0;text-align:left;font-size:17px">${alt}</div></div>
+      <div style="flex:1;border-radius:26px;overflow:hidden;border:7px solid #1e1b4b;box-shadow:0 18px 40px rgba(30,27,75,.28);background:#fff"><img src="${RESIM(ad)}" style="width:100%;display:block" alt=""></div></div>`;
+  } else if (q.has('ozellik')) {
+    kok.innerHTML = `<div class="ozellik"><img class="ikon" src="../public/images/icon-512x512.png" alt="">
+      <div><h1>İlk Sözüm</h1><h2>Otizm &amp; Özel Eğitim</h2><p>Ücretsiz · Reklamsız · Gerçek insan sesi</p></div>
+      <div class="tel"><img src="${RESIM('m1-menu')}" alt=""></div></div>`;
+  } else {
+    const [ad, baslik, alt, [r1, r2]] = SLAYT[(Number(q.get('n')) || 1) - 1];
+    kok.innerHTML = `<div class="sahne" style="background: linear-gradient(180deg, ${r1}, ${r2})">
+      <div class="baslik">${baslik}</div><div class="alt">${alt}</div>
+      <div class="telefon"><img src="${RESIM(ad)}" alt=""></div></div>`;
+  }
+</script>
+</body>
+</html>

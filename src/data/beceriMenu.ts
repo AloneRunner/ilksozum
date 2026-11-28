@@ -3,10 +3,10 @@
 // ActivityType ve oyun kimlikleri değişmez; Program Modu ve Rastgele bundan etkilenmez.
 import { ActivityType } from '../types.ts';
 
-export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'oyunOdasi';
+export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'duygular' | 'sosyal' | 'muzik' | 'gunluk' | 'oyunOdasi';
 export type BeceriEkran = 'basara' | 'basara2' | 'sesTaklit' | 'besNBirK' | 'agiz' | 'tuvalet' | 'saat'
   | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'kediyiYakala' | 'sesinYeri' | 'islevselOkuma' // özel eğitim (ozel/OzelEkran.tsx)
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar';
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'oykuSira' | 'oykuSelam';
 
 interface OgeTemel { emoji: string; baslik: string; alt: string; sadeceTr?: boolean }
 export type BeceriOge =
@@ -50,9 +50,11 @@ export const BECERILER: Beceri[] = [
     ],
   },
   {
-    id: 'sayilar', emoji: '🔢', baslik: 'Sayılar', alt: 'Saymak, eşlemek, sıralamak',
+    id: 'sayilar', emoji: '🔢', baslik: 'Matematik', alt: 'Say, eşle, topla, karşılaştır',
     renk: 'from-lime-400 to-green-500',
     ogeler: [
+      e(ActivityType.FewMuch, '🍎', 'Az / Çok', 'Hangisinde çok var?'),
+      e(ActivityType.HalfQuarterWhole, '🍕', 'Bütün / Yarım', 'Bütün, yarım, çeyrek'),
       e(ActivityType.CountMatch, '✋', 'Kaç Tane Var?', 'Parmak sayısını resimle eşle'),
       o('counting', '🔢', 'Sayı Sayma', 'Nesneleri tek tek say'),
       o('musicTouch', '🎹', 'Kaç Kere Bas?', 'Piyanoda istenen kadar bas'),
@@ -106,19 +108,47 @@ export const BECERILER: Beceri[] = [
     ],
   },
   {
-    id: 'konusma', emoji: '🗣️', baslik: 'Konuşma ve Anlama', alt: 'Ses taklidi, soru-cevap, günlük işler',
+    id: 'konusma', emoji: '🗣️', baslik: 'Konuşma ve Anlama', alt: 'Ağzımı izle, 5N1K, yönergeler',
     renk: 'from-cyan-400 to-teal-500',
     ogeler: [
       { tur: 'ekran', ekran: 'agiz', emoji: '👄', baslik: 'Ağzımı İzle', alt: 'Sesleri ve kelimeleri ağız hareketiyle öğren' },
-      { tur: 'ekran', ekran: 'sesTaklit', emoji: '🔊', baslik: 'Ses Taklit Kartları', alt: 'Hayvan ve eşya seslerini taklit et' },
       { tur: 'ekran', ekran: 'besNBirK', emoji: '❓', baslik: '5N1K', alt: 'Kim, ne, nerede, ne zaman, neden, nasıl' },
       { tur: 'ekran', ekran: 'yonerge', emoji: '👆', baslik: 'Yönerge Takibi', alt: '"Topa dokun", "Önce elmaya, sonra topa"' },
       { tur: 'ekran', ekran: 'neYapiyor', emoji: '🏃', baslik: 'Ne Yapıyor?', alt: 'Uyuyor, yüzüyor, kitap okuyor…' },
-      { tur: 'ekran', ekran: 'dinleBul', emoji: '👂', baslik: 'Dinle, Bul', alt: 'Sesi dinle, kimin sesi olduğunu bul' },
-      { tur: 'ekran', ekran: 'sosyalOyku', emoji: '📖', baslik: 'Sosyal Öyküler', alt: 'Berber, doktor, market, sıra bekleme, arkadaşlık' },
-      { tur: 'ekran', ekran: 'nasilHisseder', emoji: '😊', baslik: 'Nasıl Hisseder?', alt: 'Durumdan duyguyu bul' },
       { tur: 'ekran', ekran: 'benSenO', emoji: '👉', baslik: 'Ben, Sen, O', alt: 'Ben, sen, o; benim, senin, onun' },
       { tur: 'ekran', ekran: 'mevsimler', emoji: '🍂', baslik: 'Mevsimler', alt: 'İlkbahar, yaz, sonbahar, kış' },
+    ],
+  },
+  {
+    id: 'duygular', emoji: '😊', baslik: 'Duygular', alt: 'Mutlu, üzgün, kızgın, korkmuş',
+    renk: 'from-yellow-400 to-amber-500',
+    ogeler: [
+      e(ActivityType.Emotions, '😊', 'Duygular', 'Önce mutlu ve üzgün, sonra kızgın'),
+      { tur: 'ekran', ekran: 'nasilHisseder', emoji: '😊', baslik: 'Nasıl Hisseder?', alt: 'Durumdan duyguyu bul' },
+    ],
+  },
+  {
+    id: 'sosyal', emoji: '🤝', baslik: 'Sosyal Beceriler', alt: 'Selamlaşma, sıra bekleme, paylaşma',
+    renk: 'from-blue-400 to-indigo-500',
+    ogeler: [
+      { tur: 'ekran', ekran: 'oykuSelam', emoji: '👋', baslik: 'Arkadaşımla Oynarım', alt: 'Selam ver, birlikte oyna' },
+      { tur: 'ekran', ekran: 'oykuSira', emoji: '🛝', baslik: 'Sıra Beklerim', alt: 'Kaydırakta sıramı beklerim' },
+      o('waitAndPress', '🚦', 'Bekle ve Bas', 'Kırmızıda bekle, yeşilde bas'),
+    ],
+  },
+  {
+    id: 'muzik', emoji: '🎵', baslik: 'Müzik ve Ritim', alt: 'Ritim, müzik, hayvan sesleri',
+    renk: 'from-red-400 to-rose-500',
+    ogeler: [
+      o('musicTouch', '🎹', 'Müzik Dokun', 'Piyano çal'),
+      { tur: 'ekran', ekran: 'sesTaklit', emoji: '🔊', baslik: 'Ses Taklit Kartları', alt: 'Hayvan ve eşya seslerini taklit et' },
+      { tur: 'ekran', ekran: 'dinleBul', emoji: '👂', baslik: 'Dinle, Bul', alt: 'Sesi dinle, kimin sesi olduğunu bul' },
+    ],
+  },
+  {
+    id: 'gunluk', emoji: '🧼', baslik: 'Günlük Yaşam', alt: 'Kendine bakım, tuvalet, giyinme',
+    renk: 'from-cyan-400 to-sky-500',
+    ogeler: [
       { tur: 'ekran', ekran: 'ozBakim', emoji: '🧼', baslik: 'Kendine Bakım', alt: 'El yıkama, diş fırçalama, giyinme' },
       { tur: 'ekran', ekran: 'tuvalet', emoji: '🚽', baslik: 'Tuvalet Zamanı', alt: 'Adım adım tuvalet, öykü, ödül, kayıt' },
       o('dailyRoutine', '📋', 'Sıralı Ol!', 'Günlük işleri sıraya koy'),

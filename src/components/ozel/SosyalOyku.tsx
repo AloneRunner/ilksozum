@@ -6,8 +6,9 @@ import { OYKULER, type Oyku } from './ozelVeri.ts';
 import { SecimKarti, konus } from './ozelOrtak.tsx';
 
 // Sosyal öyküler: berber, doktor, sıra bekleme, market, selamlaşma. Sayfa açılınca cümle okunur; geçiş çocuğun elinde.
-const SosyalOyku: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [oyku, setOyku] = useState<Oyku | null>(null);
+// basla: Sosyal Beceriler menüsünden tek öykü açılır (Hoca 2026-11-23); bitince ya da geri basınca menüye döner
+const SosyalOyku: React.FC<{ onBack: () => void; basla?: string }> = ({ onBack, basla }) => {
+  const [oyku, setOyku] = useState<Oyku | null>(() => (basla && OYKULER.find((o) => o.id === basla)) || null);
   const [sayfa, setSayfa] = useState(0);
   const [kutla, setKutla] = useState(false);
   useEffect(() => { etkinlikSay('Sosyal Öyküler', 'acildi'); }, []);
@@ -27,7 +28,7 @@ const SosyalOyku: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const s = oyku.sayfalar[sayfa], son = sayfa === oyku.sayfalar.length - 1;
   const bitir = async () => { setKutla(true); etkinlikSay('Sosyal Öyküler', 'bitti'); await konus('Öykü bitti. Aferin!'); setKutla(false); setOyku(null); };
   return (
-    <OyunCercevesi baslik={oyku.ad} emoji={oyku.emoji} onBack={() => setOyku(null)} adim={sayfa + 1} toplamAdim={oyku.sayfalar.length}>
+    <OyunCercevesi baslik={oyku.ad} emoji={oyku.emoji} onBack={() => (basla ? onBack() : setOyku(null))} adim={sayfa + 1} toplamAdim={oyku.sayfalar.length}>
       <div className="absolute inset-0 flex flex-col landscape:flex-row items-center justify-center gap-4 px-3 pb-3 overflow-y-auto">
         <img key={s.url} src={s.url} alt="" draggable={false} className="shrink-0 w-[min(100%,50vh)] sm-landscape:w-[min(46vw,66vh)] lg:w-[min(100%,58vh)] aspect-square object-cover rounded-3xl shadow-xl bg-white" style={{ animation: 'ok-yildiz .35s ease-out both' }} />
         <div className="flex flex-col items-center gap-4 max-w-md">

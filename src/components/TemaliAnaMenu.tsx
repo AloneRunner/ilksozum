@@ -9,6 +9,7 @@ interface Props {
   onKart: (id: string) => void;
   onProgram: () => void;
   onRastgele?: () => void;
+  onMola?: () => void; // Mola Köşesi, Program Modu'nun yanında
   ebeveyn: Array<{ id: string; emoji: string; label: string; onClick: () => void }>;
   selam: string;
   baslik: string;
@@ -16,7 +17,7 @@ interface Props {
   ogrenci?: React.ReactNode; // üstte öğrenci kartı (Hoca 2026-11-14)
 }
 
-const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, ebeveyn, selam, baslik, children, ogrenci }) => (
+const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, onMola, ebeveyn, selam, baslik, children, ogrenci }) => (
   <div className="relative flex flex-col items-center h-full w-full max-w-lg landscape:max-w-5xl mx-auto px-4 pt-4 pb-6 overflow-y-auto animate-fade-in">
     <div className={`text-center mb-5 ${tas.baslikKutu}`}>
       <p className={tas.baslikUst}>{selam}</p>
@@ -25,19 +26,20 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
 
     {ogrenci && <div className="w-full mb-5">{ogrenci}</div>}
 
-    <div className="w-full grid grid-cols-2 landscape:grid-cols-4 gap-4">
+    <div className="w-full grid grid-cols-3 landscape:grid-cols-6 gap-3">
       {kartlar.map((k, i) => (
-        <button key={k.id} onClick={() => onKart(k.id)} className={`flex flex-col items-center text-center p-3 pt-4 min-h-[150px] transition ${tas.kart(i, k.grad)}`}>
-          <span className={`w-16 h-16 flex items-center justify-center text-4xl mb-2 ${tas.kartIkon(i, k.grad)}`} aria-hidden="true">{k.emoji}</span>
-          <span className={`text-sm font-black leading-tight ${tas.kartBaslik(i)}`}>{k.title}</span>
-          <span className={`mt-1 text-[11px] leading-snug line-clamp-2 ${tas.kartAlt(i)}`}>{k.subtitle}</span>
+        <button key={k.id} onClick={() => onKart(k.id)} className={`flex flex-col items-center text-center p-2 pt-3 min-h-[118px] transition ${tas.kart(i, k.grad)}`}>
+          <span className={`w-12 h-12 flex items-center justify-center text-3xl mb-1.5 ${tas.kartIkon(i, k.grad)}`} aria-hidden="true">{k.emoji}</span>
+          <span className={`text-[13px] font-black leading-tight ${tas.kartBaslik(i)}`}>{k.title}</span>
+          <span className={`mt-0.5 text-[10px] leading-snug line-clamp-2 ${tas.kartAlt(i)}`}>{k.subtitle}</span>
         </button>
       ))}
     </div>
 
-    <div className={`w-full grid gap-4 mt-5 ${onRastgele ? 'grid-cols-2' : 'grid-cols-1'}`}>
+    <div className={`w-full grid gap-4 mt-5 ${[onRastgele, onMola].filter(Boolean).length === 2 ? 'grid-cols-3' : [onRastgele, onMola].some(Boolean) ? 'grid-cols-2' : 'grid-cols-1'}`}>
       {[
         { on: onProgram, cls: tas.programDugme, emoji: '🎓', ad: 'Program Modu', alt: '7 beceri · günlük plan' },
+        ...(onMola ? [{ on: onMola, cls: tas.rastgeleDugme, emoji: '🎈', ad: 'Mola Köşesi', alt: 'Mola ve rahatlama oyunları' }] : []),
         ...(onRastgele ? [{ on: onRastgele, cls: tas.rastgeleDugme, emoji: '🎲', ad: 'Rastgele Oyna', alt: 'Karışık etkinlikler' }] : []),
       ].map((d) => (
         <button key={d.ad} onClick={d.on} className={`flex flex-col items-center justify-center gap-1 p-4 transition active:scale-95 ${d.cls}`}>

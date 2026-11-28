@@ -19,7 +19,7 @@ const GunlerAylar = lazy(() => import('./GunlerAylar.tsx'));
 const Paralar = lazy(() => import('./Paralar.tsx'));
 
 export type OzelEkranId = 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'sesinYeri' | 'islevselOkuma'
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala';
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala' | 'oykuSira' | 'oykuSelam';
 
 // --- Ne yapıyor? Eylem fotoğrafları: Tanı (dokun, dinle) + Soru ("Kim uyuyor?") ---
 const NeYapiyor: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -144,6 +144,8 @@ const Mevsimler: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 const OzelEkran: React.FC<{ ekran: OzelEkranId; onBack: () => void }> = ({ ekran, onBack }) => (
   <Suspense fallback={null}>
     {ekran === 'sosyalOyku' && <SosyalOyku onBack={onBack} />}
+    {ekran === 'oykuSira' && <SosyalOyku onBack={onBack} basla="kaydirak" />}
+    {ekran === 'oykuSelam' && <SosyalOyku onBack={onBack} basla="selam" />}
     {ekran === 'ozBakim' && <OzBakim onBack={onBack} />}
     {ekran === 'kediyiBul' && <KediyiBul onBack={onBack} />}
     {ekran === 'kediyiYakala' && <KediyiYakala onBack={onBack} />}

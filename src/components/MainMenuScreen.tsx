@@ -41,6 +41,11 @@ type MainMenuCategory =
   | "dusunme"
   | "el"
   | "konusma"
+  | "duygular"
+  | "sosyal"
+  | "muzik"
+  | "sosyalOyku"
+  | "gunluk"
   | "oyunOdasi"
   | "reports";
 
@@ -301,13 +306,21 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
       : { id: "objectCategories", emoji: "🍎", label: "Kelimeler", icon: BasketIcon, title: "Kelimeler", subtitle: "Hayvanlar, meyveler, eşyalar: nesneleri tanı", color: "amber", grad: "from-amber-300 to-orange-400", hex: "#f59e0b" },
     { id: "conceptActivities", emoji: "💡", label: "Kavramlar", icon: SparklesIcon, title: "Kavramlar", subtitle: "Renk, boyut, konum, miktar, zaman ve daha fazlası", color: "teal", grad: "from-teal-300 to-emerald-400", hex: "#14b8a6" },
     { id: "harfler", emoji: "🔤", label: "Harfler ve Okuma", icon: StoryIcon, title: "Harfler ve Okuma", subtitle: "Harf, ses, hece, okuma", color: "sky", grad: "from-sky-300 to-blue-400", hex: "#3b82f6" },
-    { id: "sayilar", emoji: "🔢", label: "Sayılar", icon: NumberIcon, title: "Sayılar", subtitle: "Say, eşle, sırala", color: "lime", grad: "from-lime-300 to-green-400", hex: "#22c55e" },
+    { id: "sayilar", emoji: "🔢", label: "Matematik", icon: NumberIcon, title: "Matematik", subtitle: "Say, eşle, topla, karşılaştır", color: "lime", grad: "from-lime-300 to-green-400", hex: "#22c55e" },
     { id: "dusunme", emoji: "🧠", label: "Düşünme ve Hafıza", icon: BrainIcon, title: "Düşünme ve Hafıza", subtitle: "Hangisi farklı, hafıza, sıralama, örüntü", color: "indigo", grad: "from-indigo-300 to-violet-400", hex: "#6366f1" },
     { id: "el", emoji: "✋", label: "El Becerisi", icon: HandIcon, title: "El Becerisi", subtitle: "Çizgi, boyama, labirent, yapboz", color: "rose", grad: "from-rose-300 to-pink-400", hex: "#f43f5e" },
-    { id: "konusma", emoji: "🗣️", label: "Konuşma ve Anlama", icon: SpeakerIcon, title: "Konuşma ve Anlama", subtitle: "Ses taklidi, 5N1K, günlük işler", color: "cyan", grad: "from-cyan-300 to-teal-400", hex: "#06b6d4" },
+    { id: "konusma", emoji: "🗣️", label: "Konuşma ve Anlama", icon: SpeakerIcon, title: "Konuşma ve Anlama", subtitle: "Ağzımı izle, 5N1K, yönergeler", color: "cyan", grad: "from-cyan-300 to-teal-400", hex: "#06b6d4" },
+    // Gökhan Hoca 2026-11-23: Duygular, Sosyal Beceriler, Müzik ve Ritim, Sosyal Öyküler, Günlük Yaşam ayrı kart
+    { id: "duygular", emoji: "😊", label: "Duygular", icon: SparklesIcon, title: "Duygular", subtitle: "Mutlu, üzgün, kızgın, korkmuş", color: "amber", grad: "from-yellow-300 to-amber-400", hex: "#f59e0b" },
+    { id: "sosyal", emoji: "🤝", label: "Sosyal Beceriler", icon: SpeakerIcon, title: "Sosyal Beceriler", subtitle: "Selamlaşma, sıra bekleme, paylaşma", color: "indigo", grad: "from-blue-300 to-indigo-400", hex: "#6366f1" },
+    { id: "muzik", emoji: "🎵", label: "Müzik ve Ritim", icon: GameIcon, title: "Müzik ve Ritim", subtitle: "Ritim, müzik, hayvan sesleri", color: "rose", grad: "from-red-300 to-rose-400", hex: "#f43f5e" },
+    { id: "sosyalOyku", emoji: "📖", label: "Sosyal Öyküler", icon: StoryIcon, title: "Sosyal Öyküler", subtitle: "Berber, doktor, market", color: "amber", grad: "from-orange-200 to-amber-400", hex: "#f97316" },
+    { id: "gunluk", emoji: "🧼", label: "Günlük Yaşam", icon: HandIcon, title: "Günlük Yaşam", subtitle: "Kendine bakım, tuvalet, giyinme", color: "sky", grad: "from-cyan-200 to-sky-400", hex: "#0ea5e9" },
     { id: "oyunOdasi", emoji: "🎈", label: "Mola Köşesi", icon: GameIcon, title: "Mola Köşesi", subtitle: "Mola ve rahatlama oyunları", color: "fuchsia", grad: "from-fuchsia-300 to-purple-400", hex: "#a855f7" },
   ];
-  const menuItems = anaKartlar;
+  // Izgarada 12 kart; Mola Köşesi Program Modu'nun yanında geniş düğme
+  const menuItems = anaKartlar.filter((k) => k.id !== "oyunOdasi");
+  const mola = anaKartlar.find((k) => k.id === "oyunOdasi")!;
   const kartSec = (id: KartId) => onSelectCategory(id);
 
   const textColorClass = specialPalette
@@ -334,6 +347,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         onKart={(id) => kartSec(id as KartId)}
         onProgram={() => onSelectCategory('programMode')}
         onRastgele={rastgeleGoster ? onStartRandomMode : undefined}
+        onMola={() => kartSec(mola.id)}
         ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} /> : undefined}
         ebeveyn={[
           { id: 'tips', emoji: '💡', label: 'İpuçları', onClick: onSelectParentTips },
@@ -393,23 +407,23 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         <div className={`relative space-y-4 ${gridPadding}`}>
           {onOgrenciler && <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} />}
 
-          {/* Öğrenme alanları: 8 kart */}
-          <div className="grid grid-cols-2 landscape:grid-cols-4 gap-3">
+          {/* Öğrenme alanları: 12 kart, telefonda 3, yatayda 6 sütun (Hoca: "kartları biraz küçültün") */}
+          <div className="grid grid-cols-3 landscape:grid-cols-6 gap-2">
             {menuItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => kartSec(item.id)}
-                className="flex flex-col items-center text-center rounded-3xl bg-white/90 border border-white p-3 pt-4 min-h-[140px] shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_24px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 active:scale-95 transition"
+                className="flex flex-col items-center text-center rounded-3xl bg-white/90 border border-white p-2 pt-3 min-h-[112px] shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_24px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 active:scale-95 transition"
               >
-                <span className={`w-16 h-16 rounded-2xl bg-gradient-to-br ${item.grad} flex items-center justify-center text-4xl shadow-inner mb-2`} aria-hidden="true">{item.emoji}</span>
-                <span className="text-sm font-black leading-tight text-slate-800">{item.title}</span>
-                <span className="mt-1 text-[11px] leading-snug text-slate-500 line-clamp-2">{item.subtitle}</span>
+                <span className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${item.grad} flex items-center justify-center text-3xl shadow-inner mb-1.5`} aria-hidden="true">{item.emoji}</span>
+                <span className="text-[13px] font-black leading-tight text-slate-800">{item.title}</span>
+                <span className="mt-0.5 text-[10px] leading-snug text-slate-500 line-clamp-2">{item.subtitle}</span>
               </button>
             ))}
           </div>
 
           {/* Program Modu (ve açıksa Rastgele) kartların altında */}
-          <div className={`grid gap-3 ${rastgeleGoster ? 'grid-cols-2' : 'grid-cols-1'}`}>
+          <div className={`grid gap-3 ${rastgeleGoster ? 'grid-cols-3' : 'grid-cols-2'}`}>
             <button
               onClick={() => onSelectCategory('programMode')}
               className="relative flex flex-col items-center justify-center gap-1 rounded-3xl bg-gradient-to-br from-emerald-400 to-teal-500 p-4 text-white shadow-[0_10px_24px_rgba(16,185,129,0.35)] hover:-translate-y-0.5 active:scale-95 transition"
@@ -417,6 +431,14 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
               <span className="text-4xl drop-shadow" aria-hidden="true">🎓</span>
               <span className="text-base font-black leading-tight drop-shadow-sm">{t('programMode.menuTitleShort', 'Program Modu')}</span>
               <span className="text-[11px] font-semibold text-white/90">📚 7 beceri · günlük plan</span>
+            </button>
+            <button
+              onClick={() => kartSec(mola.id)}
+              className="relative flex flex-col items-center justify-center gap-1 rounded-3xl bg-gradient-to-br from-fuchsia-400 to-purple-500 p-4 text-white shadow-[0_10px_24px_rgba(168,85,247,0.3)] hover:-translate-y-0.5 active:scale-95 transition"
+            >
+              <span className="text-4xl drop-shadow" aria-hidden="true">{mola.emoji}</span>
+              <span className="text-base font-black leading-tight drop-shadow-sm">{mola.title}</span>
+              <span className="text-[11px] font-semibold text-white/90">{mola.subtitle}</span>
             </button>
             {rastgeleGoster && <button
               onClick={onStartRandomMode}

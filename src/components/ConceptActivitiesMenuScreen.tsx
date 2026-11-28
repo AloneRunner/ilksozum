@@ -468,7 +468,7 @@ const buildTabs = (lang: ReturnType<typeof getCurrentLanguage>): ConceptTab[] =>
     {
       name: isTr ? "Ben ve Çevrem" : t("concepts.meWorld", "Me & My World"),
       icon: emojiIkon("🙂"),
-      activities: sec([ActivityType.Emotions, ActivityType.HungryFull, ActivityType.YoungOld, ActivityType.TembelCaliskan, ActivityType.WhoseIsThis, ActivityType.YenirYenmez, ActivityType.TehlikeliGuvenli, ActivityType.YesNo]),
+      activities: sec([ActivityType.HungryFull, ActivityType.YoungOld, ActivityType.TembelCaliskan, ActivityType.WhoseIsThis, ActivityType.YenirYenmez, ActivityType.TehlikeliGuvenli, ActivityType.YesNo]),
     },
     {
       name: isTr ? "Kıyasla (Zor)" : t("concepts.relative", "Compare (Hard)"),

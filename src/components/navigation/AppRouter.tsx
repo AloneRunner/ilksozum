@@ -250,6 +250,35 @@ export const AppRouter = () => {
         }
     };
 
+    // Kavram etkinliği açılışı: Kavramlar menüsü ve beceri kartları (Matematik › Az/Çok, Duygular…) aynı yoldan gider,
+    // böylece aşamalı çalışmalar her yerden aşamalı açılır (Hoca 2026-11-23 menü düzeni).
+    const kavramAc = async (act: ActivityType, hataEkrani: ScreenState) => {
+            // Saat: sekmeli Saat Merkezi açılır (Program Modu eski saat sorularıyla devam eder)
+            if (act === ActivityType.ClockLearning) { setScreenState(ScreenState.ClockLearningGame); return; }
+            // Renkler: önce Renk Öğren sayfası (tanı, 2-3-4 renk, karışık); eski sorular orada "Hızlı Sorular"
+            if (act === ActivityType.Colors) { setOzelEkran('renkOgren'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.ColorRecognition) { setOzelEkran('rengiNe'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.Shapes) { setOzelEkran('sekilCalis'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.AcikKoyu) { setOzelEkran('acikKoyu'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.ParlakMat) { setOzelEkran('parlakMat'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.SeffafOpak) { setOzelEkran('seffafOpak'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.BigSmall) { setOzelEkran('buyukKucuk'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.LongShort) { setOzelEkran('uzunKisa'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.ThinThick) { setOzelEkran('kalinInce'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.WideNarrow) { setOzelEkran('genisDar'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.DerinSig) { setOzelEkran('derinSig'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.HeavyLight) { setOzelEkran('agirHafif'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.OnUnder) { setOzelEkran('ustAlt'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.BelowAbove) { setOzelEkran('yukariAsagi'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.InFrontOfBehind) { setOzelEkran('onArka'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            const ciftKonu = (Object.keys(CIFT_ETKINLIK) as CiftKonu[]).find((k) => CIFT_ETKINLIK[k] === act);
+            if (ciftKonu) { setOzelEkran(ciftKonu); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.HighLow) { setOzelEkran('yuksekAlcak'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.TersDuz) { setOzelEkran('tersDuz'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            if (act === ActivityType.IlkSon) { setOzelEkran('ilkSon'); setScreenState(ScreenState.OzelEtkinlik); return; }
+            await etkinlikBaslat(act, hataEkrani);
+    };
+
     const beceriSec = (oge: BeceriOge) => {
         setBeceriDonus(true);
         if (oge.tur === 'oyun') {
@@ -257,7 +286,7 @@ export const AppRouter = () => {
             if (target !== undefined) setScreenState(target);
             return;
         }
-        if (oge.tur === 'etkinlik') { etkinlikBaslat(oge.tip, ScreenState.SkillMenu); return; }
+        if (oge.tur === 'etkinlik') { void kavramAc(oge.tip, ScreenState.SkillMenu); return; }
         if (oge.tur === 'harf') {
             if (oge.tip === ActivityType.Syllabification) {
                 ctx.activity.setActivityType(ActivityType.Syllabification);
@@ -594,6 +623,7 @@ export const AppRouter = () => {
             onSelectCategory={async (category) => {
                 if (beceriBul(category as BeceriId)) { setAktifBeceri(category as BeceriId); setScreenState(ScreenState.SkillMenu); return; }
                 if (category === 'reports') { setScreenState(ScreenState.ParentReport); return; }
+                if (category === 'sosyalOyku') { setBeceriDonus(false); setOzelEkran('sosyalOyku'); setScreenState(ScreenState.OzelEtkinlik); return; }
                 setBeceriDonus(false);
                 if (category === 'objectCategories') setScreenState(ScreenState.ObjectCategoriesMenu);
                 if (category === 'objectCategoriesIntl') setScreenState(ScreenState.ObjectCategoriesIntlMenu);
@@ -668,44 +698,44 @@ export const AppRouter = () => {
         case ScreenState.KelimeKitabi: return <KelimeKitabi onBack={() => setScreenState(kitapDonus)} />;
         case ScreenState.FarkBulGame: return <FarkBul onBack={() => geriDon(ScreenState.MainMenu)} />;
         case ScreenState.OzelEtkinlik: return CIFT_ETKINLIK[ozelEkran as CiftKonu] !== undefined
-            ? <CiftCalis onKutu={() => { void etkinlikBaslat(ActivityType.KutuOyunu, ScreenState.ConceptActivitiesMenu); }} konu={ozelEkran as CiftKonu} onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(CIFT_ETKINLIK[ozelEkran as CiftKonu], ScreenState.ConceptActivitiesMenu); }} />
+            ? <CiftCalis onKutu={() => { void etkinlikBaslat(ActivityType.KutuOyunu, ScreenState.ConceptActivitiesMenu); }} konu={ozelEkran as CiftKonu} onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(CIFT_ETKINLIK[ozelEkran as CiftKonu], ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'renkOgren'
-            ? <RenkOgren onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.Colors, ScreenState.ConceptActivitiesMenu); }} />
+            ? <RenkOgren onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.Colors, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'acikKoyu'
-            ? <AcikKoyuCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.AcikKoyu, ScreenState.ConceptActivitiesMenu); }} />
+            ? <AcikKoyuCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.AcikKoyu, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'yuksekAlcak'
-            ? <YuksekAlcakCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.HighLow, ScreenState.ConceptActivitiesMenu); }} />
+            ? <YuksekAlcakCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.HighLow, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'tersDuz'
-            ? <TersDuzCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.TersDuz, ScreenState.ConceptActivitiesMenu); }} />
+            ? <TersDuzCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.TersDuz, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'ilkSon'
-            ? <IlkSonCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.IlkSon, ScreenState.ConceptActivitiesMenu); }} />
+            ? <IlkSonCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.IlkSon, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'onArka'
-            ? <OnArkaCalis onKutu={() => { void etkinlikBaslat(ActivityType.KutuOyunu, ScreenState.ConceptActivitiesMenu); }} onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.InFrontOfBehind, ScreenState.ConceptActivitiesMenu); }} />
+            ? <OnArkaCalis onKutu={() => { void etkinlikBaslat(ActivityType.KutuOyunu, ScreenState.ConceptActivitiesMenu); }} onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.InFrontOfBehind, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'yukariAsagi'
-            ? <YukariAsagiCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.BelowAbove, ScreenState.ConceptActivitiesMenu); }} />
+            ? <YukariAsagiCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.BelowAbove, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'ustAlt'
-            ? <UstAltCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.OnUnder, ScreenState.ConceptActivitiesMenu); }}
+            ? <UstAltCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.OnUnder, ScreenState.ConceptActivitiesMenu); }}
                 onYerlestir={() => { void etkinlikBaslat(ActivityType.DragAndDropPositioning, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'agirHafif'
-            ? <AgirHafifCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.HeavyLight, ScreenState.ConceptActivitiesMenu); }} />
+            ? <AgirHafifCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.HeavyLight, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'derinSig'
-            ? <DerinSigCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.DerinSig, ScreenState.ConceptActivitiesMenu); }} />
+            ? <DerinSigCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.DerinSig, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'genisDar'
-            ? <GenisDarCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.WideNarrow, ScreenState.ConceptActivitiesMenu); }} />
+            ? <GenisDarCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.WideNarrow, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'kalinInce'
-            ? <KalinInceCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.ThinThick, ScreenState.ConceptActivitiesMenu); }} />
+            ? <KalinInceCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.ThinThick, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'uzunKisa'
-            ? <UzunKisaCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.LongShort, ScreenState.ConceptActivitiesMenu); }} />
+            ? <UzunKisaCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.LongShort, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'buyukKucuk'
-            ? <BuyukKucukCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.BigSmall, ScreenState.ConceptActivitiesMenu); }} />
+            ? <BuyukKucukCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.BigSmall, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'seffafOpak'
-            ? <SeffafOpakCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.SeffafOpak, ScreenState.ConceptActivitiesMenu); }} />
+            ? <SeffafOpakCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.SeffafOpak, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'parlakMat'
-            ? <ParlakMatCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.ParlakMat, ScreenState.ConceptActivitiesMenu); }} />
+            ? <ParlakMatCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.ParlakMat, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'sekilCalis'
-            ? <SekilCalis onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.Shapes, ScreenState.ConceptActivitiesMenu); }} />
+            ? <SekilCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.Shapes, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'rengiNe'
-            ? <RengiNeOgren onBack={() => setScreenState(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.ColorRecognition, ScreenState.ConceptActivitiesMenu); }} />
+            ? <RengiNeOgren onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.ColorRecognition, ScreenState.ConceptActivitiesMenu); }} />
             : <OzelEkran key={ozelEkran} ekran={ozelEkran as OzelEkranId} onBack={() => geriDon(ScreenState.MainMenu)} />;
         case ScreenState.ClockLearningGame: return <SaatMerkezi onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} />;
         case ScreenState.AgzimiIzle: return <div className="flex h-full w-full flex-col">{kitapSeridi(ScreenState.AgzimiIzle, 'Daha çok kelime')}<div className="relative min-h-0 flex-1"><AgzimiIzleEkrani onBack={() => geriDon(ScreenState.MainMenu)} /></div></div>;
@@ -882,30 +912,7 @@ export const AppRouter = () => {
 
         case ScreenState.ConceptActivitiesMenu: return <ConceptActivitiesMenuScreen onSelectActivity={async (act) => {
             setBeceriDonus(false);
-            // Saat: sekmeli Saat Merkezi açılır (Program Modu eski saat sorularıyla devam eder)
-            if (act === ActivityType.ClockLearning) { setScreenState(ScreenState.ClockLearningGame); return; }
-            // Renkler: önce Renk Öğren sayfası (tanı, 2-3-4 renk, karışık); eski sorular orada "Hızlı Sorular"
-            if (act === ActivityType.Colors) { setOzelEkran('renkOgren'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.ColorRecognition) { setOzelEkran('rengiNe'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.Shapes) { setOzelEkran('sekilCalis'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.AcikKoyu) { setOzelEkran('acikKoyu'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.ParlakMat) { setOzelEkran('parlakMat'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.SeffafOpak) { setOzelEkran('seffafOpak'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.BigSmall) { setOzelEkran('buyukKucuk'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.LongShort) { setOzelEkran('uzunKisa'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.ThinThick) { setOzelEkran('kalinInce'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.WideNarrow) { setOzelEkran('genisDar'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.DerinSig) { setOzelEkran('derinSig'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.HeavyLight) { setOzelEkran('agirHafif'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.OnUnder) { setOzelEkran('ustAlt'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.BelowAbove) { setOzelEkran('yukariAsagi'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.InFrontOfBehind) { setOzelEkran('onArka'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            const ciftKonu = (Object.keys(CIFT_ETKINLIK) as CiftKonu[]).find((k) => CIFT_ETKINLIK[k] === act);
-            if (ciftKonu) { setOzelEkran(ciftKonu); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.HighLow) { setOzelEkran('yuksekAlcak'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.TersDuz) { setOzelEkran('tersDuz'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            if (act === ActivityType.IlkSon) { setOzelEkran('ilkSon'); setScreenState(ScreenState.OzelEtkinlik); return; }
-            await etkinlikBaslat(act, ScreenState.ConceptActivitiesMenu);
+            await kavramAc(act, ScreenState.ConceptActivitiesMenu);
         }} onBack={handleGoToMenu} activeCategory={ctx.navigation.activeConceptTab} onSelectCategory={ctx.navigation.setActiveConceptTab} activityStats={ctx.profile.activityStats} theme={ctx.settings.theme} enabledActivities={ctx.profile.enabledActivitiesSet} />;
 
         case ScreenState.ProgramIntro: { const programEkrani = yeniProgram ? <ProgramEkrani
