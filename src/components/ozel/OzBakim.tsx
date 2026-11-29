@@ -31,7 +31,7 @@ const Adimlar: React.FC<{ rutin: Rutin }> = ({ rutin }) => {
           <button onClick={() => setAdim(adim - 1)} disabled={adim === 0} className="px-5 py-4 rounded-3xl bg-white shadow text-2xl font-black disabled:opacity-30 active:scale-95">◀</button>
           <button onClick={() => void ileri()} className="px-7 py-4 rounded-3xl bg-emerald-500 text-white shadow-lg text-2xl font-black active:scale-95">{son ? 'Bitti! ⭐' : 'Yaptım ✓'}</button>
         </div>
-        <p className="text-xs text-slate-500 text-center max-w-xs">Lavabonun ya da kapının yanında, çocuğunuzla adım adım birlikte yapın.</p>
+        <p className="text-xs text-slate-500 text-center max-w-xs">Çocuğunuzla adım adım birlikte yapın; her adımda resme bakıp söyleyin.</p>
       </div>
       <Kutlama acik={kutla} />
     </div>

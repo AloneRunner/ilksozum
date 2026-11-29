@@ -18,7 +18,7 @@ const SosyalOyku: React.FC<{ onBack: () => void; basla?: string }> = ({ onBack, 
     <OyunCercevesi baslik="Sosyal Öyküler" emoji="📖" onBack={onBack} yonerge="Bir öykü seç.">
       <div className="absolute inset-0 overflow-y-auto px-3 pb-4">
         <div className="grid grid-cols-2 sm:grid-cols-3 landscape:grid-cols-3 lg:grid-cols-5 gap-3 max-w-5xl mx-auto">
-          {OYKULER.map(o => <SecimKarti key={o.id} url={o.sayfalar[0].url} emoji={o.emoji} ad={o.ad} onClick={() => { setSayfa(0); setOyku(o); }} />)}
+          {OYKULER.filter(o => !o.grup).map(o => <SecimKarti key={o.id} url={o.sayfalar[0].url} emoji={o.emoji} ad={o.ad} onClick={() => { setSayfa(0); setOyku(o); }} />)}
         </div>
         <p className="mt-4 text-xs text-slate-500 text-center max-w-md mx-auto">Öyküyü yeni bir duruma girmeden önce (berbere, doktora gitmeden) birlikte birkaç kez okuyun.</p>
       </div>
@@ -26,7 +26,7 @@ const SosyalOyku: React.FC<{ onBack: () => void; basla?: string }> = ({ onBack, 
   );
 
   const s = oyku.sayfalar[sayfa], son = sayfa === oyku.sayfalar.length - 1;
-  const bitir = async () => { setKutla(true); etkinlikSay('Sosyal Öyküler', 'bitti'); await konus('Öykü bitti. Aferin!'); setKutla(false); setOyku(null); };
+  const bitir = async () => { setKutla(true); etkinlikSay('Sosyal Öyküler', 'bitti'); await konus('Öykü bitti. Aferin!'); setKutla(false); if (basla) onBack(); else setOyku(null); };
   return (
     <OyunCercevesi baslik={oyku.ad} emoji={oyku.emoji} onBack={() => (basla ? onBack() : setOyku(null))} adim={sayfa + 1} toplamAdim={oyku.sayfalar.length}>
       <div className="absolute inset-0 flex flex-col landscape:flex-row items-center justify-center gap-4 px-3 pb-3 overflow-y-auto">

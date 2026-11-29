@@ -33,6 +33,8 @@ const WaitAndPressGameScreen: React.FC<WaitAndPressGameScreenProps> = ({ onBack 
     const [adim, setAdim] = useState(0);
     const [uyari, setUyari] = useState(false);
     const [basildi, setBasildi] = useState(false);
+    // Gökhan Hoca 2026-11-29: kırmızıda kum saati ve azalan süre çubuğu, çocuk ne kadar bekleyeceğini görür
+    const [bekleme, setBekleme] = useState<{ id: number; sure: number } | null>(null);
     const ctxRef = useRef<AudioContext | null>(null);
     const zamanRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const kilitRef = useRef(false); // konuşma/animasyon sürerken basışları yok say
@@ -68,10 +70,12 @@ const WaitAndPressGameScreen: React.FC<WaitAndPressGameScreenProps> = ({ onBack 
         if (zamanRef.current) clearTimeout(zamanRef.current);
         setIsik('kirmizi');
         const { min, max } = SEVIYELER[sev];
+        const sure = min + Math.random() * (max - min);
+        setBekleme({ id: Date.now(), sure });
         zamanRef.current = setTimeout(() => {
-            setIsik('yesil');
+            setIsik('yesil'); setBekleme(null);
             ton([784, 1047], 0.15, 0.09); // yeşil işareti: kısa "ding-dong"
-        }, min + Math.random() * (max - min));
+        }, sure);
     }, [ton]);
 
     const basla = useCallback(async (sev: number) => {
@@ -193,6 +197,15 @@ const WaitAndPressGameScreen: React.FC<WaitAndPressGameScreenProps> = ({ onBack 
             </div>
             <div className={`text-center text-2xl font-black mt-3 h-8 ${yesil ? 'text-green-600' : 'text-red-500'}`}>
                 {uyari ? 'Bekle!' : yesil ? 'Bas!' : 'Bekle...'}
+            </div>
+            <style>{'@keyframes bb-azal{from{width:100%}to{width:0%}}@keyframes bb-kum{0%,40%{transform:rotate(0)}60%,100%{transform:rotate(180deg)}}'}</style>
+            <div className="flex items-center justify-center gap-2 mt-2 h-9" aria-hidden="true">
+                {!yesil && bekleme && <>
+                    <span className="text-3xl" style={{ animation: 'bb-kum 1.6s ease-in-out infinite' }}>⏳</span>
+                    <div className="w-48 h-4 rounded-full bg-red-100 overflow-hidden shadow-inner">
+                        <div key={bekleme.id} className="h-full rounded-full bg-red-400" style={{ animation: `bb-azal ${Math.round(bekleme.sure)}ms linear forwards` }} />
+                    </div>
+                </>}
             </div>
 
             {/* Yol: araba eve doğru ilerler */}

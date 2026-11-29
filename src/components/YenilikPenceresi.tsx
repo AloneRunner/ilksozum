@@ -6,17 +6,17 @@ import { etkinlikSay } from '../services/sayac.ts';
 // Açılışta "Bu sürümde yeni" penceresi (Kaan, 2026-10-28): her yeni sürümde bir kez kendiliğinden açılır.
 // 2. sayfa bağış ricası; bağış Google Play ile alındığı için yalnız Android'de.
 // Yeni sürümde: SURUM'ü değiştir, YENILIKLER'i yeniden yaz.
-const SURUM = '2026-11-c';
+const SURUM = '2026-11-d';
 const ANAHTAR = 'yenilikGoruldu_v1';
 
 const YENILIKLER: { emoji: string; baslik: string; metin: string }[] = [
-  { emoji: '👧', baslik: 'Öğrenciler', metin: 'Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi, kaldığı yer ve Program Modu’nda bugünün planı. Öbür öğrenciye tek dokunuşla geçin; yeni öğrenci “+ Öğrenci” ile eklenir.' },
-  { emoji: '🔧', baslik: 'Nesnenin Hali yenilendi', metin: 'Açık/Kapalı, Sağlam/Kırık, Taze/Çürük (ileride bayat ekmek), Çözük/Düğümlü, Eski/Yeni, Temiz/Kirli, Dağınık/Düzenli, Düz/Eğri, Canlı/Cansız: aynı nesnede yalnız o özellik değişir. Önce bir yanı, sonra öteki, en son karışık; 10 sorudan 8 doğru olunca sıradaki aşama açılır.' },
-  { emoji: '🙂', baslik: 'Ben ve Çevrem yenilendi', metin: 'Duygular (önce mutlu ve üzgün), Aç/Tok, Genç/Yaşlı (bebek, çocuk, yetişkin; yavru hayvanlar), Çalışıyor/Dinleniyor, Bu Kimin?, Yenir/Yenmez (“Ağzımıza koymayız, büyüğe söyleriz.”) ve Tehlikeli/Güvenli (nedeniyle: “Sıcak, yakar.”) aşamalı.' },
-  { emoji: '🩹', baslik: 'İfade Kartları', metin: '“Neresi ağrıyor?” sekmesinde vücuda dokunun, “Dişim ağrıyor.” desin. Yeni kartlar: Mola, Bekle, Bitti, istemiyorum. Sık kullanılanlar artık sabit, kartlar yer değiştirmez.' },
-  { emoji: '🐾', baslik: 'Yeni oyun: Kediyi Yakala', metin: 'Çalıların arkasından hayvanlar çıkar, yalnız kediye dokunulur. Dikkat ve bekleme becerisi, 5 aşama. Düşünme ve Hafıza menüsünde.' },
-  { emoji: '💡', baslik: 'Odak modu', metin: 'Ayarlar › Odak modu: Çizgi Takip ve Kediyi Yakala’da çalışılan yer aydınlık, ekranın geri kalanı karanlık; masa lambası gibi.' },
-  { emoji: '🎈', baslik: 'Mola Köşesi', metin: 'Oyun Odası’nın adı Mola Köşesi oldu. Program Modu kartların altında; Rastgele Oyna isterseniz Ayarlar’dan açılır.' },
+  { emoji: '🗂️', baslik: 'Yeni ana menü', metin: 'Gökhan Hoca’nın önerisiyle 12 kart: Matematik, Duygular, Sosyal Beceriler, Müzik ve Ritim, Sosyal Öyküler, Günlük Yaşam… İfade Kartları artık ana menüde, en üstte.' },
+  { emoji: '📖', baslik: '12 yeni öykü', metin: 'Sosyal Öyküler: okul, park, restoran, misafirlik, misafir gelmesi, araba yolculuğu. Sosyal Beceriler: paylaşma, “Alabilir miyim?”, yardım isteme, hayır deme, kaybedince devam etme, lütfen ve teşekkür.' },
+  { emoji: '🧼', baslik: 'Günlük Yaşam', metin: 'Kendine Bakım’a 5 yeni rutin: yüz yıkama, saç tarama, burun silme, ayakkabı giyme, tişört giyme. Her biri adım adım ve sıralama oyunuyla.' },
+  { emoji: '➖', baslik: 'Matematik', metin: 'Yeni: Çıkarma, Sayı ve Nesne (kaç tane? / dört tane olanı bul), Hangi Sayı Büyük? Az/Çok ve Bütün/Yarım da burada.' },
+  { emoji: '🙂', baslik: 'Duygular', metin: 'Bugün Nasılım?: çocuk duygusunu seçer, “Ben üzgünüm.” der; son seçimler ebeveyn için görünür. Nefes Al: balonla birlikte sakinleşme (Mola Köşesi’nde de var).' },
+  { emoji: '🥁', baslik: 'Ritim Taklit', metin: 'Müzik ve Ritim’de: önce uygulama davula vurur, çocuk aynısını çalar. Dinleme ve taklit becerisi.' },
+  { emoji: '🩹', baslik: 'Neresi ağrıyor?', metin: 'İfade Kartları’ndaki vücut haritası insan gibi çizildi; erkek ya da kız seçilebilir. Bekle ve Bas’ta kırmızı ışıkta kum saati beklemeyi gösterir.' },
 ];
 
 // Daha önce kullanılmış cihaz mı? (yeni kuruluma "yenilikler" gösterilmez)

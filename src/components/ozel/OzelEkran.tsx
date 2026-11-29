@@ -17,9 +17,15 @@ const YonergeTakibi = lazy(() => import('./YonergeTakibi.tsx'));
 const Toplama = lazy(() => import('./Toplama.tsx'));
 const GunlerAylar = lazy(() => import('./GunlerAylar.tsx'));
 const Paralar = lazy(() => import('./Paralar.tsx'));
+const Cikarma = lazy(() => import('./Matematik.tsx').then(m => ({ default: m.Cikarma })));
+const SayiNesne = lazy(() => import('./Matematik.tsx').then(m => ({ default: m.SayiNesne })));
+const HangisiBuyuk = lazy(() => import('./Matematik.tsx').then(m => ({ default: m.HangisiBuyuk })));
+const RitimTaklit = lazy(() => import('./Duygusal.tsx').then(m => ({ default: m.RitimTaklit })));
+const NefesAl = lazy(() => import('./Duygusal.tsx').then(m => ({ default: m.NefesAl })));
+const BugunNasilim = lazy(() => import('./Duygusal.tsx').then(m => ({ default: m.BugunNasilim })));
 
 export type OzelEkranId = 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'sesinYeri' | 'islevselOkuma'
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala' | 'oykuSira' | 'oykuSelam';
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'ritim' | 'nefes' | 'nasilim' | `oyku:${string}`; // oyku:<id> tek öyküyü açar (Sosyal Beceriler)
 
 // --- Ne yapıyor? Eylem fotoğrafları: Tanı (dokun, dinle) + Soru ("Kim uyuyor?") ---
 const NeYapiyor: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -144,8 +150,7 @@ const Mevsimler: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 const OzelEkran: React.FC<{ ekran: OzelEkranId; onBack: () => void }> = ({ ekran, onBack }) => (
   <Suspense fallback={null}>
     {ekran === 'sosyalOyku' && <SosyalOyku onBack={onBack} />}
-    {ekran === 'oykuSira' && <SosyalOyku onBack={onBack} basla="kaydirak" />}
-    {ekran === 'oykuSelam' && <SosyalOyku onBack={onBack} basla="selam" />}
+    {ekran.startsWith('oyku:') && <SosyalOyku onBack={onBack} basla={ekran.slice(5)} />}
     {ekran === 'ozBakim' && <OzBakim onBack={onBack} />}
     {ekran === 'kediyiBul' && <KediyiBul onBack={onBack} />}
     {ekran === 'kediyiYakala' && <KediyiYakala onBack={onBack} />}
@@ -160,6 +165,12 @@ const OzelEkran: React.FC<{ ekran: OzelEkranId; onBack: () => void }> = ({ ekran
     {ekran === 'toplama' && <Toplama onBack={onBack} />}
     {ekran === 'gunlerAylar' && <GunlerAylar onBack={onBack} />}
     {ekran === 'paralar' && <Paralar onBack={onBack} />}
+    {ekran === 'cikarma' && <Cikarma onBack={onBack} />}
+    {ekran === 'sayiNesne' && <SayiNesne onBack={onBack} />}
+    {ekran === 'hangisiBuyuk' && <HangisiBuyuk onBack={onBack} />}
+    {ekran === 'ritim' && <RitimTaklit onBack={onBack} />}
+    {ekran === 'nefes' && <NefesAl onBack={onBack} />}
+    {ekran === 'nasilim' && <BugunNasilim onBack={onBack} />}
   </Suspense>
 );
 

@@ -25,6 +25,10 @@ for (const e of V.EYLEMLER) metinler.push(e.soz, e.soru, e.dogru);
 for (const [k, y] of V.YONERGE_NESNELER) metinler.push(V.dokunCumle(y), V.onceCumle(y), V.sonraCumle(y), `Evet, bu ${k}.`);
 for (const s of V.DINLE_SESLER) metinler.push(V.dinleSoru(s), `Evet, bu ${s.kelime}.`);
 metinler.push(V.TOPLAMA_SORU);
+// Matematik ekleri, Ritim Taklit, Nefes Al, Bugün Nasılım? (2026-11-29)
+metinler.push(V.CIKARMA_SORU, V.KAC_TANE_SORU, V.BUYUK_SORU, V.EN_BUYUK_SORU, ...Object.values(V.RITIM), ...Object.values(V.NEFES), V.NASILIM_SORU);
+for (let n = 1; n <= 10; n++) metinler.push(V.cikarmaDogru(n), V.kacTaneDogru(n), V.taneBulSoru(n), V.taneBulDogru(n), V.buyukDogru(n), V.enBuyukDogru(n));
+for (const d of V.NASILIM) metinler.push(d.soz, d.cevap);
 for (let n = 2; n <= 10; n++) metinler.push(V.toplamaDogru(n));
 V.GUNLER.forEach((g, i) => metinler.push(`${g}.`, V.gunSoru(i), V.evetAd(g), V.bugunCumle(i)));
 V.AYLAR.forEach((a, i) => metinler.push(`${a}.`, V.aySoru(i), V.evetAd(a), V.buAyCumle(i)));

@@ -46,6 +46,7 @@ type MainMenuCategory =
   | "muzik"
   | "sosyalOyku"
   | "gunluk"
+  | "ifade"
   | "oyunOdasi"
   | "reports";
 
@@ -142,18 +143,21 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
         
         {isTr ? (
           <>
-            {/* Duyurular 9.5 (Kaan, 2026-11-14: "duyurular eski kalmış"): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
+            {/* Duyurular 9.6 (2026-11-29): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Öğrenciler:</b> Ana menünün başında öğrenci kartı: adı, yaşı, seviyesi, kaldığı yer ve Program Modu’nda bugünün planı. Öğrenciler arasında tek dokunuşla geçin.
+              <b>YENİ — Ana menü:</b> Gökhan Hoca’nın önerisiyle 12 kart: Matematik, Duygular, Sosyal Beceriler, Müzik ve Ritim, Sosyal Öyküler, Günlük Yaşam ve diğerleri. <b>İfade Kartları</b> en üstte.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Nesnenin Hali ve Ben ve Çevrem:</b> 17 kavram Gökhan Hoca’nın önerileriyle aşamalı: aynı nesnede yalnız o özellik değişir; önce bir yanı, sonra öteki, en son karışık. 10 sorudan 8 doğru olunca sıradaki aşama açılır.
+              <b>YENİ — 12 öykü:</b> Okul, park, restoran, misafirlik, misafir, araba yolculuğu; paylaşma, “Alabilir miyim?”, yardım isteme, hayır deme, kaybedince devam etme, lütfen ve teşekkür.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — İfade Kartları:</b> <b>Neresi ağrıyor?</b> sekmesinde vücuda dokunun. <b>Mola, Bekle, Bitti, istemiyorum</b> kartları eklendi; sık kullanılanlar sabit.
+              <b>YENİ — Günlük Yaşam:</b> Yüz yıkama, saç tarama, burun silme, ayakkabı ve tişört giyme rutinleri.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Kediyi Yakala ve Odak modu:</b> Çalıdan çıkan hayvanlar arasında kediyi yakalayın (Düşünme ve Hafıza). <b>Ayarlar › Odak modu</b> açılınca çalışılan yer aydınlık, geri kalanı karanlık olur.
+              <b>YENİ — Matematik ve Duygular:</b> Çıkarma, Sayı ve Nesne, Hangi Sayı Büyük?; <b>Bugün Nasılım?</b> ve balonla <b>Nefes Al</b>. Müzik ve Ritim’de <b>Ritim Taklit</b>.
+            </p>
+            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
+              <b>YENİ — Neresi ağrıyor?:</b> Vücut haritası insan gibi; erkek ya da kız seçilir. Bekle ve Bas’ta kum saati.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>Özel eğitimcilerin önerisi:</b> <b>Ayarlar › Yanlışta kavramı olumsuzla</b> açılınca yanlışta "Hayır, bu atkı kısa." yerine "Hayır, bu atkı uzun değil." denir.
@@ -348,6 +352,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         onProgram={() => onSelectCategory('programMode')}
         onRastgele={rastgeleGoster ? onStartRandomMode : undefined}
         onMola={() => kartSec(mola.id)}
+        onIfade={() => onSelectCategory("ifade")}
         ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} /> : undefined}
         ebeveyn={[
           { id: 'tips', emoji: '💡', label: 'İpuçları', onClick: onSelectParentTips },
@@ -406,6 +411,12 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         )}
         <div className={`relative space-y-4 ${gridPadding}`}>
           {onOgrenciler && <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} />}
+
+          {/* İfade Kartları: kartların başında tam genişlikte (Gökhan Hoca 2026-11-29: "normal kartlar kısmına alınsın") */}
+          <button onClick={() => onSelectCategory("ifade")} className="w-full flex items-center gap-3 rounded-3xl bg-white/90 border border-white px-4 py-3 shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 active:scale-95 transition text-left">
+            <span className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-300 to-purple-400 flex items-center justify-center text-3xl shadow-inner" aria-hidden="true">💬</span>
+            <span className="flex flex-col"><span className="text-[15px] font-black leading-tight text-slate-800">İfade Kartları</span><span className="text-[11px] text-slate-500">Kartlara dokun, cümle kur</span></span>
+          </button>
 
           {/* Öğrenme alanları: 12 kart, telefonda 3, yatayda 6 sütun (Hoca: "kartları biraz küçültün") */}
           <div className="grid grid-cols-3 landscape:grid-cols-6 gap-2">

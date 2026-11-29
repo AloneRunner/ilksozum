@@ -4,7 +4,8 @@
 const g = (yol: string) => `/images/ozel/${yol}.webp`;
 
 // --- Sosyal öyküler: birinci ağızdan, kısa cümleler (Carol Gray tarzı) ---
-export interface Oyku { id: string; emoji: string; ad: string; sayfalar: { url: string; yazi: string }[] }
+// grup 'beceri': Sosyal Öyküler listesinde değil, Sosyal Beceriler kartında (Gökhan Hoca 2026-11-29)
+export interface Oyku { id: string; emoji: string; ad: string; sayfalar: { url: string; yazi: string }[]; grup?: 'beceri' }
 export const OYKULER: Oyku[] = [
   { id: 'berber', emoji: '💈', ad: 'Berbere Gidiyorum', sayfalar: [
     { url: g('sosyal-oyku/berber-1'), yazi: 'Bugün babamla berbere gidiyorum. Berbere merhaba derim.' },
@@ -41,6 +42,91 @@ export const OYKULER: Oyku[] = [
     { url: g('sosyal-oyku/selam-4'), yazi: 'Birlikte kocaman bir kule yaparız.' },
     { url: g('sosyal-oyku/selam-5'), yazi: 'Kule bitince çak yaparız. Arkadaşımla oynamak çok güzel!' },
   ] },
+  // Gökhan Hoca 2026-11-29: yeni sosyal öyküler ve sosyal beceri öyküleri
+  { id: 'okul', emoji: '🏫', ad: 'Okula Gidiyorum', sayfalar: [
+    { url: g('sosyal-oyku/okul-1'), yazi: 'Sabah kalkarım, kahvaltımı yaparım. Bugün okula gidiyorum.' },
+    { url: g('sosyal-oyku/okul-2'), yazi: 'Annemle okula yürürüm. Çantamı ben taşırım.' },
+    { url: g('sosyal-oyku/okul-3'), yazi: 'Öğretmenim beni kapıda karşılar. Annemle vedalaşırım. Annem okul bitince beni alacak.' },
+    { url: g('sosyal-oyku/okul-4'), yazi: 'Sınıfta arkadaşlarımla oyun oynarım, resim yaparım.' },
+    { url: g('sosyal-oyku/okul-5'), yazi: 'Okul bitince annem gelir. Ona sarılırım. Okulda güzel vakit geçirdim.' },
+  ] },
+  { id: 'park', emoji: '🌳', ad: 'Parka Gidiyorum', sayfalar: [
+    { url: g('sosyal-oyku/park-1'), yazi: 'Babamla parka gidiyoruz. Parkta başka çocuklar da olabilir.' },
+    { url: g('sosyal-oyku/park-2'), yazi: 'Salıncağa binerim. Babam beni yavaşça iter.' },
+    { url: g('sosyal-oyku/park-3'), yazi: 'Kum havuzunda kova ve kürekle oynarım.' },
+    { url: g('sosyal-oyku/park-4'), yazi: 'Babam "Beş dakika sonra eve gidiyoruz." der. Biraz daha oynarım.' },
+    { url: g('sosyal-oyku/park-5'), yazi: 'Eve gitme zamanı. Kovamı alırım, babamın elini tutarım.' },
+  ] },
+  { id: 'restoran', emoji: '🍝', ad: 'Restorana Gidiyorum', sayfalar: [
+    { url: g('sosyal-oyku/restoran-1'), yazi: 'Bugün ailemle restorana gidiyoruz.' },
+    { url: g('sosyal-oyku/restoran-2'), yazi: 'Masaya otururuz. Garson bize menüyü getirir.' },
+    { url: g('sosyal-oyku/restoran-3'), yazi: 'Yemeğin gelmesini sakin beklerim. Beklerken boyama yaparım.' },
+    { url: g('sosyal-oyku/restoran-4'), yazi: 'Yemeğim gelir. Çatalımla yerim.' },
+    { url: g('sosyal-oyku/restoran-5'), yazi: 'Yemek bitince garsona teşekkür ederiz.' },
+  ] },
+  { id: 'misafirlik', emoji: '🏠', ad: 'Misafirliğe Gidiyorum', sayfalar: [
+    { url: g('sosyal-oyku/misafirlik-1'), yazi: 'Bugün annemle anneanneme misafirliğe gidiyoruz.' },
+    { url: g('sosyal-oyku/misafirlik-2'), yazi: 'Anneannem kapıyı açar. Ona merhaba derim ve sarılırım.' },
+    { url: g('sosyal-oyku/misafirlik-3'), yazi: 'Ayakkabılarımı kapının yanında çıkarırım.' },
+    { url: g('sosyal-oyku/misafirlik-4'), yazi: 'Anneannem bize meyve ikram eder. "Teşekkür ederim." derim.' },
+    { url: g('sosyal-oyku/misafirlik-5'), yazi: 'Eve dönme zamanı. "Hoşça kal." der, el sallarım.' },
+  ] },
+  { id: 'misafir', emoji: '🚪', ad: 'Misafir Geliyor', sayfalar: [
+    { url: g('sosyal-oyku/misafir-1'), yazi: 'Bugün evimize misafir geliyor. Teyzem ve kuzenim gelecek.' },
+    { url: g('sosyal-oyku/misafir-2'), yazi: 'Kapı zili çalar. Annemle kapıyı açarız. "Hoş geldiniz." derim.' },
+    { url: g('sosyal-oyku/misafir-3'), yazi: 'Kuzenime oyuncaklarımı gösteririm.' },
+    { url: g('sosyal-oyku/misafir-4'), yazi: 'Ev biraz kalabalık ve gürültülü olabilir. Yorulursam odamda biraz dinlenirim.' },
+    { url: g('sosyal-oyku/misafir-5'), yazi: 'Misafirler gider. "Yine gelin." der, el sallarım.' },
+  ] },
+  { id: 'araba', emoji: '🚗', ad: 'Arabayla Gidiyorum', sayfalar: [
+    { url: g('sosyal-oyku/araba-1'), yazi: 'Babamla arabayla bir yere gideceğiz.' },
+    { url: g('sosyal-oyku/araba-2'), yazi: 'Çocuk koltuğuma otururum. Babam emniyet kemerimi takar.' },
+    { url: g('sosyal-oyku/araba-3'), yazi: 'Yolda pencereden bakarım, şarkı dinlerim.' },
+    { url: g('sosyal-oyku/araba-4'), yazi: 'Kırmızı ışıkta araba durur. Sabırla beklerim.' },
+    { url: g('sosyal-oyku/araba-5'), yazi: 'Geldik! Babam kemerimi çözer, arabadan birlikte ineriz.' },
+  ] },
+  { id: 'paylas', emoji: '🧸', ad: 'Oyuncağımı Paylaşırım', grup: 'beceri', sayfalar: [
+    { url: g('sosyal-oyku/paylas-1'), yazi: 'Arkadaşım da oyuncak arabamla oynamak istiyor.' },
+    { url: g('sosyal-oyku/paylas-2'), yazi: 'Arabamı ona veririm. Paylaşmak arkadaşımı mutlu eder.' },
+    { url: g('sosyal-oyku/paylas-3'), yazi: 'Ben de kamyonla oynarım.' },
+    { url: g('sosyal-oyku/paylas-4'), yazi: 'Sonra oyuncakları değiştiririz.' },
+    { url: g('sosyal-oyku/paylas-5'), yazi: 'Birlikte oynamak daha eğlenceli!' },
+  ] },
+  { id: 'alabilir', emoji: '⚽', ad: 'Alabilir miyim?', grup: 'beceri', sayfalar: [
+    { url: g('sosyal-oyku/alabilir-1'), yazi: 'Arkadaşımın topuyla oynamak istiyorum.' },
+    { url: g('sosyal-oyku/alabilir-2'), yazi: 'Topu elinden çekip almam.' },
+    { url: g('sosyal-oyku/alabilir-3'), yazi: 'Arkadaşıma "Alabilir miyim?" diye sorarım.' },
+    { url: g('sosyal-oyku/alabilir-4'), yazi: 'Arkadaşım "Biraz sonra." derse beklerim.' },
+    { url: g('sosyal-oyku/alabilir-5'), yazi: 'Arkadaşım topu bana verir. "Teşekkür ederim." derim.' },
+  ] },
+  { id: 'yardim', emoji: '🙋', ad: 'Yardım İsterim', grup: 'beceri', sayfalar: [
+    { url: g('sosyal-oyku/yardim-1'), yazi: 'Su şişemin kapağını açamıyorum.' },
+    { url: g('sosyal-oyku/yardim-2'), yazi: 'Bir daha denerim ama yine olmuyor.' },
+    { url: g('sosyal-oyku/yardim-3'), yazi: 'Öğretmenime giderim. "Bana yardım eder misin?" derim.' },
+    { url: g('sosyal-oyku/yardim-4'), yazi: 'Öğretmenim kapağı açar.' },
+    { url: g('sosyal-oyku/yardim-5'), yazi: '"Teşekkür ederim." derim. Yardım istemek iyidir.' },
+  ] },
+  { id: 'hayir', emoji: '✋', ad: 'Hayır Derim', grup: 'beceri', sayfalar: [
+    { url: g('sosyal-oyku/hayir-1'), yazi: 'Arkadaşım bana kurabiye uzatıyor. Ama ben kurabiye istemiyorum.' },
+    { url: g('sosyal-oyku/hayir-2'), yazi: 'Sakin bir sesle "Hayır, istemiyorum." derim.' },
+    { url: g('sosyal-oyku/hayir-3'), yazi: 'Başımı da sallayabilirim.' },
+    { url: g('sosyal-oyku/hayir-4'), yazi: 'Arkadaşım "Tamam." der.' },
+    { url: g('sosyal-oyku/hayir-5'), yazi: 'İstemediğim şeye hayır diyebilirim. Sonra birlikte oynarız.' },
+  ] },
+  { id: 'kaybetme', emoji: '🎲', ad: 'Kaybetsem de Devam Ederim', grup: 'beceri', sayfalar: [
+    { url: g('sosyal-oyku/kaybetme-1'), yazi: 'Arkadaşımla zarlı bir oyun oynuyoruz.' },
+    { url: g('sosyal-oyku/kaybetme-2'), yazi: 'Arkadaşım kazandı. Ben kaybettim.' },
+    { url: g('sosyal-oyku/kaybetme-3'), yazi: 'Biraz üzülürüm. Derin bir nefes alırım.' },
+    { url: g('sosyal-oyku/kaybetme-4'), yazi: 'Arkadaşıma "Tebrikler!" derim.' },
+    { url: g('sosyal-oyku/kaybetme-5'), yazi: 'Yeniden oynarız. Oyun eğlenceli, her seferinde kazanmak gerekmez.' },
+  ] },
+  { id: 'tesekkur', emoji: '🙏', ad: 'Lütfen ve Teşekkür Ederim', grup: 'beceri', sayfalar: [
+    { url: g('sosyal-oyku/tesekkur-1'), yazi: 'Yemekte su istiyorum.' },
+    { url: g('sosyal-oyku/tesekkur-2'), yazi: 'Anneme "Su verir misin, lütfen?" derim.' },
+    { url: g('sosyal-oyku/tesekkur-3'), yazi: 'Annem bana su verir. "Teşekkür ederim." derim.' },
+    { url: g('sosyal-oyku/tesekkur-4'), yazi: 'Arkadaşım bana boya kalemi verir. Ona da "Teşekkür ederim." derim.' },
+    { url: g('sosyal-oyku/tesekkur-5'), yazi: '"Lütfen" ve "teşekkür ederim" demek herkesi mutlu eder.' },
+  ] },
 ];
 
 // --- Öz bakım adımları. sirala: false olan adım sıralama oyununa girmez (aynı resim iki kez) ---
@@ -67,6 +153,42 @@ export const RUTINLER: Rutin[] = [
     { url: g('oz-bakim/giyinme-3'), yazi: 'Montunu giy', soz: 'Montunu giy, fermuarını çek.' },
     { url: g('oz-bakim/giyinme-4'), yazi: 'Bereni tak', soz: 'Bereni tak.' },
     { url: g('oz-bakim/giyinme-5'), yazi: 'Çantanı tak', soz: 'Çantanı tak. Hazırsın!' },
+  ] },
+  // Gökhan Hoca 2026-11-29: yeni günlük yaşam rutinleri
+  { id: 'yuz', emoji: '💧', ad: 'Yüz Yıkama', adimlar: [
+    { url: g('oz-bakim/yuz-1'), yazi: 'Musluğu aç', soz: 'Musluğu aç.' },
+    { url: g('oz-bakim/yuz-2'), yazi: 'Ellerine su al', soz: 'Ellerine su al.' },
+    { url: g('oz-bakim/yuz-3'), yazi: 'Yüzünü yıka', soz: 'Yüzünü yıka.' },
+    { url: g('oz-bakim/yuz-4'), yazi: 'Musluğu kapat', soz: 'Musluğu kapat.' },
+    { url: g('oz-bakim/yuz-5'), yazi: 'Yüzünü kurula', soz: 'Yüzünü havluyla kurula.' },
+  ] },
+  { id: 'sac', emoji: '💇', ad: 'Saç Tarama', adimlar: [
+    { url: g('oz-bakim/sac-1'), yazi: 'Tarağı al', soz: 'Tarağını al.' },
+    { url: g('oz-bakim/sac-2'), yazi: 'Aynaya bak', soz: 'Aynaya bak.' },
+    { url: g('oz-bakim/sac-3'), yazi: 'Saçını tara', soz: 'Saçını yavaşça tara.' },
+    { url: g('oz-bakim/sac-4'), yazi: 'Tarağı yerine koy', soz: 'Tarağı yerine koy.' },
+    { url: g('oz-bakim/sac-5'), yazi: 'Aynaya gülümse', soz: 'Saçın taranmış. Aynaya gülümse!' },
+  ] },
+  { id: 'burun', emoji: '🤧', ad: 'Burun Temizleme', adimlar: [
+    { url: g('oz-bakim/burun-1'), yazi: 'Mendil al', soz: 'Bir mendil al.' },
+    { url: g('oz-bakim/burun-2'), yazi: 'Mendili burnuna tut', soz: 'Mendili burnuna tut.' },
+    { url: g('oz-bakim/burun-3'), yazi: 'Burnunu sil', soz: 'Burnunu sil.' },
+    { url: g('oz-bakim/burun-4'), yazi: 'Mendili çöpe at', soz: 'Mendili çöpe at.' },
+    { url: g('oz-bakim/burun-5'), yazi: 'Ellerini yıka', soz: 'Ellerini yıka.' },
+  ] },
+  { id: 'ayakkabi', emoji: '👟', ad: 'Ayakkabı Giyme', adimlar: [
+    { url: g('oz-bakim/ayakkabi-1'), yazi: 'Ayakkabılarını al', soz: 'Ayakkabılarını al.' },
+    { url: g('oz-bakim/ayakkabi-2'), yazi: 'Otur', soz: 'Otur.' },
+    { url: g('oz-bakim/ayakkabi-3'), yazi: 'Ayağını sok', soz: 'Ayağını ayakkabıya sok.' },
+    { url: g('oz-bakim/ayakkabi-4'), yazi: 'Cırt cırtı kapat', soz: 'Cırt cırtı kapat.' },
+    { url: g('oz-bakim/ayakkabi-5'), yazi: 'Ayağa kalk', soz: 'Ayağa kalk. Hazırsın!' },
+  ] },
+  { id: 'tisort', emoji: '👕', ad: 'Tişört Giyme', adimlar: [
+    { url: g('oz-bakim/tisort-1'), yazi: 'Tişörtünü al', soz: 'Tişörtünü al, önünü bul.' },
+    { url: g('oz-bakim/tisort-2'), yazi: 'Başını sok', soz: 'Başını tişörte sok.' },
+    { url: g('oz-bakim/tisort-3'), yazi: 'Bir kolunu sok', soz: 'Bir kolunu sok.' },
+    { url: g('oz-bakim/tisort-4'), yazi: 'Öbür kolunu sok', soz: 'Öbür kolunu sok.' },
+    { url: g('oz-bakim/tisort-5'), yazi: 'Aşağı çek', soz: 'Tişörtünü aşağı çek. Aferin!' },
   ] },
 ];
 
@@ -184,6 +306,30 @@ export const dinleSoru = (s: DinleSes) => `${ilkBuyuk(s.ses)}. ${s.hayvan ? 'Bu 
 export const SAYI_ADLARI = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on'];
 export const TOPLAMA_SORU = 'Hepsi kaç tane?';
 export const toplamaDogru = (n: number) => `Evet, hepsi ${SAYI_ADLARI[n]} tane.`;
+
+// --- Matematik ekleri (Gökhan Hoca 2026-11-23: çıkarma, sayı karşılaştırma, sayı–nesne eşleme) ---
+const buyukHarf = (s: string) => s.replace(/^./, (c) => c.toLocaleUpperCase('tr-TR'));
+export const CIKARMA_SORU = 'Bazıları gitti. Kaç tane kaldı?';
+export const cikarmaDogru = (n: number) => `Evet, ${SAYI_ADLARI[n]} tane kaldı.`;
+export const KAC_TANE_SORU = 'Kaç tane var?';
+export const kacTaneDogru = (n: number) => `Evet, ${SAYI_ADLARI[n]} tane.`;
+export const taneBulSoru = (n: number) => `${buyukHarf(SAYI_ADLARI[n])} tane olanı bul.`;
+export const taneBulDogru = (n: number) => `Evet, burada ${SAYI_ADLARI[n]} tane var.`;
+export const BUYUK_SORU = 'Hangi sayı daha büyük?';
+export const EN_BUYUK_SORU = 'En büyük sayı hangisi?';
+export const buyukDogru = (n: number) => `Evet, ${SAYI_ADLARI[n]} daha büyük.`;
+export const enBuyukDogru = (n: number) => `Evet, en büyük sayı ${SAYI_ADLARI[n]}.`;
+
+// --- Ritim Taklit, Nefes Al, Bugün Nasılım? (Müzik ve Duygular, 2026-11-29) ---
+export const RITIM = { giris: 'Önce ben çalarım, sonra sen.', dinle: 'Dinle.', senCal: 'Şimdi sen çal.', dogru: 'Aferin, aynısını çaldın!', tekrar: 'Bir daha dinleyelim.' };
+export const NEFES = { giris: 'Birlikte nefes alalım.', al: 'Nefes al.', ver: 'Yavaşça ver.', son: 'Aferin. Şimdi daha sakinsin.' };
+export const NASILIM_SORU = 'Bugün nasıl hissediyorsun?';
+export const NASILIM: { id: 'mutlu' | 'uzgun' | 'kizgin' | 'korkmus'; emoji: string; ad: string; soz: string; cevap: string }[] = [
+  { id: 'mutlu', emoji: '😊', ad: 'Mutlu', soz: 'Ben mutluyum.', cevap: 'Ne güzel!' },
+  { id: 'uzgun', emoji: '😢', ad: 'Üzgün', soz: 'Ben üzgünüm.', cevap: 'Üzgünsün. Birlikte nefes alalım mı?' },
+  { id: 'kizgin', emoji: '😠', ad: 'Kızgın', soz: 'Ben kızgınım.', cevap: 'Kızgınsın. Birlikte nefes alalım mı?' },
+  { id: 'korkmus', emoji: '😨', ad: 'Korkmuş', soz: 'Ben korkuyorum.', cevap: 'Korkuyorsun. Birlikte nefes alalım mı?' },
+];
 
 // --- Günler ve aylar ---
 export const GUNLER = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];

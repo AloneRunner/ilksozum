@@ -6,7 +6,7 @@ import { ActivityType } from '../types.ts';
 export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'duygular' | 'sosyal' | 'muzik' | 'gunluk' | 'oyunOdasi';
 export type BeceriEkran = 'basara' | 'basara2' | 'sesTaklit' | 'besNBirK' | 'agiz' | 'tuvalet' | 'saat'
   | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'kediyiYakala' | 'sesinYeri' | 'islevselOkuma' // özel eğitim (ozel/OzelEkran.tsx)
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'oykuSira' | 'oykuSelam';
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'ritim' | 'nefes' | 'nasilim' | `oyku:${string}`;
 
 interface OgeTemel { emoji: string; baslik: string; alt: string; sadeceTr?: boolean }
 export type BeceriOge =
@@ -57,12 +57,15 @@ export const BECERILER: Beceri[] = [
       e(ActivityType.HalfQuarterWhole, '🍕', 'Bütün / Yarım', 'Bütün, yarım, çeyrek'),
       e(ActivityType.CountMatch, '✋', 'Kaç Tane Var?', 'Parmak sayısını resimle eşle'),
       o('counting', '🔢', 'Sayı Sayma', 'Nesneleri tek tek say'),
+      { tur: 'ekran', ekran: 'sayiNesne', emoji: '🔟', baslik: 'Sayı ve Nesne', alt: 'Kaç tane? Sayıyı nesneyle eşle' },
       o('musicTouch', '🎹', 'Kaç Kere Bas?', 'Piyanoda istenen kadar bas'),
       o('plantGrowing', '🌱', 'Bitki Büyüt', 'Üç kere su, üç kere güneş'),
       e(ActivityType.DragAndDropCounting, '🧺', 'Nesneleri Taşı', 'İstenen sayıda nesneyi taşı'),
       o('numberSequence', '🪜', 'Sayı Sırala', '1, 2, 3... sırala'),
+      { tur: 'ekran', ekran: 'hangisiBuyuk', emoji: '🔝', baslik: 'Hangi Sayı Büyük?', alt: 'İki sayıyı karşılaştır' },
       e(ActivityType.OddEven, '🧦', 'Tek / Çift', 'Tek mi, bir çift mi?'),
       { tur: 'ekran', ekran: 'toplama', emoji: '➕', baslik: 'Toplama', alt: 'İki grubu birleştir, hepsini say' },
+      { tur: 'ekran', ekran: 'cikarma', emoji: '➖', baslik: 'Çıkarma', alt: 'Bazıları gidince kaç tane kalır?' },
       { tur: 'ekran', ekran: 'paralar', emoji: '💰', baslik: 'Paralarımız', alt: 'Kâğıt ve madeni paraları tanı' },
       { tur: 'ekran', ekran: 'saat', emoji: '🕒', baslik: 'Saat', alt: 'Akrep, yelkovan; tam, buçuk, çeyrek; saati kur' },
       { tur: 'ekran', ekran: 'gunlerAylar', emoji: '📅', baslik: 'Günler ve Aylar', alt: 'Haftanın günleri, yılın ayları, bugün' },
@@ -125,14 +128,23 @@ export const BECERILER: Beceri[] = [
     ogeler: [
       e(ActivityType.Emotions, '😊', 'Duygular', 'Önce mutlu ve üzgün, sonra kızgın'),
       { tur: 'ekran', ekran: 'nasilHisseder', emoji: '😊', baslik: 'Nasıl Hisseder?', alt: 'Durumdan duyguyu bul' },
+      { tur: 'ekran', ekran: 'nasilim', emoji: '🙂', baslik: 'Bugün Nasılım?', alt: 'Duygunu seç, söyle' },
+      { tur: 'ekran', ekran: 'nefes', emoji: '🎈', baslik: 'Nefes Al', alt: 'Balonla birlikte sakinleş' },
     ],
   },
   {
     id: 'sosyal', emoji: '🤝', baslik: 'Sosyal Beceriler', alt: 'Selamlaşma, sıra bekleme, paylaşma',
     renk: 'from-blue-400 to-indigo-500',
     ogeler: [
-      { tur: 'ekran', ekran: 'oykuSelam', emoji: '👋', baslik: 'Arkadaşımla Oynarım', alt: 'Selam ver, birlikte oyna' },
-      { tur: 'ekran', ekran: 'oykuSira', emoji: '🛝', baslik: 'Sıra Beklerim', alt: 'Kaydırakta sıramı beklerim' },
+      // Gökhan Hoca 2026-11-29: sosyal beceri öyküleri (ozelVeri OYKULER, grup: 'beceri')
+      { tur: 'ekran', ekran: 'oyku:selam', emoji: '👋', baslik: 'Arkadaşımla Oynarım', alt: 'Selam ver, birlikte oyna' },
+      { tur: 'ekran', ekran: 'oyku:paylas', emoji: '🧸', baslik: 'Oyuncağımı Paylaşırım', alt: 'Paylaşmak arkadaşımı mutlu eder' },
+      { tur: 'ekran', ekran: 'oyku:alabilir', emoji: '⚽', baslik: 'Alabilir miyim?', alt: 'Oyuncak isterken sorarım' },
+      { tur: 'ekran', ekran: 'oyku:yardim', emoji: '🙋', baslik: 'Yardım İsterim', alt: '"Bana yardım eder misin?"' },
+      { tur: 'ekran', ekran: 'oyku:hayir', emoji: '✋', baslik: 'Hayır Derim', alt: '"Hayır, istemiyorum."' },
+      { tur: 'ekran', ekran: 'oyku:kaybetme', emoji: '🎲', baslik: 'Kaybetsem de Devam Ederim', alt: 'Oyunda sakin kalırım' },
+      { tur: 'ekran', ekran: 'oyku:tesekkur', emoji: '🙏', baslik: 'Lütfen ve Teşekkür Ederim', alt: 'Kibar sözcükler' },
+      { tur: 'ekran', ekran: 'oyku:kaydirak', emoji: '🛝', baslik: 'Sıra Beklerim', alt: 'Kaydırakta sıramı beklerim' },
       o('waitAndPress', '🚦', 'Bekle ve Bas', 'Kırmızıda bekle, yeşilde bas'),
     ],
   },
@@ -140,6 +152,7 @@ export const BECERILER: Beceri[] = [
     id: 'muzik', emoji: '🎵', baslik: 'Müzik ve Ritim', alt: 'Ritim, müzik, hayvan sesleri',
     renk: 'from-red-400 to-rose-500',
     ogeler: [
+      { tur: 'ekran', ekran: 'ritim', emoji: '🥁', baslik: 'Ritim Taklit', alt: 'Dinle, aynı ritmi sen çal' },
       o('musicTouch', '🎹', 'Müzik Dokun', 'Piyano çal'),
       { tur: 'ekran', ekran: 'sesTaklit', emoji: '🔊', baslik: 'Ses Taklit Kartları', alt: 'Hayvan ve eşya seslerini taklit et' },
       { tur: 'ekran', ekran: 'dinleBul', emoji: '👂', baslik: 'Dinle, Bul', alt: 'Sesi dinle, kimin sesi olduğunu bul' },
@@ -149,7 +162,7 @@ export const BECERILER: Beceri[] = [
     id: 'gunluk', emoji: '🧼', baslik: 'Günlük Yaşam', alt: 'Kendine bakım, tuvalet, giyinme',
     renk: 'from-cyan-400 to-sky-500',
     ogeler: [
-      { tur: 'ekran', ekran: 'ozBakim', emoji: '🧼', baslik: 'Kendine Bakım', alt: 'El yıkama, diş fırçalama, giyinme' },
+      { tur: 'ekran', ekran: 'ozBakim', emoji: '🧼', baslik: 'Kendine Bakım', alt: 'El, yüz, diş, saç, burun, giyinme' },
       { tur: 'ekran', ekran: 'tuvalet', emoji: '🚽', baslik: 'Tuvalet Zamanı', alt: 'Adım adım tuvalet, öykü, ödül, kayıt' },
       o('dailyRoutine', '📋', 'Sıralı Ol!', 'Günlük işleri sıraya koy'),
       o('roomCleaning', '🧹', 'Oda Temizliği', 'Eşyaları yerine kaldır'),
@@ -162,6 +175,7 @@ export const BECERILER: Beceri[] = [
       o('bubblePop', '🫧', 'Baloncuk Patlat', 'Baloncuklara dokun'),
       o('musicTouch', '🎹', 'Müzik Dokun', 'Piyano çal'),
       o('sheepShearing', '🐑', 'Koyun Kırkma', 'Yününü kırk'),
+      { tur: 'ekran', ekran: 'nefes', emoji: '🎈', baslik: 'Nefes Al', alt: 'Balonla birlikte sakinleş' },
     ],
   },
 ];

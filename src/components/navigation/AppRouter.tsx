@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState, useEffect } from 'react';
 import { lazyGuvenli as lazy } from '../../utils/lazyGuvenli.ts';
 import { haftaninKagitlari } from '../worksheets/etkinlikKagitlari.ts';
 import { useAppContext } from '../../contexts/AppContext.ts';
-import { ScreenState, ActivityType, ActivityCategory } from '../../types.ts';
+import { ScreenState, ActivityType, ActivityCategory, Tab } from '../../types.ts';
 import { ekranSay, heceSay } from '../../services/sayac.ts';
 import Spinner from '../Spinner.tsx';
 import { OBJECT_CATEGORIES, OBJECTS_INTL_ORDER, LETTER_SOUND_ACTIVITIES, CONCEPT_ACTIVITIES, REASONING_ACTIVITIES, OBJECT_RECOGNITION_ACTIVITIES } from '../../constants.ts';
@@ -623,6 +623,7 @@ export const AppRouter = () => {
             onSelectCategory={async (category) => {
                 if (beceriBul(category as BeceriId)) { setAktifBeceri(category as BeceriId); setScreenState(ScreenState.SkillMenu); return; }
                 if (category === 'reports') { setScreenState(ScreenState.ParentReport); return; }
+                if (category === 'ifade') { ctx.navigation.setActiveTab(Tab.Communication); return; }
                 if (category === 'sosyalOyku') { setBeceriDonus(false); setOzelEkran('sosyalOyku'); setScreenState(ScreenState.OzelEtkinlik); return; }
                 setBeceriDonus(false);
                 if (category === 'objectCategories') setScreenState(ScreenState.ObjectCategoriesMenu);

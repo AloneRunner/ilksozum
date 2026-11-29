@@ -10,6 +10,7 @@ interface Props {
   onProgram: () => void;
   onRastgele?: () => void;
   onMola?: () => void; // Mola Köşesi, Program Modu'nun yanında
+  onIfade?: () => void; // İfade Kartları, kartların başında tam genişlikte (Hoca 2026-11-29)
   ebeveyn: Array<{ id: string; emoji: string; label: string; onClick: () => void }>;
   selam: string;
   baslik: string;
@@ -17,7 +18,7 @@ interface Props {
   ogrenci?: React.ReactNode; // üstte öğrenci kartı (Hoca 2026-11-14)
 }
 
-const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, onMola, ebeveyn, selam, baslik, children, ogrenci }) => (
+const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, onMola, onIfade, ebeveyn, selam, baslik, children, ogrenci }) => (
   <div className="relative flex flex-col items-center h-full w-full max-w-lg landscape:max-w-5xl mx-auto px-4 pt-4 pb-6 overflow-y-auto animate-fade-in">
     <div className={`text-center mb-5 ${tas.baslikKutu}`}>
       <p className={tas.baslikUst}>{selam}</p>
@@ -26,6 +27,12 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
 
     {ogrenci && <div className="w-full mb-5">{ogrenci}</div>}
 
+    {onIfade && (
+      <button onClick={onIfade} className={`w-full mb-3 flex items-center gap-3 px-4 py-3 text-left transition ${tas.kart(12, 'from-violet-300 to-purple-400')}`}>
+        <span className={`w-12 h-12 shrink-0 flex items-center justify-center text-3xl ${tas.kartIkon(12, 'from-violet-300 to-purple-400')}`} aria-hidden="true">💬</span>
+        <span className="flex flex-col"><span className={`text-[15px] font-black leading-tight ${tas.kartBaslik(12)}`}>İfade Kartları</span><span className={`text-[11px] ${tas.kartAlt(12)}`}>Kartlara dokun, cümle kur</span></span>
+      </button>
+    )}
     <div className="w-full grid grid-cols-3 landscape:grid-cols-6 gap-3">
       {kartlar.map((k, i) => (
         <button key={k.id} onClick={() => onKart(k.id)} className={`flex flex-col items-center text-center p-2 pt-3 min-h-[118px] transition ${tas.kart(i, k.grad)}`}>

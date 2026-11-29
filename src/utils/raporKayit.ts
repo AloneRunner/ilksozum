@@ -16,6 +16,14 @@ export const oturumYaz = (o: Omit<Oturum, 't'>) => {
 };
 export const oturumlariOku = (p: string) => oku<Oturum[]>(oturumAnahtar(p), []);
 
+/** Bugün Nasılım?: çocuğun seçtiği duygu ve zamanı (son 100) */
+export const duyguAnahtar = (p: string) => `duygu_gunluk_v1_${p}`;
+export const duyguYaz = (d: string) => {
+  const k = duyguAnahtar(aktifProfil());
+  yaz(k, [...oku<{ t: number; d: string }[]>(k, []), { t: Date.now(), d }].slice(-100));
+};
+export const duygulariOku = (p: string = aktifProfil()) => oku<{ t: number; d: string }[]>(duyguAnahtar(p), []);
+
 /** İfade Tahtası: hangi kart kaç kez, ilk ne zaman kullanıldı; cümle kaç karttan oluştu */
 export interface IfadeKullanim { kartlar: Record<string, number>; ilk: Record<string, number>; cumle: Record<string, number> }
 export const ifadeAnahtar = (p: string) => `ifade_kullanim_v1_${p}`;
