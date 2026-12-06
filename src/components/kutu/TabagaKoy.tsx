@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { OyunCercevesi, Kutlama } from '../oyunKiti/OyunKiti.tsx';
 import { speak } from '../../services/speechService.ts';
+import { useEtkilesim, dokunusMu } from '../../hooks/useEtkilesim.ts';
 import { NesneCizimi } from './KutuIcDis.tsx';
 
 // Nesneleri Taşı → "Tabağa iki kurabiye koy" (Kaan, 2026-10-15: "oranın da güzelleşmesi lazım").
@@ -98,7 +99,9 @@ const TabagaKoy: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onBack
   const [gecis, setGecis] = useState<number | null>(null);
   const [kutlama, setKutlama] = useState(false);
   const [hata, setHata] = useState(0);
-  const tut = useRef<{ i: number; sx: number; sy: number } | null>(null);
+  const tut = useRef<{ i: number; sx: number; sy: number; bx: number; by: number } | null>(null);
+  const etkilesim = useEtkilesim();
+  const [secili, setSecili] = useState<number | null>(null); // dokun-dokun
   const yerlesen = yuva.filter((v) => v !== null).length;
 
   useEffect(() => { const z = setTimeout(() => speak(yonerge), 350); return () => clearTimeout(z); }, [yonerge]);
@@ -106,23 +109,20 @@ const TabagaKoy: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onBack
 
   const birim = () => (boy.w || 1) / W;
 
+  // Sürükle ya da dokun-dokun (Öğrenci Profili › Bilgiler › Taşıma oyunlarında)
   const baslat = (i: number) => (e: React.PointerEvent) => {
     if (yuva[i] !== null || kutlama) return;
+    e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    tut.current = { i, sx: e.clientX - ofset[i].x, sy: e.clientY - ofset[i].y };
-    setGecis(null); setSuruk(i);
+    tut.current = { i, sx: e.clientX - ofset[i].x, sy: e.clientY - ofset[i].y, bx: e.clientX, by: e.clientY };
+    if (etkilesim !== 'dokun') { setGecis(null); setSuruk(i); }
   };
   const tasi = (e: React.PointerEvent) => {
-    const t = tut.current; if (!t) return;
+    const t = tut.current; if (!t || etkilesim === 'dokun') return;
     setOfset((o) => o.map((v, k) => (k === t.i ? { x: e.clientX - t.sx, y: e.clientY - t.sy } : v)));
   };
-  const birak = () => {
-    const t = tut.current; if (!t) return;
-    tut.current = null; setSuruk(null);
-    const i = t.i; const u = birim();
-    const cx = baslangic[i].x + ofset[i].x / u, cy = baslangic[i].y + ofset[i].y / u;
-    const icinde = cx > KAP_BOLGE.x0 && cx < KAP_BOLGE.x1 && cy > KAP_BOLGE.y0 && cy < KAP_BOLGE.y1;
-    const oynadi = Math.abs(ofset[i].x) > 6 || Math.abs(ofset[i].y) > 6;
+  const yerlestir = (i: number, icinde: boolean, oynadi: boolean) => {
+    const u = birim();
     if (icinde && yerlesen < n) {
       const bos = YUVALAR.findIndex((_, s) => !yuva.includes(s));
       const [dx, dy] = YUVALAR[bos];
@@ -138,11 +138,34 @@ const TabagaKoy: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onBack
       if (oynadi && !icinde) setHata((h) => h + 1);
     }
   };
+  const birak = (e: React.PointerEvent) => {
+    const t = tut.current; if (!t) return;
+    tut.current = null; setSuruk(null);
+    const i = t.i; const u = birim();
+    if (dokunusMu({ x: t.bx, y: t.by }, { x: e.clientX, y: e.clientY })) {
+      if (etkilesim !== 'surukle') setSecili((x) => (x === i ? null : i));
+      setGecis(i); setOfset((o) => o.map((v, k) => (k === i ? { x: 0, y: 0 } : v)));
+      return;
+    }
+    if (etkilesim === 'dokun') return;
+    const cx = baslangic[i].x + ofset[i].x / u, cy = baslangic[i].y + ofset[i].y / u;
+    const icinde = cx > KAP_BOLGE.x0 && cx < KAP_BOLGE.x1 && cy > KAP_BOLGE.y0 && cy < KAP_BOLGE.y1;
+    yerlestir(i, icinde, Math.abs(ofset[i].x) > 6 || Math.abs(ofset[i].y) > 6);
+  };
+  // Dokun-dokun: seçili nesne varken kaba dokununca oraya gider
+  const yereDokun = (e: React.PointerEvent) => {
+    if (secili === null || kutlama || !sahneRef.current) return;
+    const r = sahneRef.current.getBoundingClientRect(), u = birim();
+    const cx = (e.clientX - r.left) / u, cy = (e.clientY - r.top) / u;
+    const icinde = cx > KAP_BOLGE.x0 && cx < KAP_BOLGE.x1 && cy > KAP_BOLGE.y0 && cy < KAP_BOLGE.y1;
+    const i = secili; setSecili(null);
+    if (icinde) yerlestir(i, true, true); else setHata((h) => h + 1);
+  };
 
   return (
     <OyunCercevesi baslik="Nesneleri Taşı" emoji="🧺" onBack={onBack} adim={currentCard} toplamAdim={totalCards} yonerge={yonerge}>
       <div ref={kapRef} className="absolute inset-0 flex items-center justify-center">
-        <div ref={sahneRef} className="relative" style={{ width: boy.w, height: boy.h }}>
+        <div ref={sahneRef} className="relative" style={{ width: boy.w, height: boy.h }} onPointerDown={yereDokun}>
           <Kap id={kap.id} />
           {/* sayaç */}
           <div className="absolute z-10 flex items-center justify-center rounded-full bg-white shadow-md font-black text-emerald-600"
@@ -156,11 +179,11 @@ const TabagaKoy: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onBack
               className="absolute select-none cursor-grab"
               style={{
                 left: px(b.x - OBJ / 2), top: py(b.y - OBJ / 2), width: px(OBJ), aspectRatio: '1 / 1',
-                transform: `translate(${ofset[i].x}px, ${ofset[i].y}px) scale(${suruk === i ? 1.15 : 1})`,
+                transform: `translate(${ofset[i].x}px, ${ofset[i].y}px) scale(${suruk === i || secili === i ? 1.15 : 1})`,
                 transition: gecis === i ? 'transform .4s cubic-bezier(.3,1.3,.5,1)' : 'none',
                 zIndex: suruk === i ? 30 : yuva[i] !== null ? 12 : 11, touchAction: 'none',
                 pointerEvents: yuva[i] !== null || kutlama ? 'none' : 'auto',
-                filter: suruk === i ? 'drop-shadow(0 8px 6px rgba(0,0,0,.25))' : 'drop-shadow(0 3px 2px rgba(0,0,0,.2))',
+                filter: secili === i ? 'drop-shadow(0 0 10px rgba(14,165,233,.95)) drop-shadow(0 0 4px rgba(14,165,233,.9))' : suruk === i ? 'drop-shadow(0 8px 6px rgba(0,0,0,.25))' : 'drop-shadow(0 3px 2px rgba(0,0,0,.2))',
               }}
               role="button" aria-label={nes.ad}
             >

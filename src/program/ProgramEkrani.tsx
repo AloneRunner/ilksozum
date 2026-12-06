@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { ogretmenIzni } from '../ui/OgretmenKilidi.tsx';
 import ArrowLeftIcon from '../components/icons/ArrowLeftIcon.tsx';
 import { ActivityStats, ParentOverride } from '../types.ts';
 import { ALL_SUB_ACHIEVEMENTS } from '../constants.ts';
@@ -64,7 +65,7 @@ const ProgramEkrani: React.FC<Props> = ({ profilId, stats, onBack, onStart, onOd
   };
 
   const Sekme = ({ id, ad: a }: { id: typeof sekme; ad: string }) => (
-    <button onClick={() => setSekme(id)} className={`flex-1 py-2 rounded-full text-sm font-black ${sekme === id ? 'bg-emerald-600 text-white shadow' : 'text-emerald-900'}`}>{a}</button>
+    <button onClick={() => { if (id === 'bugun') setSekme(id); else ogretmenIzni().then((ok) => ok && setSekme(id)); }} className={`flex-1 py-2 rounded-full text-sm font-black ${sekme === id ? 'bg-emerald-600 text-white shadow' : 'text-emerald-900'}`}>{a}</button>
   );
 
   return (

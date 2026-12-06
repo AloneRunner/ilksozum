@@ -5,6 +5,7 @@ import { useLocalStorage } from './useLocalStorage.ts';
 import { getValueFromLocalStorage } from '../utils.ts';
 import { ALL_SUB_ACHIEVEMENTS } from '../constants.ts';
 import { clearProgressionData } from '../services/progressionPolicy.ts';
+import { ogrenciVerisiniSil, ilerlemeyiSifirla } from '../utils/ogrenciVeri.ts';
 
 const initializeEnabledActivities = (): string[] => {
     return ALL_SUB_ACHIEVEMENTS.map(sa => String(sa.id));
@@ -173,6 +174,18 @@ export const useProfile = ({ showToast }: UseProfileProps) => {
         setActiveProfile(prev => (prev && prev.id === id ? { ...prev, ...degisen, id } : prev));
     }, [setProfiles]);
 
+    /** Öğrenciyi ve tüm kayıtlarını siler (Gökhan Hoca, 2026-12-05). Etkin öğrenci silinirse ilk kalan öğrenciye
+     *  geçilir; hiç öğrenci kalmazsa ilk açılıştaki gibi "Misafir" oluşur. */
+    const handleDeleteProfile = useCallback((id: string) => {
+        const kalan = getValueFromLocalStorage<Profile[]>('profiles_v1', []).filter(p => p.id !== id);
+        ogrenciVerisiniSil(id);
+        if (activeProfile?.id === id) {
+            if (kalan.length) handleSelectProfile(kalan[0]);
+            else { setActiveProfile(null); setActiveProfileId(null); }
+        }
+        setProfiles(kalan);
+    }, [activeProfile, handleSelectProfile, setProfiles, setActiveProfileId]);
+
     const handleResetProgress = useCallback(() => {
         if (activeProfile) {
             setActivityStats({});
@@ -181,6 +194,7 @@ export const useProfile = ({ showToast }: UseProfileProps) => {
             // counters — otherwise the stale high-water re-unlocks every old
             // unit on the freshly reset profile.
             clearProgressionData(activeProfile.id);
+            ilerlemeyiSifirla(activeProfile.id); // oturumlar, Program Modu 2, oyun seviyeleri, kaldığı yer de (önceden kalıyordu)
             showToast(`${activeProfile.name} için ilerleme sıfırlandı.`, 'info');
         }
     }, [activeProfile, showToast]);
@@ -274,6 +288,7 @@ export const useProfile = ({ showToast }: UseProfileProps) => {
         handleSelectProfile,
         handleCreateProfile,
         handleUpdateProfile,
+        handleDeleteProfile,
         handleResetProgress,
         updateActivityAttempt,
         handleToggleActivityEnabled,

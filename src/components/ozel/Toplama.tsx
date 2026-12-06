@@ -22,14 +22,14 @@ const Gruplar: React.FC<{ url: string; a: number; b: number }> = ({ url, a, b })
   const nesne = (k: number) => {
     const sira = sayilan.indexOf(k);
     return (
-      <button key={k} onClick={() => say(k)} className={`relative h-[min(13vh,17vw)] w-[min(13vh,17vw)] sm-landscape:h-[17vh] sm-landscape:w-[17vh] rounded-2xl bg-white shadow overflow-hidden active:scale-95 ${sira >= 0 ? 'ring-4 ring-emerald-400' : ''}`}>
+      <button key={k} onClick={() => say(k)} className={`relative h-[min(13vh,17vw)] w-[min(13vh,17vw)] ${a + b <= 6 ? 'sm-landscape:h-[min(26vh,10.5vw)] sm-landscape:w-[min(26vh,10.5vw)]' : 'sm-landscape:h-[min(17vh,6.6vw)] sm-landscape:w-[min(17vh,6.6vw)]'} rounded-2xl bg-white shadow overflow-hidden active:scale-95 ${sira >= 0 ? 'ring-4 ring-emerald-400' : ''}`}>
         <img src={url} alt="" draggable={false} className="h-full w-full object-cover" />
         {sira >= 0 && <span className="absolute right-0.5 top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-sm font-black text-white">{sira + 1}</span>}
       </button>
     );
   };
   const grup = (bas: number, n: number) => (
-    <div className="flex max-w-[40%] flex-wrap justify-center gap-1.5 rounded-3xl bg-sky-50 p-2">{Array.from({ length: n }, (_, k) => nesne(bas + k))}</div>
+    <div className="flex max-w-[40%] sm-landscape:max-w-none flex-wrap sm-landscape:flex-nowrap justify-center gap-1.5 rounded-3xl bg-sky-50 p-2">{Array.from({ length: n }, (_, k) => nesne(bas + k))}</div>
   );
   return (
     <div className="flex w-full items-center justify-center gap-3">

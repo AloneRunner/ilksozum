@@ -2,9 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { OyunCercevesi, Kutlama, OyunSonu } from '../oyunKiti/OyunKiti.tsx';
 import { getMutedState, speak } from '../../services/speechService.ts';
 import { etkinlikSay, basariSay } from '../../services/sayac.ts';
-import { oturumYaz, duyguYaz, duygulariOku } from '../../utils/raporKayit.ts';
+import { oturumYaz, duyguYaz, duygulariOku, duyguStratejiYaz } from '../../utils/raporKayit.ts';
+import { STRATEJILER, STRATEJI_SORU, RITIM_CALGILAR, RITIM_HIZ, type RitimCalgi } from '../../data/hocaIcerik2.ts';
+import { calAlkis, calMarakas, calTef, calZil } from '../../services/calgiSes.ts';
 import { DUYGU_YUZLER } from '../../data/halKavramlar.ts';
-import { RITIM, NEFES, NASILIM_SORU, NASILIM } from './ozelVeri.ts';
+import { RITIM, NASILIM_SORU, NASILIM } from './ozelVeri.ts';
+import { NefesAl } from './Mola.tsx';
 import { bekle, konus } from './ozelOrtak.tsx';
 
 // Müzik ve Duygular ekleri (2026-11-29): Ritim Taklit, Nefes Al, Bugün Nasılım?
@@ -23,8 +26,21 @@ const davul = () => {
   } catch { /* ses yoksa sessiz devam */ }
 };
 
-// Ritimler: vuruşlar arası bekleme (ms). Önce düz 1-3 vuruş, sonra aralı (tam tam … tam) ve 4-5 vuruş.
-const RITIMLER: number[][] = [[], [500], [500, 500], [500, 500], [350, 900], [500, 500, 500], [900, 350, 350], [450, 450, 450, 450]];
+// Ritimler: vuruşlar arası bekleme (ms). Önce düz 1-3 vuruş, sonra aralı (tam tam … tam) ve 4-5 vuruş;
+// en sonda aynı ritim yavaş ve hızlı (Hoca 2026-12-05: farklı ritim şekilleri).
+const RITIMLER: number[][] = [[], [500], [500, 500], [500, 500], [350, 900], [500, 500, 500], [900, 350, 350], [450, 450, 450, 450], [850, 850, 850], [260, 260, 260]];
+const HIZ_SOZ: Record<number, string> = { 8: RITIM_HIZ.yavas, 9: RITIM_HIZ.hizli };
+// Çalgı seçimi: davul, ellerimle (alkış), marakas, tef, zil. Seçim öğrenciye göre saklanır.
+const calgiAnahtar = () => { let p = 'misafir'; try { p = JSON.parse(localStorage.getItem('activeProfileId_v1') || 'null') || 'misafir'; } catch { /* yok */ } return `ritimCalgi_${p}`; };
+const vur = (c: RitimCalgi) => {
+  if (getMutedState()) return;
+  if (c === 'alkis') calAlkis(); else if (c === 'marakas') calMarakas(); else if (c === 'tef') calTef(); else if (c === 'zil') calZil(); else davul();
+};
+const CALGI_RENK: Record<RitimCalgi, [string, string]> = {
+  davul: ['from-rose-200 to-rose-400', 'from-rose-300 to-rose-500'], alkis: ['from-amber-100 to-amber-300', 'from-amber-200 to-amber-400'],
+  marakas: ['from-lime-100 to-lime-300', 'from-lime-200 to-lime-400'], tef: ['from-orange-100 to-orange-300', 'from-orange-200 to-orange-400'],
+  zil: ['from-sky-100 to-sky-300', 'from-sky-200 to-sky-400'],
+};
 
 export const RitimTaklit: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [i, setI] = useState(0);
@@ -36,19 +52,23 @@ export const RitimTaklit: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [bitti, setBitti] = useState(false);
   const canli = useRef(true), zaman = useRef<ReturnType<typeof setTimeout>>(), ilk = useRef(true), dogru = useRef(0);
   const kayit = useRef({ bas: Date.now(), yanlis: 0, hatalar: [] as string[] });
+  const [calgi, setCalgi] = useState<RitimCalgi>(() => { try { return (localStorage.getItem(calgiAnahtar()) as RitimCalgi) || 'davul'; } catch { return 'davul'; } });
+  const cb = RITIM_CALGILAR.find((x) => x.id === calgi) ?? RITIM_CALGILAR[0];
+  const calgiSec = (c: RitimCalgi) => { setCalgi(c); try { localStorage.setItem(calgiAnahtar(), c); } catch { /* yok say */ } vur(c); void speak(RITIM_CALGILAR.find((x) => x.id === c)!.giris); };
   const ritim = RITIMLER[i], adet = ritim.length + 1;
 
   useEffect(() => { etkinlikSay('Ritim Taklit', 'acildi'); return () => { canli.current = false; clearTimeout(zaman.current); }; }, []);
 
   const cal = async () => {
     setDurum('dinle'); setVurus(0);
+    if (HIZ_SOZ[i] && ilk.current) await konus(HIZ_SOZ[i]);
     await konus(RITIM.dinle); await bekle(300);
     for (let k = 0; k < adet && canli.current; k++) {
-      davul(); setYanik(k); setZipla((z) => z + 1);
+      vur(calgi); setYanik(k); setZipla((z) => z + 1);
       await bekle(k < ritim.length ? ritim[k] : 400);
     }
     if (!canli.current) return;
-    setYanik(-1); await konus(RITIM.senCal); setDurum('sen');
+    setYanik(-1); await konus(cb.senCal); setDurum('sen');
   };
   useEffect(() => { if (i > 0 || durum !== 'bekle') { ilk.current = true; void cal(); } }, [i]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -58,7 +78,7 @@ export const RitimTaklit: React.FC<{ onBack: () => void }> = ({ onBack }) => {
       if (ilk.current) dogru.current++;
       setKutla(true); await bekle(700); await konus(RITIM.dogru); setKutla(false);
       if (i + 1 < RITIMLER.length) { setI(i + 1); return; }
-      etkinlikSay('Ritim Taklit', 'bitti'); basariSay('Ritim Taklit', dogru.current, RITIMLER.length);
+      etkinlikSay('Ritim Taklit', 'bitti'); etkinlikSay(`Ritim Taklit: ${cb.ad}`, 'bitti'); basariSay('Ritim Taklit', dogru.current, RITIMLER.length);
       oturumYaz({ ad: 'Ritim Taklit', id: 'ritim', sure: Math.round((Date.now() - kayit.current.bas) / 1000), dogru: dogru.current, toplam: RITIMLER.length, ipucu: 0, yanlis: kayit.current.yanlis, hatalar: kayit.current.hatalar });
       setBitti(true); return;
     }
@@ -69,7 +89,7 @@ export const RitimTaklit: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const dokun = () => {
     if (durum === 'bekle') { void cal(); return; } // ilk dokunuş sesi açar ve başlatır
     if (durum !== 'sen') return;
-    davul(); setZipla((z) => z + 1);
+    vur(calgi); setZipla((z) => z + 1);
     const n = vurus + 1; setVurus(n);
     clearTimeout(zaman.current);
     zaman.current = setTimeout(() => void degerlendir(n), 1500); // son vuruştan 1,5 sn sonra bakılır
@@ -78,19 +98,30 @@ export const RitimTaklit: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   return (
     <OyunCercevesi baslik="Ritim Taklit" emoji="🥁" onBack={onBack} adim={i} toplamAdim={RITIMLER.length}
-      yonerge={durum === 'bekle' ? RITIM.giris : durum === 'sen' ? RITIM.senCal : RITIM.dinle}>
+      yonerge={durum === 'bekle' ? RITIM.giris : durum === 'sen' ? cb.senCal : RITIM.dinle}>
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-6 px-3 pb-3">
         <div className="flex gap-3">
           {Array.from({ length: adet }, (_, k) => (
             <span key={k} className={`h-7 w-7 rounded-full border-4 transition-colors ${durum === 'sen' ? (k < vurus ? 'bg-emerald-400 border-emerald-500' : 'border-slate-300') : k === yanik ? 'bg-amber-400 border-amber-500' : 'border-slate-300'}`} />
           ))}
         </div>
-        <button onClick={dokun} aria-label="Davul"
-          className={`relative flex h-[min(46vh,70vw)] w-[min(46vh,70vw)] items-center justify-center rounded-full shadow-2xl transition-transform active:scale-95 ${durum === 'sen' ? 'bg-gradient-to-b from-rose-300 to-rose-500 ring-8 ring-emerald-300' : 'bg-gradient-to-b from-rose-200 to-rose-400'}`}>
-          <span key={zipla} className="text-[min(26vh,40vw)] leading-none ok-zipla">🥁</span>
+        {durum === 'bekle' && i === 0 && (
+          <div className="flex flex-wrap justify-center gap-1.5" role="group" aria-label="Çalgı seç">
+            {RITIM_CALGILAR.map((c) => (
+              <button key={c.id} onClick={() => calgiSec(c.id)} aria-pressed={calgi === c.id}
+                className={`flex w-[4.4rem] flex-col items-center rounded-2xl py-1 shadow active:scale-95 ${calgi === c.id ? 'bg-rose-500 text-white' : 'bg-white text-slate-700'}`}>
+                <span className="text-3xl leading-none">{c.emoji}</span>
+                <span className="text-[11px] font-black">{c.ad}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <button onClick={dokun} aria-label={cb.ad}
+          className={`relative flex h-[min(42vh,66vw)] w-[min(42vh,66vw)] items-center justify-center rounded-full shadow-2xl transition-transform active:scale-95 bg-gradient-to-b ${durum === 'sen' ? `${CALGI_RENK[calgi][1]} ring-8 ring-emerald-300` : CALGI_RENK[calgi][0]}`}>
+          <span key={zipla} className="text-[min(24vh,38vw)] leading-none ok-zipla">{cb.emoji}</span>
         </button>
         <span className="text-xl font-black text-slate-600">
-          {durum === 'bekle' ? 'Başlamak için davula dokun' : durum === 'sen' ? 'Sıra sende! Davula vur.' : 'Dinle…'}
+          {durum === 'bekle' ? 'Başlamak için dokun' : durum === 'sen' ? 'Sıra sende!' : 'Dinle…'}
         </span>
       </div>
       <Kutlama acik={kutla} />
@@ -99,64 +130,35 @@ export const RitimTaklit: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   );
 };
 
-// --- Nefes Al: balon 4 sn şişer (nefes al), 5 sn söner (yavaşça ver); 5 kez ---
-const NEFES_TUR = 5;
-export const NefesAl: React.FC<{ onBack: () => void; gomulu?: boolean; onBitti?: () => void }> = ({ onBack, gomulu, onBitti }) => {
-  const [evre, setEvre] = useState<'bekle' | 'al' | 'ver' | 'bitti'>('bekle');
-  const [tur, setTur] = useState(0);
-  const canli = useRef(true);
-  useEffect(() => { etkinlikSay('Nefes Al', 'acildi'); return () => { canli.current = false; }; }, []);
-  const basla = async () => {
-    setTur(0); setEvre('ver');
-    await konus(NEFES.giris);
-    for (let k = 0; k < NEFES_TUR && canli.current; k++) {
-      setTur(k + 1); setEvre('al'); void speak(NEFES.al); await bekle(4000);
-      if (!canli.current) return;
-      setEvre('ver'); void speak(NEFES.ver); await bekle(5000);
-    }
-    if (!canli.current) return;
-    setEvre('bitti'); etkinlikSay('Nefes Al', 'bitti'); await konus(NEFES.son);
-    onBitti?.();
-  };
-  const icerik = (
-    <div className="flex h-full w-full flex-col items-center justify-center gap-5">
-      <div className="flex h-[min(52vh,80vw)] w-[min(52vh,80vw)] items-center justify-center">
-        <div className="rounded-full bg-gradient-to-br from-sky-300 to-indigo-400 shadow-2xl"
-          style={{ width: '100%', height: '100%', transform: `scale(${evre === 'al' ? 1 : 0.4})`, transition: `transform ${evre === 'al' ? 4 : 5}s ease-in-out` }} />
-      </div>
-      <span className="text-3xl font-black text-slate-700 h-10">{evre === 'al' ? 'Nefes al…' : evre === 'ver' && tur > 0 ? 'Yavaşça ver…' : evre === 'bitti' ? 'Aferin! 🌟' : ''}</span>
-      <div className="flex gap-2">{Array.from({ length: NEFES_TUR }, (_, k) => <span key={k} className={`h-4 w-4 rounded-full ${k < tur ? 'bg-indigo-400' : 'bg-slate-200'}`} />)}</div>
-      {(evre === 'bekle' || evre === 'bitti') && (
-        <button onClick={() => void basla()} className="rounded-full bg-indigo-500 px-8 py-3 text-2xl font-black text-white shadow-lg active:scale-95">
-          {evre === 'bekle' ? '🎈 Başla' : '🔁 Bir daha'}
-        </button>
-      )}
-    </div>
-  );
-  if (gomulu) return icerik;
-  return (
-    <OyunCercevesi baslik="Nefes Al" emoji="🎈" onBack={onBack} yonerge={NEFES.giris}>
-      <div className="absolute inset-0 px-3 pb-3">{icerik}</div>
-    </OyunCercevesi>
-  );
-};
+// Nefes Al Mola.tsx'te (balon, mum, çiçek, kare nefes); burada yeniden dışa verilir
+export { NefesAl };
 
 // --- Bugün Nasılım?: çocuk kendi duygusunu seçer, cümleyi duyar; zor duyguda nefes önerilir. Seçimler cihazda kalır. ---
 const yuz = (d: string) => DUYGU_YUZLER.find((y) => y.duygu === d)?.url;
 const YUZ: Record<string, string | undefined> = { mutlu: yuz('mutlu'), uzgun: yuz('üzgün'), kizgin: yuz('kızgın'), korkmus: yuz('korkmuş') };
 
+// Zor duyguda "Ne yapmak istersin?": nefes al, sarıl, sessiz köşe, yardım iste, su iç, mola (Gökhan Hoca 2026-12-05)
+type Strateji = (typeof STRATEJILER)[number];
 export const BugunNasilim: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const [secili, setSecili] = useState<(typeof NASILIM)[number] | null>(null);
   const [nefes, setNefes] = useState(false);
+  const [strateji, setStrateji] = useState<Strateji | null>(null);
   const [gecmis, setGecmis] = useState(() => duygulariOku());
   useEffect(() => { etkinlikSay('Bugün Nasılım', 'acildi'); }, []);
   const sec = async (d: (typeof NASILIM)[number]) => {
-    setSecili(d); setNefes(false); duyguYaz(d.id); setGecmis(duygulariOku());
+    setSecili(d); setNefes(false); setStrateji(null); duyguYaz(d.id); setGecmis(duygulariOku());
     etkinlikSay(`Bugün Nasılım: ${d.ad}`, 'bitti');
-    await konus(d.soz); await konus(d.cevap);
+    await konus(d.soz);
+    await konus(d.id === 'mutlu' ? d.cevap : STRATEJI_SORU);
   };
+  const stratejiSec = (s: Strateji) => {
+    duyguStratejiYaz(s.id); setGecmis(duygulariOku()); etkinlikSay(`Bugün Nasılım: ${s.ad}`, 'bitti');
+    if (s.id === 'nefes') { setNefes(true); return; }
+    setStrateji(s); void speak(s.soz);
+  };
+  const geri = () => { if (nefes || strateji) { setNefes(false); setStrateji(null); } else { setSecili(null); } };
   return (
-    <OyunCercevesi baslik="Bugün Nasılım?" emoji="🙂" onBack={secili ? () => { setSecili(null); setNefes(false); } : onBack} yonerge={NASILIM_SORU}>
+    <OyunCercevesi baslik="Bugün Nasılım?" emoji="🙂" onBack={secili ? geri : onBack} yonerge={NASILIM_SORU}>
       <div className="absolute inset-0 flex flex-col items-center gap-3 overflow-y-auto px-3 pb-3">
         {!secili && <>
           <div className="grid w-full max-w-4xl grid-cols-2 gap-3 landscape:grid-cols-4">
@@ -174,13 +176,33 @@ export const BugunNasilim: React.FC<{ onBack: () => void }> = ({ onBack }) => {
             </div>
           )}
         </>}
-        {secili && !nefes && (
-          <div className="flex flex-1 flex-col items-center justify-center gap-4">
-            {YUZ[secili.id] ? <img src={YUZ[secili.id]} alt="" className="w-[min(40vh,70vw)] aspect-square rounded-3xl object-cover shadow-xl" /> : <span className="text-9xl">{secili.emoji}</span>}
-            <span className="text-4xl font-black text-slate-800">{secili.soz}</span>
+        {secili && !nefes && !strateji && (
+          <div className="flex flex-1 flex-col sm-landscape:flex-row items-center justify-center gap-4 sm-landscape:gap-6">
+            <div className="flex flex-col items-center gap-2">
+              {YUZ[secili.id] ? <img src={YUZ[secili.id]} alt="" className={`${secili.id === 'mutlu' ? 'w-[min(40vh,70vw)]' : 'w-[min(24vh,40vw)] sm-landscape:w-[min(40vh,30vw)]'} aspect-square rounded-3xl object-cover shadow-xl`} /> : <span className="text-8xl">{secili.emoji}</span>}
+              <span className="text-3xl sm-landscape:text-2xl font-black text-slate-800 text-center">{secili.soz}</span>
+            </div>
             {secili.id !== 'mutlu' && (
-              <button onClick={() => setNefes(true)} className="rounded-full bg-indigo-500 px-8 py-3 text-2xl font-black text-white shadow-lg active:scale-95">🎈 Nefes alalım</button>
+              <div className="flex flex-col items-center gap-2">
+                <button onClick={() => void speak(STRATEJI_SORU)} className="text-xl font-black text-slate-600">{STRATEJI_SORU} 🔊</button>
+                <div className="grid grid-cols-3 gap-2 sm-landscape:gap-1.5">
+                  {STRATEJILER.map((s) => (
+                    <button key={s.id} onClick={() => stratejiSec(s)}
+                      className="flex w-[min(28vw,9rem)] sm-landscape:w-[min(16vw,7.5rem)] flex-col items-center rounded-2xl bg-white py-2 sm-landscape:py-1 shadow-lg active:scale-95">
+                      <span className="text-5xl sm-landscape:text-4xl">{s.emoji}</span>
+                      <span className="text-base sm-landscape:text-sm font-black text-slate-700">{s.ad}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
             )}
+          </div>
+        )}
+        {secili && strateji && (
+          <div className="flex flex-1 flex-col items-center justify-center gap-4 sm-landscape:gap-2">
+            <span className="text-[min(30vh,40vw)] leading-none" style={{ animation: 'ok-yildiz .35s ease-out both' }}>{strateji.emoji}</span>
+            <button onClick={() => void speak(strateji.soz)} className="text-4xl sm-landscape:text-3xl font-black text-slate-800 text-center">{strateji.soz} 🔊</button>
+            <span className="rounded-full bg-amber-100 px-4 py-1 text-sm font-bold text-amber-800">Öğretmenine göster</span>
           </div>
         )}
         {secili && nefes && <div className="w-full flex-1"><NefesAl onBack={() => setNefes(false)} gomulu /></div>}

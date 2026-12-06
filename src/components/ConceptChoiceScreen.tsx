@@ -2562,7 +2562,7 @@ const ConceptChoiceScreen: React.FC<ConceptChoiceScreenProps> = ({
                 {spamOverlay}
 
                 {/* Header */}
-                <div className={`w-full flex justify-between items-center px-2 py-1 ${tas ? tas.serit('') : isCosmic ? 'bg-slate-900/60 border border-sky-400/20' : 'bg-white/70'} backdrop-blur-sm rounded-full absolute top-1 left-1/2 -translate-x-1/2 z-20 max-w-xs shadow-md`}>
+                <div className={`w-full flex justify-between items-center px-2 py-1 ${tas ? tas.serit('') : isCosmic ? 'bg-slate-900/60 border border-sky-400/20' : 'bg-white/70'} backdrop-blur-sm rounded-full absolute top-1 left-1/2 -translate-x-1/2 z-20 max-w-xs shadow-md sm-landscape:left-2 sm-landscape:translate-x-0 sm-landscape:w-32`}>
                     <button onClick={onBack} className="p-1 rounded-full hover:bg-white/70 transition-colors" aria-label="Geri dön">
                         <ArrowLeftIcon className={`w-6 h-6 ${effectiveTheme.accent}`} />
                     </button>
@@ -2571,7 +2571,7 @@ const ConceptChoiceScreen: React.FC<ConceptChoiceScreenProps> = ({
                 </div>
 
                 {/* Question */}
-                <h1 className={`text-xl sm:text-2xl font-bold text-center ${tas ? `${tas.soruKutu} font-black` : `${isCosmic ? 'bg-clip-text text-transparent bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 text-glow-planet' : effectiveTheme.text} drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]`} flex items-center justify-center gap-3 relative mt-12 self-center z-20 shrink-0 px-2 max-w-[92%]`}>
+                <h1 className={`text-xl sm:text-2xl font-bold text-center ${tas ? `${tas.soruKutu} font-black` : `${isCosmic ? 'bg-clip-text text-transparent bg-gradient-to-r from-sky-300 via-indigo-200 to-fuchsia-300 text-glow-planet' : effectiveTheme.text} drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]`} flex items-center justify-center gap-3 relative mt-12 self-center z-20 shrink-0 px-2 max-w-[92%] sm-landscape:mt-1 sm-landscape:mb-1 sm-landscape:max-w-[64%]`}>
                     {settings.theme === 'kedi' ? '🐱 ' : settings.theme === 'zurafa' ? '🦒🌸 ' : ''}{localizedQuestion}
                     {/* Gökçe soruyu söyler; yüzüne dokununca tekrar */}
                     <button onClick={handleSpeak} className="relative shrink-0 active:scale-95 transition" aria-label={t('choice.readQuestion')}>
@@ -2581,6 +2581,8 @@ const ConceptChoiceScreen: React.FC<ConceptChoiceScreenProps> = ({
                     </button>
                 </h1>
 
+                {/* Yatay telefon (2026-12-03): soru resmi solda, şıklar ortada, düğmeler sağda; resimler küçülmesin */}
+                <div className="flex flex-col flex-grow min-h-0 w-full sm-landscape:flex-row sm-landscape:items-stretch">
                 {/* Landscape: small centered question image (match mobile behavior) */}
                 {roundData.questionItem && (
                     (() => {
@@ -2589,8 +2591,8 @@ const ConceptChoiceScreen: React.FC<ConceptChoiceScreenProps> = ({
                             : translateLabel(roundData.questionItem!.word, currentLang);
                         return (
                             // Akışın içinde (Kaan, 2026-10-08: yatayda parmak resmi ortadaki seçeneğin üstüne biniyordu)
-                            <div className="shrink-0 flex justify-center pt-1 mb-2 z-20">
-                                <div className="h-[22vh] max-h-32 aspect-square">
+                            <div className="shrink-0 flex justify-center pt-1 mb-2 z-20 sm-landscape:items-center sm-landscape:pl-4 sm-landscape:pt-0">
+                                <div className="h-[22vh] max-h-32 aspect-square sm-landscape:h-[42vh] sm-landscape:max-h-none">
                                     <Card
                                         imageUrl={roundData.questionItem.imageUrl}
                                         word={questionItemWord}
@@ -2606,7 +2608,7 @@ const ConceptChoiceScreen: React.FC<ConceptChoiceScreenProps> = ({
 
                 {/* Options */}
                 {/* Gökhan Hoca (2026-10-29): etiket kapalıyken de kart çerçevesi, arka planı ve kartlar arası boşluk görünsün */}
-                <div className={`flex-grow flex flex-row items-stretch justify-center gap-4 px-4 w-full pb-[4.75rem] min-h-0`}>
+                <div className={`flex-grow flex flex-row items-stretch justify-center gap-4 px-4 w-full pb-[4.75rem] min-h-0 sm-landscape:min-w-0 sm-landscape:gap-3 sm-landscape:pb-2 sm-landscape:pr-[6.5rem]`}>
                     {roundData.options.map((option, index) => {
                         const isOptionCorrect = isCorrect && selectedId === option.id;
                         const isOptionWrong = isWrong === option.id;
@@ -2633,7 +2635,7 @@ const ConceptChoiceScreen: React.FC<ConceptChoiceScreenProps> = ({
                             <div
                                 key={`${option.id}-${index}`}
                                 onClick={() => handleCardClick(option.id, option.isCorrect, hintSpokenWord)}
-                                className={`flex-1 min-w-0 h-full flex items-center justify-center p-4 cursor-pointer transition-all duration-300 relative overflow-hidden rounded-3xl shadow-lg border-4 ${isCosmic ? 'border-sky-400/30' : 'border-white'} ${hintClass} ${isOptionWrong ? 'animate-shake' : ''}`}
+                                className={`flex-1 min-w-0 h-full flex items-center justify-center p-4 sm-landscape:p-2 cursor-pointer transition-all duration-300 relative overflow-hidden rounded-3xl shadow-lg border-4 ${isCosmic ? 'border-sky-400/30' : 'border-white'} ${hintClass} ${isOptionWrong ? 'animate-shake' : ''}`}
                                 style={{
                                     backgroundColor: isOptionCorrect ? '#22c55e' : isOptionWrong ? '#ef4444' : (isCosmic ? '#0b1220' : '#ffffff'),
                                     ...hintStyle
@@ -2672,9 +2674,10 @@ const ConceptChoiceScreen: React.FC<ConceptChoiceScreenProps> = ({
                         );
                     })}
                 </div>
+                </div>
 
                 {/* Footer Controls */}
-                <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex justify-center items-center gap-4 ${isCosmic ? 'bg-slate-900/70 border border-sky-400/20' : 'bg-white/80'} backdrop-blur-sm rounded-2xl p-2 shadow-lg`}>
+                <div className={`absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex justify-center items-center gap-4 ${isCosmic ? 'bg-slate-900/70 border border-sky-400/20' : 'bg-white/80'} backdrop-blur-sm rounded-2xl p-2 shadow-lg sm-landscape:flex-col sm-landscape:gap-2 sm-landscape:left-auto sm-landscape:right-2 sm-landscape:translate-x-0 sm-landscape:bottom-auto sm-landscape:top-1/2 sm-landscape:-translate-y-1/2`}>
                     <button onClick={onToggleWordLabel} className={`flex flex-col items-center justify-center p-2 w-16 h-14 rounded-lg transition-colors text-center ${tas ? `${tas.kucukDugme} ${isWordLabelVisible ? 'ring-4 ring-amber-300' : ''}` : isWordLabelVisible ? effectiveTheme.bg : (isCosmic ? 'bg-slate-900/50 hover:bg-slate-900/60 border border-sky-400/20' : 'bg-white/50 hover:bg-white/70 border border-slate-300/50')}`} aria-label={isWordLabelVisible ? t('choice.hideLabel') : t('choice.showLabel')}>
                         {isWordLabelVisible ? <EyeSlashIcon className={`w-6 h-6 ${effectiveTheme.accent}`} /> : <EyeIcon className={`w-6 h-6 ${effectiveTheme.accent}`} />}
                         <span className={`text-xs font-bold ${effectiveTheme.text} mt-1`}>{t('choice.label')}</span>

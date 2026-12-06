@@ -1,4 +1,5 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { oturumYaz } from '../utils/raporKayit.ts';
 import { etkinlikSay, basariSay, modSay } from '../services/sayac.ts';
 import { programOturumBitti, ayarOku as programAyarOku } from '../program/motor.ts';
 import { ActivityType, ActivityStats, AttemptRecord, ActivityCategory, ParentOverride, ertelendiMi } from '../types.ts';
@@ -54,6 +55,9 @@ export const useActivity = ({ activityStats, setActivityStats, showToast, handle
     const [currentIndex, setCurrentIndex] = useState(0);
     const [score, setScore] = useState(0);
     const [advanceCount, setAdvanceCount] = useState(0);
+    // Rapor kaydı (tek kayıt katmanı, 2026-12-05): soru dizisi değişince süre ve yanlış sorular sıfırlanır
+    const raporRef = useRef({ bas: Date.now(), hatalar: [] as string[] });
+    useEffect(() => { raporRef.current = { bas: Date.now(), hatalar: [] }; }, [activityData]);
     const [selectedLetter, setSelectedLetter] = useState<string | null>(null);
     const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
     const [selectedObjectCategory, setSelectedObjectCategory] = useState<{ id: string; title: string } | null>(null);
@@ -467,6 +471,11 @@ export const useActivity = ({ activityStats, setActivityStats, showToast, handle
         setAdvanceCount(prev => prev + 1);
         const newScore = isCorrect ? score + 1 : score;
         if (isCorrect) setScore(newScore);
+        if (!isCorrect) {
+            const d = activityData[currentIndex] as Record<string, unknown> | undefined;
+            const ad = d && ['question', 'soru', 'word', 'name', 'label', 'correctAnswer', 'text'].map((k) => d[k]).find((v) => typeof v === 'string' && v.length < 80);
+            raporRef.current.hatalar.push(typeof ad === 'string' ? ad : `${currentIndex + 1}. soru`);
+        }
 
         if (currentIndex + 1 >= activityData.length) {
             // FINISH ACTIVITY LOGIC
@@ -499,6 +508,13 @@ export const useActivity = ({ activityStats, setActivityStats, showToast, handle
             }
 
             if (genericKey) { etkinlikSay(sayacAdi(genericKey), 'bitti'); basariSay(sayacAdi(genericKey), finalScore, totalQuestions); }
+            if (genericKey) {
+                const ad = ALL_SUB_ACHIEVEMENTS.find((s) => String(s.id) === genericKey)?.name || sayacAdi(genericKey);
+                const harfAdi = specificKey && selectedLetter ? ` (${selectedLetter})` : '';
+                oturumYaz({ ad: ad + harfAdi, id: specificKey || genericKey, sure: Math.round((Date.now() - raporRef.current.bas) / 1000),
+                    dogru: finalScore, toplam: totalQuestions, ipucu: 0, yanlis: totalQuestions - finalScore, hatalar: raporRef.current.hatalar,
+                    kaynak: isProgramMode ? 'program' : undefined });
+            }
             if (genericKey) {
                 const newRecord: AttemptRecord = { timestamp: Date.now(), score: finalScore, total: totalQuestions, mode: isProgramMode ? 'program' : 'free' };
                 const isComplete = finalScore === totalQuestions;

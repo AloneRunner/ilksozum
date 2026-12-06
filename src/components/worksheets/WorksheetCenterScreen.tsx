@@ -12,6 +12,7 @@ import {
   WorksheetCategory,
 } from './worksheetRegistry.ts';
 import { ConceptRound } from '../../types.ts';
+import { PROGRAM_YAZDIR } from '../../utils/ogretmenProgrami.ts';
 
 // İlk emoji (bütün olarak): split('') çok baytlı emojileri bölüp "�" gösteriyordu
 const ilkEmoji = (s: string): string => {
@@ -27,6 +28,7 @@ const ColorRecognitionWorksheetPreview = lazy(() => import('./ColorRecognitionWo
 const WhatsMissingWorksheetPreview = lazy(() => import('./WhatsMissingWorksheetPreview.tsx'));
 const KartAtolyesi = lazy(() => import('./KartAtolyesi.tsx'));
 const SaatKagidi = lazy(() => import('./SaatKagidi.tsx'));
+const KesYapistir = lazy(() => import('./KesYapistir.tsx'));
 
 interface WorksheetCenterScreenProps {
   onBack: () => void;
@@ -41,7 +43,8 @@ type ViewState =
   | { mode: 'fineMotor' }
   | { mode: 'matching' }
   | { mode: 'kart' }
-  | { mode: 'saat' };
+  | { mode: 'saat' }
+  | { mode: 'kes' };
 
 // Category config
 const CATEGORY_META: Record<WorksheetCategory, { icon: string; bg: string; text: string }> = {
@@ -55,7 +58,9 @@ const CATEGORY_META: Record<WorksheetCategory, { icon: string; bg: string; text:
 
 const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, onerilen }) => {
   const onerilenler = (onerilen || []).map((id) => WORKSHEET_REGISTRY.find((w) => w.id === id)).filter((w): w is WorksheetDef => !!w);
-  const [view, setView] = useState<ViewState>({ mode: 'menu' });
+  // Öğrenci kartındaki program "Yazdır" düğmesinden gelindiyse doğrudan Kart Atölyesi; geri de öğrenci kartına
+  const [programdan] = useState(() => { try { return !!sessionStorage.getItem(PROGRAM_YAZDIR); } catch { return false; } });
+  const [view, setView] = useState<ViewState>(programdan ? { mode: 'kart' } : { mode: 'menu' });
   const [activeCategory, setActiveCategory] = useState<WorksheetCategory | 'Tümü'>('Tümü');
   const [search, setSearch] = useState('');
 
@@ -159,7 +164,16 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
   if (view.mode === 'kart') {
     return (
       <Suspense fallback={null}>
-        <KartAtolyesi onBack={() => setView({ mode: 'menu' })} />
+        <KartAtolyesi onBack={() => (programdan ? onBack() : setView({ mode: 'menu' }))} />
+      </Suspense>
+    );
+  }
+
+  /* ───── KES, YAPIŞTIR, SIRALA (rutin ve öykü resimleri) ───── */
+  if (view.mode === 'kes') {
+    return (
+      <Suspense fallback={null}>
+        <KesYapistir onBack={() => setView({ mode: 'menu' })} />
       </Suspense>
     );
   }
@@ -331,6 +345,21 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
                 <div>
                   <h3 className="text-white font-black text-lg">Kart Atölyesi</h3>
                   <p className="text-amber-50 text-xs font-semibold mt-1">Kesip kullanılan iletişim (PECS) ve kelime kartları · Tuvalet ve günlük rutin için görsel program</p>
+                </div>
+                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
+                  <ArrowLeftIcon className="w-5 h-5 text-white rotate-180" />
+                </div>
+              </div>
+            </button>
+            <button
+              onClick={() => setView({ mode: 'kes' })}
+              className="w-full relative overflow-hidden bg-gradient-to-r from-rose-500 to-pink-600 rounded-2xl p-4 shadow-md text-left transition-transform hover:scale-[1.02] active:scale-95"
+            >
+              <div className="absolute top-0 right-0 -mt-4 -mr-4 text-7xl opacity-20">✂️</div>
+              <div className="relative z-10 flex items-center justify-between">
+                <div>
+                  <h3 className="text-white font-black text-lg">Kes, Yapıştır, Sırala</h3>
+                  <p className="text-rose-50 text-xs font-semibold mt-1">Kendine bakım ve öykü resimleri · kes, numaralı kutulara sırayla yapıştır</p>
                 </div>
                 <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
                   <ArrowLeftIcon className="w-5 h-5 text-white rotate-180" />

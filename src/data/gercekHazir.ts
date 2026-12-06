@@ -1,0 +1,2 @@
+// tools/ses/uret-gercek-ses.mjs yazar; elle değiştirmeyin. public/audio/gercek içindeki dosyalar.
+export const GERCEK_HAZIR: string[] = ["araba","ari","aslan","at","baykus","bebek","bisiklet","cekic","civciv","davul","domuz","esek","fare","helikopter","hindi","horoz","inek","itfaiye","kedi","keman","kopek","koyun","kurbaga","kurt","makas","marakas","maymun","ordek","polis","robot","sessiz","sinif","tavuk","telefon","tencere","tren","ucak","yilan"];

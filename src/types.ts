@@ -70,6 +70,8 @@ export enum ScreenState {
   KelimeOgren,        // Kategori sayfası: Tanı, Tek Tek Öğren, 2'li/3'lü/4'lü Tekrar, Hızlı Sorular (sona eklendi)
   FarkBulGame,        // Farkları Bul: kodla çizilmiş sahneler, 3/5/7 fark (sona eklendi)
   OzelEtkinlik,       // Özel eğitim: sosyal öykü, kendine bakım, nasıl hisseder, ben-sen-o, mevsimler, kediyi bul (sona eklendi)
+  OgrenciProfili,     // Öğrenci Profili: bilgiler, hedefler, program, gelişim, ödüller (Gökhan Hoca 2026-12-05; sona eklendi)
+  GorselProgram,      // Bugünün Programı: öğretmenin hazırladığı görsel program (öğrenci görünümü; sona eklendi)
 }
 
 export enum Tab {
@@ -224,6 +226,14 @@ export interface Profile {
   avatar: string;
   yas?: number; // Gökhan Hoca 2026-11-14: öğrenci kartında yaş ve seviye
   seviye?: string;
+  cizim?: 'kolay' | 'normal' | 'titiz'; // Harf Çizgisi hassasiyeti (Gökhan Hoca 2026-12-05); yoksa normal
+  // Yardım düzeyi kaydı (Hoca 2026-12-05): kapali (varsayılan) · sonda: etkinlik bitince "Nasıl yaptı?" ·
+  // herAsama: ayrıca etkinlik sırasında köşedeki ✋ düğmesiyle istenen anda işaretlenir
+  yardimKaydi?: 'kapali' | 'sonda' | 'herAsama';
+  // Taşıma oyunlarında etkileşim (Hoca 2026-12-05): ikisi (varsayılan) · dokun (önce nesneye, sonra yerine dokun) · surukle
+  etkilesim?: 'ikisi' | 'dokun' | 'surukle';
+  // Duyusal hassasiyet (Hoca 2026-12-05): efekt sesi, kutlama, ekran hareketi (utils/duyusal.ts)
+  duyusal?: { efekt?: 'acik' | 'kisik' | 'kapali'; kutlama?: 'acik' | 'sade' | 'kapali'; hareket?: 'normal' | 'az' };
 }
 
 export interface AttemptRecord {

@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEtkilesim } from '../../hooks/useEtkilesim.ts';
 import { OyunCercevesi, Kutlama, OyunSonu, useSeviye } from '../oyunKiti/OyunKiti.tsx';
 import { imageData } from '../../services/database/imageData.ts';
 import { nesneUrl } from '../../services/nesneGorsel.ts';
@@ -58,6 +59,7 @@ const YapbozOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const toplam = r * c;
   const [yerlesen, setYerlesen] = useState<Set<number>>(new Set());
   const [tepsi, setTepsi] = useState<number[]>([]);
+  const etkilesim = useEtkilesim(); // Öğrenci Profili › Bilgiler › Taşıma oyunlarında
   const [secili, setSecili] = useState<number | null>(null);
   const [surukle, setSurukle] = useState<{ id: number; x: number; y: number } | null>(null);
   const [sallanan, setSallanan] = useState<number | null>(null);
@@ -86,7 +88,8 @@ const YapbozOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     const ol = () => { const { width, height } = el.getBoundingClientRect(); setAlanBoy({ w: width, h: height }); };
     ol(); const ro = new ResizeObserver(ol); ro.observe(el); return () => ro.disconnect();
   }, []);
-  const boyut = Math.max(160, Math.min(alanBoy.w - 48, (alanBoy.h - 40) * 0.56, 460));
+  const yatay = alanBoy.w > alanBoy.h * 1.4; // yatay telefon: tahta solda, parçalar sağda
+  const boyut = yatay ? Math.min(alanBoy.h - 30, alanBoy.w * 0.48, 460) : Math.max(160, Math.min(alanBoy.w - 48, (alanBoy.h - 40) * 0.56, 460));
 
   // yeni yapboz
   useEffect(() => {
@@ -148,7 +151,7 @@ const YapbozOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   }, [surukle?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hucreyeDokun = (h: number) => {
-    if (secili === null || yerlesen.has(h)) return;
+    if (secili === null || yerlesen.has(h) || etkilesim === 'surukle') return;
     if (h === secili) yerlestir(secili); else hata(secili);
   };
 
@@ -165,16 +168,17 @@ const YapbozOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   // tepsi ölçeği: kalan alana sığsın (satırda en çok 4)
   const n = Math.max(tepsi.length, 1);
-  const satirda = Math.min(n, toplam <= 4 ? toplam : Math.ceil(toplam / 2));
-  const satir = Math.ceil(n / satirda);
   const tw = W + 2 * M, th = H + 2 * M;
-  const tepsiOlcek = Math.min(0.85, (alanBoy.w - 24 - (satirda - 1) * 6) / (satirda * tw), (alanBoy.h - boyut - 60 - (satir - 1) * 6) / (satir * th));
+  const yatayOlcek = (s: number) => Math.min(0.85, (alanBoy.w - boyut - 70 - (s - 1) * 6) / (s * tw), (alanBoy.h - 24 - (Math.ceil(n / s) - 1) * 6) / (Math.ceil(n / s) * th));
+  const satirda = yatay ? Array.from({ length: n }, (_, k) => k + 1).reduce((e, s) => (yatayOlcek(s) > yatayOlcek(e) ? s : e), 1) : Math.min(n, toplam <= 4 ? toplam : Math.ceil(toplam / 2));
+  const satir = Math.ceil(n / satirda);
+  const tepsiOlcek = yatay ? yatayOlcek(satirda) : Math.min(0.85, (alanBoy.w - 24 - (satirda - 1) * 6) / (satirda * tw), (alanBoy.h - boyut - 60 - (satir - 1) * 6) / (satir * th));
   const ipucu = yanlis >= 2 ? (secili ?? surukle?.id ?? null) : null;
 
   return (
     <OyunCercevesi baslik="Yapboz" emoji="🧩" onBack={onBack} adim={adim + (bitti ? 1 : 0)} toplamAdim={OTURUM}
       yonerge={toplam === 2 ? 'İki parçayı yerine koy.' : 'Parçaları yerine koy.'}>
-      <div ref={alan} className="absolute inset-0 flex flex-col items-center justify-start gap-3 pt-3 px-3 select-none touch-none">
+      <div ref={alan} className={`absolute inset-0 flex items-center px-3 select-none touch-none ${yatay ? 'justify-center gap-6' : 'flex-col justify-start gap-3 pt-3'}`}>
         {/* tahta */}
         <div ref={tahta} className="relative shrink-0 rounded-2xl bg-white shadow-xl ring-8 ring-amber-200" style={{ width: boyut, height: boyut }}>
           <div className="absolute inset-0 rounded-2xl bg-center bg-cover opacity-20" style={{ backgroundImage: `url(${resim.url})` }} />
@@ -202,10 +206,10 @@ const YapbozOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
 
         {/* tepsi */}
-        <div className="flex flex-wrap justify-center gap-1.5 mt-4" style={{ maxWidth: alanBoy.w - 8 }}>
+        <div className={`flex flex-wrap justify-center content-center gap-1.5 ${yatay ? '' : 'mt-4'}`} style={{ maxWidth: yatay ? alanBoy.w - boyut - 60 : alanBoy.w - 8 }}>
           {tepsi.map((id) => (
             <div key={id} data-parca={id}
-              onPointerDown={(e) => { e.preventDefault(); setSecili(id); setSurukle({ id, x: e.clientX, y: e.clientY }); }}
+              onPointerDown={(e) => { e.preventDefault(); setSecili(id); if (etkilesim !== 'dokun') setSurukle({ id, x: e.clientX, y: e.clientY }); }}
               className={`cursor-grab rounded-xl ${secili === id ? 'bg-sky-200/70' : ''} ${sallanan === id ? 'ok-sallan' : ''} ${surukle?.id === id ? 'opacity-25' : ''}`}>
               {tas(id, tepsiOlcek)}
             </div>

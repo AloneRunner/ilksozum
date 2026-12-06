@@ -328,8 +328,8 @@ const ColorSequenceGameScreen: React.FC<ColorSequenceGameScreenProps> = ({ onBac
                 ))}
             </div>
 
-            <div className="flex-1 flex items-center justify-center p-4">
-                <div className="grid grid-cols-2 gap-4 w-full max-w-md aspect-square">
+            <div className="flex-1 flex items-center justify-center p-4 sm-landscape:p-2">
+                <div className="grid grid-cols-2 gap-4 w-full max-w-md aspect-square sm-landscape:aspect-auto sm-landscape:h-[54vh] sm-landscape:max-w-2xl sm-landscape:grid-cols-none sm-landscape:grid-flow-col sm-landscape:auto-cols-fr">
                     {PADS.map(p => {
                         const isik = yanan === p.id || ipucu === p.id;
                         return (

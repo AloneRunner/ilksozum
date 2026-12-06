@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useEtkilesim } from '../../hooks/useEtkilesim.ts';
 import { OyunCercevesi, Kutlama, OyunSonu, useSeviye } from '../oyunKiti/OyunKiti.tsx';
 import { speak, playEffect } from '../../services/speechService.ts';
 
@@ -50,6 +51,7 @@ export const SiniflandirmaOyunu: React.FC<{ onBack: () => void; ayar: Ayar }> = 
     return { kaplar: karistir(k), esyalar: e };
   }, [tur]); // eslint-disable-line react-hooks/exhaustive-deps
   const [kaldirilan, setKaldirilan] = useState<Set<number>>(new Set());
+  const etkilesim = useEtkilesim(); // Öğrenci Profili › Bilgiler › Taşıma oyunlarında
   const [secili, setSecili] = useState<number | null>(null);
   const [surukle, setSurukle] = useState<{ i: number; x: number; y: number } | null>(null);
   const [sallanan, setSallanan] = useState<number | null>(null);
@@ -103,12 +105,12 @@ export const SiniflandirmaOyunu: React.FC<{ onBack: () => void; ayar: Ayar }> = 
 
   return (
     <OyunCercevesi baslik={ayar.baslik} emoji={ayar.emoji} onBack={onBack} adim={adim + (bitti ? 1 : 0)} toplamAdim={OTURUM} yonerge={ayar.yonerge}>
-      <div className="absolute inset-0 flex flex-col px-3 pb-3 gap-3 select-none touch-none">
+      <div className="absolute inset-0 flex flex-col sm-landscape:flex-row px-3 pb-3 gap-3 select-none touch-none">
         {/* dağınık oda */}
         <div className="relative flex-1 rounded-3xl overflow-hidden shadow-inner bg-cover bg-center" style={{ backgroundImage: ayar.arkaPlan ? `linear-gradient(rgba(255,255,255,.55), rgba(255,255,255,.55)), url(${ayar.arkaPlan})` : 'linear-gradient(135deg, #fef3c7, #e0f2fe)' }}>
           {esyalar.map((e) => !kaldirilan.has(e.i) && (
             <button key={e.i} data-esya={e.i}
-              onPointerDown={(ev) => { ev.preventDefault(); setSecili(e.i); setSurukle({ i: e.i, x: ev.clientX, y: ev.clientY }); speak(e.ad.charAt(0).toLocaleUpperCase('tr-TR') + e.ad.slice(1)); }}
+              onPointerDown={(ev) => { ev.preventDefault(); setSecili(e.i); if (etkilesim !== 'dokun') setSurukle({ i: e.i, x: ev.clientX, y: ev.clientY }); speak(e.ad.charAt(0).toLocaleUpperCase('tr-TR') + e.ad.slice(1)); }}
               className={`absolute rounded-2xl bg-white p-1 shadow-lg ring-4 ${secili === e.i ? 'ring-sky-400' : 'ring-white'} ${sallanan === e.i ? 'ok-sallan' : ''} ${surukle?.i === e.i ? 'opacity-25' : ''}`}
               style={{ left: `calc(${e.x}% - ${esyaBoy / 2}px)`, top: `calc(${e.y}% - ${esyaBoy / 2}px)`, width: esyaBoy, height: esyaBoy, transform: `rotate(${e.a}deg)` }}>
               <img src={e.url} alt={e.ad} draggable={false} className="w-full h-full object-cover rounded-xl" />
@@ -116,13 +118,13 @@ export const SiniflandirmaOyunu: React.FC<{ onBack: () => void; ayar: Ayar }> = 
           ))}
         </div>
         {/* kutular */}
-        <div className="grid gap-2 shrink-0" style={{ gridTemplateColumns: `repeat(${kaplar.length}, 1fr)` }}>
+        <div className="grid gap-2 shrink-0 [grid-template-columns:repeat(var(--kap),1fr)] sm-landscape:w-[40%] sm-landscape:content-center sm-landscape:[grid-template-columns:repeat(2,1fr)]" style={{ ['--kap' as string]: kaplar.length } as React.CSSProperties}>
           {kaplar.map((k) => (
             <div key={k.id} data-kap={k.id} ref={(el) => { kapRef.current[k.id] = el; }}
-              onClick={() => secili !== null && birak(secili, k.id)}
+              onClick={() => secili !== null && etkilesim !== 'surukle' && birak(secili, k.id)}
               className={`flex flex-col items-center rounded-2xl bg-white p-1.5 shadow-md ring-4 transition ${ipucuKap === k.id ? 'ring-amber-400 animate-pulse' : 'ring-transparent'}`}
               style={ziplayan === k.id ? { animation: 'ok-yildiz .45s ease-out' } : undefined}>
-              <img src={k.url} alt={k.ad} draggable={false} className="w-full aspect-square max-h-[17vh] object-cover rounded-xl" />
+              <img src={k.url} alt={k.ad} draggable={false} className="w-full aspect-square max-h-[17vh] sm-landscape:max-h-[27vh] object-cover rounded-xl" />
               <span className="text-xs sm:text-sm font-black text-slate-700 text-center leading-tight mt-1">{k.ad}</span>
             </div>
           ))}

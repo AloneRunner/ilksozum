@@ -108,16 +108,16 @@ const PatternCompletionScreen: React.FC<PatternCompletionScreenProps> = ({
                 </h1>
             </div>
 
-            <div className="w-full flex-grow flex flex-col landscape:flex-row items-center landscape:items-start justify-center gap-4 landscape:gap-4 landscape:max-h-[85vh]">
+            <div className="w-full flex-grow flex flex-col landscape:flex-row sm-landscape:!flex-col items-center landscape:items-start sm-landscape:!items-center justify-center gap-4 landscape:gap-4 sm-landscape:!gap-2 landscape:max-h-[85vh]">
                 {/* Pattern Display - Kartlar küçültüldü */}
-                <div className="w-full bg-white/60 p-4 landscape:p-3 rounded-2xl shadow-inner min-h-[120px] flex items-center justify-center landscape:flex-1 landscape:max-w-[65%]">
+                <div className="w-full bg-white/60 p-4 landscape:p-3 rounded-2xl shadow-inner min-h-[120px] flex items-center justify-center landscape:flex-1 landscape:max-w-[65%] sm-landscape:!flex-none sm-landscape:!max-w-full sm-landscape:!p-2 sm-landscape:min-h-0">
                     <div className="flex items-center gap-2 sm:gap-3 landscape:gap-2 flex-wrap landscape:flex-nowrap justify-center">
                         {roundData.pattern.map((item, index) => (
-                            <div key={index} className="w-14 h-14 sm:w-16 sm:h-16 landscape:w-16 landscape:h-16">
+                            <div key={index} className="w-14 h-14 sm:w-16 sm:h-16 landscape:w-16 landscape:h-16 sm-landscape:!w-[min(28vh,12vw)] sm-landscape:!h-[min(28vh,12vw)]">
                                 <Card imageUrl={item.imageUrl} word={item.word} onClick={() => {}} isRevealed={isWordLabelVisible}/>
                             </div>
                         ))}
-                        <div className="w-14 h-14 sm:w-16 sm:h-16 landscape:w-16 landscape:h-16 flex items-center justify-center bg-slate-200 rounded-2xl border-2 border-dashed border-slate-400">
+                        <div className="w-14 h-14 sm:w-16 sm:h-16 landscape:w-16 landscape:h-16 sm-landscape:!w-[min(28vh,12vw)] sm-landscape:!h-[min(28vh,12vw)] flex items-center justify-center bg-slate-200 rounded-2xl border-2 border-dashed border-slate-400">
                             {isCorrect ? (
                                 <div className="w-full h-full">
                                     <Card imageUrl={roundData.answer.imageUrl} word={roundData.answer.word} isRevealed={isWordLabelVisible} onClick={() => {}} />
@@ -130,12 +130,12 @@ const PatternCompletionScreen: React.FC<PatternCompletionScreenProps> = ({
                 </div>
 
                 {/* Options - Seçenekler büyütüldü */}
-                <div className="w-full landscape:w-auto landscape:flex-shrink-0 landscape:max-w-[32%]">
-                    <div className="grid grid-cols-2 gap-3 landscape:gap-3 max-h-[60vh] landscape:max-h-[85vh] overflow-y-auto">
+                <div className="w-full landscape:w-auto landscape:flex-shrink-0 landscape:max-w-[32%] sm-landscape:!max-w-full">
+                    <div className="grid grid-cols-2 gap-3 landscape:gap-3 max-h-[60vh] landscape:max-h-[85vh] overflow-y-auto sm-landscape:flex sm-landscape:justify-center sm-landscape:p-1">
                         {roundData.options.map((option) => (
                             <div
                                 key={option.id}
-                                className={`transition-transform duration-300 ${isWrong === option.id ? 'animate-shake' : ''}`}
+                                className={`transition-transform duration-300 sm-landscape:w-[min(38vh,20vw)] sm-landscape:h-[min(38vh,20vw)] ${isWrong === option.id ? 'animate-shake' : ''}`}
                             >
                                 <Card
                                     imageUrl={option.imageUrl}

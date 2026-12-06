@@ -8,6 +8,23 @@ const SEVIYELER: [string, number][] = [['Az', 0.3], ['Orta', 0.6], ['Çok', 1]];
 interface Ayar { acik: boolean; seviye: number }
 const oku = (): Ayar => { try { return { acik: true, seviye: 0, ...JSON.parse(localStorage.getItem(ANAHTAR) || '{}') }; } catch { return { acik: true, seviye: 0 }; } };
 
+export const gercekSesAcik = () => oku().acik && !getMutedState();
+
+// Dinle, Bul: durdurulabilir çalış (şıkka dokununca ses kesilir, "Evet, bu köpek." ile üst üste binmesin)
+let calan: HTMLAudioElement | null = null;
+export const gercekSesDur = () => { if (calan) { calan.pause(); calan = null; } };
+export const gercekSesCalDurdurulur = (dosya: string): Promise<void> => new Promise((bitti) => {
+  gercekSesDur();
+  const a = oku();
+  if (!a.acik || getMutedState()) { bitti(); return; }
+  const ses = new Audio(`/audio/gercek/${dosya}.mp3`);
+  ses.volume = SEVIYELER[a.seviye][1];
+  calan = ses;
+  const z = setTimeout(bitti, 4500);
+  ses.onended = ses.onerror = ses.onpause = () => { clearTimeout(z); bitti(); };
+  ses.play().catch(() => { clearTimeout(z); bitti(); });
+});
+
 export const gercekSesCal = (dosya: string, kisik = false): Promise<void> => new Promise((bitti) => {
   const a = oku();
   if (!a.acik || getMutedState()) { bitti(); return; }

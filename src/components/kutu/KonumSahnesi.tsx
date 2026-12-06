@@ -1,6 +1,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { OyunCercevesi, Kutlama } from '../oyunKiti/OyunKiti.tsx';
 import { speak } from '../../services/speechService.ts';
+import { useEtkilesim, dokunusMu } from '../../hooks/useEtkilesim.ts';
 import { NESNELER, NesneCizimi } from './KutuIcDis.tsx';
 
 // Konum sahnesi (Kaan, 2026-10-13: "kutu oyununu çok daha gelişmiş yapalım: arasında, önünde, arkasında, altında, üstünde, içinde, dışında").
@@ -163,7 +164,9 @@ const KonumSahnesi: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onB
   const kapRef = useRef<HTMLDivElement>(null);
   const sahneRef = useRef<HTMLDivElement>(null);
   const nesneRef = useRef<HTMLDivElement>(null);
-  const tut = useRef<{ sx: number; sy: number } | null>(null);
+  const tut = useRef<{ sx: number; sy: number; bx: number; by: number } | null>(null);
+  const etkilesim = useEtkilesim();
+  const [secili, setSecili] = useState(false); // dokun-dokun
   const [boy, setBoy] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const k = kapRef.current; if (!k) return;
@@ -197,18 +200,18 @@ const KonumSahnesi: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onB
     return { x: ((r.left + r.width / 2 - sr.left) / sr.width) * W, y: Y0 + ((r.top + r.height / 2 - sr.top) / sr.height) * H };
   };
 
+  // Sürükle ya da dokun-dokun (Öğrenci Profili › Bilgiler › Taşıma oyunlarında)
   const baslat = (e: React.PointerEvent) => {
     if (bitti) return;
+    e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    tut.current = { sx: e.clientX - ofset.x, sy: e.clientY - ofset.y };
-    setGecis(false); setSurukleniyor(true);
+    tut.current = { sx: e.clientX - ofset.x, sy: e.clientY - ofset.y, bx: e.clientX, by: e.clientY };
+    if (etkilesim !== 'dokun') { setGecis(false); setSurukleniyor(true); }
   };
-  const tasi = (e: React.PointerEvent) => { if (tut.current) setOfset({ x: e.clientX - tut.current.sx, y: e.clientY - tut.current.sy }); };
-  const birak = () => {
-    if (!tut.current) return;
-    tut.current = null; setSurukleniyor(false);
+  const tasi = (e: React.PointerEvent) => { if (tut.current && etkilesim !== 'dokun') setOfset({ x: e.clientX - tut.current.sx, y: e.clientY - tut.current.sy }); };
+  const degerlendir = (o: { x: number; y: number }) => {
     const c = merkez();
-    const oynadi = Math.abs(ofset.x) > 6 || Math.abs(ofset.y) > 6;
+    const oynadi = Math.abs(o.x) > 6 || Math.abs(o.y) > 6;
     // "dışına" için kutudan hiç çıkarmadan bırakmak doğru sayılmaz
     const dogru = !!c && oynadi && hedef.icinde(c.x, c.y);
     if (dogru) {
@@ -220,6 +223,23 @@ const KonumSahnesi: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onB
       if (oynadi) { setHata((n) => n + 1); setTimeout(() => speak('Bir daha deneyelim.'), 300); }
     }
   };
+  const birak = (e: React.PointerEvent) => {
+    const t = tut.current; if (!t) return;
+    tut.current = null; setSurukleniyor(false);
+    if (dokunusMu({ x: t.bx, y: t.by }, { x: e.clientX, y: e.clientY })) {
+      if (etkilesim !== 'surukle') setSecili((x) => !x);
+      setGecis(true); setOfset({ x: 0, y: 0 });
+      return;
+    }
+    if (etkilesim !== 'dokun') degerlendir(ofset);
+  };
+  const yereDokun = (e: React.PointerEvent) => {
+    if (!secili || bitti || !nesneRef.current) return;
+    const r = nesneRef.current.getBoundingClientRect();
+    const o = { x: ofset.x + e.clientX - (r.left + r.width / 2), y: ofset.y + e.clientY - (r.top + r.height / 2) };
+    setSecili(false); setGecis(true); setOfset(o);
+    setTimeout(() => degerlendir(o), 420);
+  };
 
   const kutudaDinleniyor = !!hedef.baslangicIcinde && !surukleniyor && !gecis && !bitti && Math.abs(ofset.x) < 6 && Math.abs(ofset.y) < 6;
   // kutuda başlayan nesne ön yüzün arkasında görünsün: alt kısmı kırp
@@ -230,7 +250,7 @@ const KonumSahnesi: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onB
   return (
     <OyunCercevesi baslik={baslik} emoji={emoji} onBack={onBack} adim={currentCard} toplamAdim={totalCards} yonerge={yonerge}>
       <div ref={kapRef} className="absolute inset-0 flex items-center justify-center">
-        <div ref={sahneRef} className="relative" style={{ width: boy.w, height: boy.h }}>
+        <div ref={sahneRef} className="relative" style={{ width: boy.w, height: boy.h }} onPointerDown={yereDokun}>
           <svg viewBox={`0 ${Y0} ${W} ${H}`} className="absolute inset-0 w-full h-full" style={{ zIndex: 0 }} aria-hidden>{arkaCizim(sahne)}</svg>
           <svg viewBox={`0 ${Y0} ${W} ${H}`} className="absolute inset-0 w-full h-full pointer-events-none" style={{ zIndex: 10 }} aria-hidden>
             {onCizim(sahne)}
@@ -242,10 +262,10 @@ const KonumSahnesi: React.FC<Props> = ({ currentCard, totalCards, onAdvance, onB
             className="absolute cursor-grab active:cursor-grabbing select-none"
             style={{
               left: px(baslangic.x - OBJ / 2), top: py(baslangic.y - OBJ / 2), width: px(OBJ), aspectRatio: '1 / 1',
-              transform: `translate(${ofset.x}px, ${ofset.y}px) scale(${surukleniyor ? 1.12 : 1})`,
+              transform: `translate(${ofset.x}px, ${ofset.y}px) scale(${surukleniyor || secili ? 1.12 : 1})`,
               transition: gecis ? 'transform .4s cubic-bezier(.3,1.3,.5,1)' : 'none',
               touchAction: 'none', zIndex: z, clipPath: kirp,
-              filter: surukleniyor ? 'drop-shadow(0 10px 8px rgba(0,0,0,.25))' : 'drop-shadow(0 4px 3px rgba(0,0,0,.2))',
+              filter: secili ? 'drop-shadow(0 0 10px rgba(14,165,233,.95)) drop-shadow(0 0 4px rgba(14,165,233,.9))' : surukleniyor ? 'drop-shadow(0 10px 8px rgba(0,0,0,.25))' : 'drop-shadow(0 4px 3px rgba(0,0,0,.2))',
               pointerEvents: bitti ? 'none' : 'auto',
             }}
             role="button" aria-label={nesne.ad}

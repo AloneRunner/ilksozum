@@ -1,11 +1,13 @@
 // Özel eğitim etkinlikleri (Kaan, 2026-10-29; öneriler: özel eğitimciler, MEB otizm programı).
 // Görseller: public/images/ozel/<klasör>/ (tools/gorsel-envanter/ozel-isle.mjs, promptlar flow-ozel-egitim-2.md).
 // Fotoğraf: berber, kaydırak, selam, el yıkama. Çizgi film: geri kalanı (fotoğrafta çocuklu kareler filtreye takıldı).
+import { DOGUM_GUNU, TOPLU_TASIMA, GUVENLIK_OYKULERI, oykuHazir, type YeniOyku } from '../../data/hocaIcerik2.ts';
 const g = (yol: string) => `/images/ozel/${yol}.webp`;
 
 // --- Sosyal öyküler: birinci ağızdan, kısa cümleler (Carol Gray tarzı) ---
 // grup 'beceri': Sosyal Öyküler listesinde değil, Sosyal Beceriler kartında (Gökhan Hoca 2026-11-29)
-export interface Oyku { id: string; emoji: string; ad: string; sayfalar: { url: string; yazi: string }[]; grup?: 'beceri' }
+// grup 'guvenlik': Günlük Yaşam › Güvenlik bölümünde (Gökhan Hoca 2026-12-05)
+export interface Oyku { id: string; emoji: string; ad: string; sayfalar: { url: string; yazi: string }[]; grup?: 'beceri' | 'guvenlik' }
 export const OYKULER: Oyku[] = [
   { id: 'berber', emoji: '💈', ad: 'Berbere Gidiyorum', sayfalar: [
     { url: g('sosyal-oyku/berber-1'), yazi: 'Bugün babamla berbere gidiyorum. Berbere merhaba derim.' },
@@ -128,6 +130,13 @@ export const OYKULER: Oyku[] = [
     { url: g('sosyal-oyku/tesekkur-5'), yazi: '"Lütfen" ve "teşekkür ederim" demek herkesi mutlu eder.' },
   ] },
 ];
+// Gökhan Hoca 2026-12-05 ikinci liste: bütün sayfa görselleri gelince listeye girer (hocaIcerik2.ts)
+const yeniOyku = (o: YeniOyku, grup?: Oyku['grup'], onEk = ''): Oyku =>
+  ({ id: onEk + o.id, emoji: o.emoji, ad: o.ad, grup, sayfalar: o.sayfalar.map((s) => ({ url: g(s.gorsel), yazi: s.yazi })) });
+OYKULER.push(
+  ...[DOGUM_GUNU, TOPLU_TASIMA].filter(oykuHazir).map((o) => yeniOyku(o)),
+  ...GUVENLIK_OYKULERI.filter(oykuHazir).map((o) => yeniOyku(o, 'guvenlik', 'guvenlik-')),
+);
 
 // --- Öz bakım adımları. sirala: false olan adım sıralama oyununa girmez (aynı resim iki kez) ---
 export interface Rutin { id: string; emoji: string; ad: string; adimlar: { url: string; yazi: string; soz: string; sirala?: false }[] }

@@ -90,7 +90,7 @@ const WhatsMissingScreen: React.FC<WhatsMissingScreenProps> = ({
   return (
     <div className="absolute inset-0 flex flex-col bg-slate-50">
       {/* Header */}
-      <div className="flex items-center justify-between p-3 bg-white shadow-sm border-b border-slate-200">
+      <div className="flex items-center justify-between p-3 sm-landscape:py-1 bg-white shadow-sm border-b border-slate-200">
         <button onClick={onBack} className="bg-slate-100 hover:bg-slate-200 rounded-full p-2 transition-colors">
           <ArrowLeftIcon className="w-5 h-5 text-slate-600" />
         </button>
@@ -101,11 +101,11 @@ const WhatsMissingScreen: React.FC<WhatsMissingScreenProps> = ({
       </div>
 
       {/* Tek sabit layout — grid her fazda aynı yerde kalır */}
-      <div className="flex-1 flex flex-col items-center p-6 gap-4">
+      <div className="flex-1 flex flex-col items-center p-6 gap-4 sm-landscape:p-2 sm-landscape:gap-2 overflow-y-auto">
         {/* Sabit yükseklikte üst gösterge alanı */}
-        <div className="flex items-center justify-center h-14 flex-shrink-0">
+        <div className="flex items-center justify-center h-14 sm-landscape:h-10 flex-shrink-0">
           {phase === 'memorize' && (
-            <div className="flex items-center justify-center w-12 h-12 rounded-full bg-amber-400 text-white font-black text-xl shadow-lg animate-pulse">
+            <div className="flex items-center justify-center w-12 h-12 sm-landscape:w-9 sm-landscape:h-9 rounded-full bg-amber-400 text-white font-black text-xl shadow-lg animate-pulse">
               {countdown}
             </div>
           )}
@@ -118,7 +118,7 @@ const WhatsMissingScreen: React.FC<WhatsMissingScreenProps> = ({
         </div>
 
         {/* Grid — her fazda aynı konumda */}
-        <div className="grid grid-cols-2 gap-4 max-w-xs w-full flex-shrink-0">
+        <div className="grid grid-cols-2 gap-4 max-w-xs w-full flex-shrink-0 sm-landscape:grid-cols-4 sm-landscape:gap-2 sm-landscape:max-w-[140vh]">
           {roundData.items.map((item, idx) => {
             const isMissing = idx === roundData.missingIndex;
             return (
@@ -149,7 +149,7 @@ const WhatsMissingScreen: React.FC<WhatsMissingScreenProps> = ({
 
         {/* Seçenekler — sadece soru fazında, grid'in hemen altında */}
         {phase === 'question' && (
-          <div className="w-full max-w-xs">
+          <div className="w-full max-w-xs sm-landscape:max-w-[96vh]">
             <div className="grid grid-cols-3 gap-3">
               {options.map((opt) => {
                 const isThisCorrect = isCorrect && opt.id === missingItem.id;

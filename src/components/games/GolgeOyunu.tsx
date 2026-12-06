@@ -49,9 +49,9 @@ const GolgeOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   return (
     <OyunCercevesi baslik="Gölge Eşleştirme" emoji="🔦" onBack={onBack} adim={adim + (bitti ? 1 : 0)} toplamAdim={OTURUM} yonerge="Bu kimin gölgesi?">
-      <div className="absolute inset-0 flex flex-col items-center justify-between px-3 pb-4 pt-2 gap-4">
+      <div className="absolute inset-0 flex flex-col sm-landscape:flex-row items-center justify-between sm-landscape:justify-center px-3 pb-4 pt-2 sm-landscape:pb-2 sm-landscape:pt-0 gap-4">
         {/* gölge sahnesi */}
-        <div style={{ maxWidth: "min(24rem, 40vh)" }} className="relative w-full aspect-square rounded-[2.5rem] bg-gradient-to-b from-amber-100 to-orange-200 shadow-inner flex items-center justify-center overflow-hidden">
+        <div className="relative shrink-0 w-full max-w-[min(24rem,40vh)] sm-landscape:max-w-[62vh] aspect-square rounded-[2.5rem] bg-gradient-to-b from-amber-100 to-orange-200 shadow-inner flex items-center justify-center overflow-hidden">
           <div className="absolute inset-x-[15%] bottom-[10%] h-[8%] rounded-full bg-black/10 blur-md" />
           <img src={soru.hedef.url} alt="" draggable={false} className="relative w-[72%] h-[72%] object-contain transition-all duration-700"
             style={{ filter: bulundu ? 'none' : 'brightness(0) saturate(100%) opacity(.85)', transform: bulundu ? 'scale(1.06)' : 'scale(1)' }} />
@@ -63,8 +63,8 @@ const GolgeOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <div className="grid gap-3 w-full max-w-md" style={{ gridTemplateColumns: `repeat(${soru.secenekler.length === 4 ? 2 : soru.secenekler.length}, minmax(0,1fr))` }}>
           {soru.secenekler.map((n) => (
             <button key={n.id} data-secenek={n.id === soru.hedef.id ? 'dogru' : 'yanlis'} onClick={() => sec(n.id)}
-              className={`aspect-square rounded-3xl bg-white shadow-lg p-3 ring-4 active:scale-95 transition ${bulundu && n.id === soru.hedef.id ? 'opacity-0' : ''} ${yanlis >= 2 && n.id === soru.hedef.id ? 'ring-amber-400 animate-pulse' : 'ring-white'} ${sallanan === n.id ? 'ok-sallan' : ''}`}
-              style={{ maxHeight: soru.secenekler.length === 4 ? '22vh' : '26vh', justifySelf: 'center', width: '100%' }}>
+              className={`aspect-square ${soru.secenekler.length === 4 ? 'max-h-[22vh] sm-landscape:max-h-[36vh]' : 'max-h-[26vh] sm-landscape:max-h-[50vh]'} rounded-3xl bg-white shadow-lg p-3 ring-4 active:scale-95 transition ${bulundu && n.id === soru.hedef.id ? 'opacity-0' : ''} ${yanlis >= 2 && n.id === soru.hedef.id ? 'ring-amber-400 animate-pulse' : 'ring-white'} ${sallanan === n.id ? 'ok-sallan' : ''}`}
+              style={{ justifySelf: 'center', width: '100%' }}>
               <img src={n.url} alt={n.kelime} draggable={false} className="w-full h-full object-contain" />
             </button>
           ))}

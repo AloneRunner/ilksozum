@@ -70,18 +70,19 @@ const SaymaOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
   const tekrar = () => { setAdim(0); setTur((t) => t + 1); setBitti(false); };
   const boy = soru.n <= 3 ? 34 : soru.n <= 6 ? 27 : 21; // nesne boyu (% genişlik)
+  const satir = soru.n <= 3 ? 1 : soru.n <= 8 ? 2 : 3, boyVh = [0, 40, 24, 16][satir]; // yatay telefonda yüksekliğe sığsın
 
   return (
     <OyunCercevesi baslik="Sayı Sayma" emoji="🔢" onBack={onBack} adim={adim + (bitti ? 1 : 0)} toplamAdim={OTURUM}
       yonerge={hepsiSayildi ? 'Kaç tane?' : `${buyukBas(cogulBelirtme(soru.nesne.kelime))} say. Her birine dokun.`}>
-      <div className="absolute inset-0 flex flex-col px-3 pb-3 gap-3">
+      <div className="absolute inset-0 flex flex-col px-3 pb-3 gap-3 sm-landscape:gap-2">
         <div className="relative flex-1 rounded-3xl bg-gradient-to-br from-amber-50 to-sky-50 shadow-inner">
           {soru.konum.map((k, i) => {
             const sira = sayilan.indexOf(i);
             return (
               <button key={`${tur}-${i}`} data-nesne={i} onClick={() => say(i)}
                 className={`absolute rounded-2xl bg-white p-1 shadow-lg transition ${sira >= 0 ? 'ring-4 ring-emerald-400 scale-95' : 'ring-4 ring-white active:scale-90'}`}
-                style={{ left: `calc(${k.x * 100}% - ${boy / 2}%)`, top: `calc(${k.y * 100}% - ${boy * 0.45}%)`, width: `${boy}%`, aspectRatio: '1', transform: `rotate(${k.a}deg)` }}>
+                style={{ left: `${k.x * 100}%`, top: `${k.y * 100}%`, width: `min(${boy}%, ${boyVh}vh)`, aspectRatio: '1', transform: `translate(-50%, -50%) rotate(${k.a}deg)` }}>
                 <img src={soru.nesne.url} alt={soru.nesne.kelime} draggable={false} className="w-full h-full object-cover rounded-xl" />
                 {sira >= 0 && <span className="absolute -top-3 -right-3 w-10 h-10 rounded-full bg-emerald-500 text-white text-2xl font-black flex items-center justify-center shadow" style={{ animation: 'ok-yildiz .35s ease-out' }}>{sira + 1}</span>}
               </button>
@@ -91,7 +92,7 @@ const SaymaOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <div className={`flex justify-center gap-4 transition-opacity ${hepsiSayildi ? 'opacity-100' : 'opacity-40'}`}>
           {soru.secenekler.map((k) => (
             <button key={k} data-sayi={k} onClick={() => sec(k)}
-              className={`w-24 h-24 rounded-3xl bg-white shadow-lg text-5xl font-black text-sky-600 active:scale-95 ring-4 ${yanlis >= 2 && k === soru.n ? 'ring-amber-400 animate-pulse' : 'ring-white'} ${sallanan === k ? 'ok-sallan' : ''}`}>{k}</button>
+              className={`w-24 h-24 sm-landscape:h-16 sm-landscape:text-4xl rounded-3xl bg-white shadow-lg text-5xl font-black text-sky-600 active:scale-95 ring-4 ${yanlis >= 2 && k === soru.n ? 'ring-amber-400 animate-pulse' : 'ring-white'} ${sallanan === k ? 'ok-sallan' : ''}`}>{k}</button>
           ))}
         </div>
       </div>

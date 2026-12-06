@@ -185,14 +185,14 @@ const WaitAndPressGameScreen: React.FC<WaitAndPressGameScreenProps> = ({ onBack 
 
     const yesil = isik === 'yesil';
     return (
-        <div className="w-full h-full bg-gradient-to-b from-sky-100 to-emerald-100 flex flex-col select-none">
+        <div className="relative w-full h-full bg-gradient-to-b from-sky-100 to-emerald-100 flex flex-col select-none sm-landscape:pr-[46vh]">
             <Baslik geri={() => { menuyeDon(); onBack(); }} ayar={menuyeDon} />
 
             {/* Trafik lambası */}
             <div className="flex justify-center mt-1">
-                <div className="bg-gray-800 rounded-3xl p-3 flex flex-col gap-3 shadow-2xl">
-                    <div className={`w-20 h-20 rounded-full transition-all duration-200 ${!yesil ? 'bg-red-500 shadow-[0_0_40px_10px_rgba(239,68,68,0.6)]' : 'bg-red-900/40'} ${uyari ? 'animate-pulse' : ''}`} />
-                    <div className={`w-20 h-20 rounded-full transition-all duration-200 ${yesil ? 'bg-green-400 shadow-[0_0_40px_10px_rgba(74,222,128,0.7)]' : 'bg-green-900/40'}`} />
+                <div className="bg-gray-800 rounded-3xl p-3 flex flex-col sm-landscape:flex-row gap-3 shadow-2xl">
+                    <div className={`w-20 h-20 sm-landscape:w-14 sm-landscape:h-14 rounded-full transition-all duration-200 ${!yesil ? 'bg-red-500 shadow-[0_0_40px_10px_rgba(239,68,68,0.6)]' : 'bg-red-900/40'} ${uyari ? 'animate-pulse' : ''}`} />
+                    <div className={`w-20 h-20 sm-landscape:w-14 sm-landscape:h-14 rounded-full transition-all duration-200 ${yesil ? 'bg-green-400 shadow-[0_0_40px_10px_rgba(74,222,128,0.7)]' : 'bg-green-900/40'}`} />
                 </div>
             </div>
             <div className={`text-center text-2xl font-black mt-3 h-8 ${yesil ? 'text-green-600' : 'text-red-500'}`}>
@@ -221,11 +221,11 @@ const WaitAndPressGameScreen: React.FC<WaitAndPressGameScreenProps> = ({ onBack 
             </div>
 
             {/* Büyük düğme */}
-            <div className="flex-1 flex items-center justify-center p-6">
+            <div className="flex-1 flex items-center justify-center p-6 sm-landscape:p-0 sm-landscape:absolute sm-landscape:right-3 sm-landscape:top-14 sm-landscape:bottom-2 sm-landscape:w-[44vh]">
                 <button
                     onPointerDown={bas}
                     aria-label="Bas"
-                    className={`w-52 h-52 rounded-full shadow-2xl border-8 transition-all duration-150 flex items-center justify-center text-6xl ${yesil ? 'bg-green-500 border-green-300' : 'bg-gray-300 border-gray-200'} ${basildi ? 'scale-90' : 'scale-100'}`}
+                    className={`w-52 h-52 sm-landscape:w-[44vh] sm-landscape:h-[44vh] rounded-full shadow-2xl border-8 transition-all duration-150 flex items-center justify-center text-6xl ${yesil ? 'bg-green-500 border-green-300' : 'bg-gray-300 border-gray-200'} ${basildi ? 'scale-90' : 'scale-100'}`}
                     style={{ touchAction: 'manipulation' }}
                 >
                     {yesil ? '👆' : '✋'}

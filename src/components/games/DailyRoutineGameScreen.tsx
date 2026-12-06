@@ -191,8 +191,8 @@ const DailyRoutineGameScreen: React.FC<DailyRoutineGameScreenProps> = ({ onBack 
 
     const renderMenu = () => (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-violet-400 via-purple-400 to-fuchsia-400 p-4">
-            <div className="bg-white/95 rounded-3xl p-6 sm:p-8 shadow-2xl max-w-md w-full text-center">
-                <div className="text-6xl mb-4">📋</div>
+            <div className="bg-white/95 rounded-3xl p-6 sm:p-8 sm-landscape:p-4 shadow-2xl max-w-md sm-landscape:max-w-xl sm-landscape:max-h-full sm-landscape:overflow-y-auto w-full text-center">
+                <div className="text-6xl mb-4 sm-landscape:hidden">📋</div>
                 <h1 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-violet-600 to-fuchsia-600 mb-2">
                     Sıralı Ol!
                 </h1>
@@ -228,10 +228,10 @@ const DailyRoutineGameScreen: React.FC<DailyRoutineGameScreenProps> = ({ onBack 
                 </div>
 
                 {/* Sıra: 1, 2, 3... (dolanlar fotoğrafla) */}
-                <div className="px-3 pt-4">
-                    <div className={`grid gap-2 ${sutun}`}>
+                <div className="px-3 pt-4 sm-landscape:pt-2">
+                    <div className={`grid gap-2 sm-landscape:flex sm-landscape:justify-center sm-landscape:gap-4 ${sutun}`}>
                         {placedItems.map((item, idx) => (
-                            <div key={idx} className={`relative rounded-2xl p-1 border-2 ${item ? 'bg-green-200 border-green-400' : idx === siradaki ? 'bg-violet-200 border-dashed border-violet-500 animate-pulse' : 'bg-white/60 border-dashed border-violet-300'}`}>
+                            <div key={idx} className={`relative sm-landscape:w-[24vh] rounded-2xl p-1 border-2 ${item ? 'bg-green-200 border-green-400' : idx === siradaki ? 'bg-violet-200 border-dashed border-violet-500 animate-pulse' : 'bg-white/60 border-dashed border-violet-300'}`}>
                                 <div className="absolute -top-2 -left-2 w-7 h-7 rounded-full bg-violet-600 text-white text-sm font-black flex items-center justify-center z-10">{idx + 1}</div>
                                 {item ? <Resim item={item} boyut="w-full aspect-square" /> : <div className="w-full aspect-square flex items-center justify-center text-3xl text-violet-300">?</div>}
                                 <div className="text-[11px] text-center font-semibold text-gray-700 h-4 mt-0.5 truncate">{item?.text}</div>
@@ -240,20 +240,20 @@ const DailyRoutineGameScreen: React.FC<DailyRoutineGameScreenProps> = ({ onBack 
                     </div>
                 </div>
 
-                <div className="text-center py-2 px-4 text-violet-800 font-bold">
+                <div className="text-center py-2 sm-landscape:py-0 px-4 text-violet-800 font-bold">
                     {siradaki === 0 ? 'Önce ne yapılır?' : siradaki > 0 ? 'Sonra ne yapılır?' : 'Aferin! 🎉'}
                 </div>
 
                 {/* Kartlar */}
                 <div className="flex-1 overflow-y-auto px-3 pb-4">
-                    <div className="grid grid-cols-2 gap-3 max-w-md mx-auto">
+                    <div className="grid grid-cols-2 gap-3 max-w-md mx-auto sm-landscape:flex sm-landscape:justify-center sm-landscape:max-w-none">
                         {shuffledItems.map((item) => {
                             const yanlis = yanlisSecili && selectedItem?.originalIndex === item.originalIndex;
                             return (
                                 <button
                                     key={item.originalIndex}
                                     onClick={() => yerlestir(item)}
-                                    className={`bg-white rounded-2xl p-2 shadow-md transition-all active:scale-95 ${yanlis ? 'ring-4 ring-orange-300 animate-[sarsil_0.3s_ease-in-out_2]' : ''}`}
+                                    className={`sm-landscape:w-[32vh] bg-white rounded-2xl p-2 sm-landscape:p-1 shadow-md transition-all active:scale-95 ${yanlis ? 'ring-4 ring-orange-300 animate-[sarsil_0.3s_ease-in-out_2]' : ''}`}
                                 >
                                     <Resim item={item} boyut="w-full aspect-square" />
                                     <div className="mt-1 font-bold text-sm text-gray-800">{item.text}</div>

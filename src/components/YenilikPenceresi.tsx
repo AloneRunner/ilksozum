@@ -6,17 +6,18 @@ import { etkinlikSay } from '../services/sayac.ts';
 // Açılışta "Bu sürümde yeni" penceresi (Kaan, 2026-10-28): her yeni sürümde bir kez kendiliğinden açılır.
 // 2. sayfa bağış ricası; bağış Google Play ile alındığı için yalnız Android'de.
 // Yeni sürümde: SURUM'ü değiştir, YENILIKLER'i yeniden yaz.
-const SURUM = '2026-11-d';
+const SURUM = '2026-12-a';
 const ANAHTAR = 'yenilikGoruldu_v1';
 
 const YENILIKLER: { emoji: string; baslik: string; metin: string }[] = [
-  { emoji: '🗂️', baslik: 'Yeni ana menü', metin: 'Gökhan Hoca’nın önerisiyle 12 kart: Matematik, Duygular, Sosyal Beceriler, Müzik ve Ritim, Sosyal Öyküler, Günlük Yaşam… İfade Kartları artık ana menüde, en üstte.' },
-  { emoji: '📖', baslik: '12 yeni öykü', metin: 'Sosyal Öyküler: okul, park, restoran, misafirlik, misafir gelmesi, araba yolculuğu. Sosyal Beceriler: paylaşma, “Alabilir miyim?”, yardım isteme, hayır deme, kaybedince devam etme, lütfen ve teşekkür.' },
-  { emoji: '🧼', baslik: 'Günlük Yaşam', metin: 'Kendine Bakım’a 5 yeni rutin: yüz yıkama, saç tarama, burun silme, ayakkabı giyme, tişört giyme. Her biri adım adım ve sıralama oyunuyla.' },
-  { emoji: '➖', baslik: 'Matematik', metin: 'Yeni: Çıkarma, Sayı ve Nesne (kaç tane? / dört tane olanı bul), Hangi Sayı Büyük? Az/Çok ve Bütün/Yarım da burada.' },
-  { emoji: '🙂', baslik: 'Duygular', metin: 'Bugün Nasılım?: çocuk duygusunu seçer, “Ben üzgünüm.” der; son seçimler ebeveyn için görünür. Nefes Al: balonla birlikte sakinleşme (Mola Köşesi’nde de var).' },
-  { emoji: '🥁', baslik: 'Ritim Taklit', metin: 'Müzik ve Ritim’de: önce uygulama davula vurur, çocuk aynısını çalar. Dinleme ve taklit becerisi.' },
-  { emoji: '🩹', baslik: 'Neresi ağrıyor?', metin: 'İfade Kartları’ndaki vücut haritası insan gibi çizildi; erkek ya da kız seçilebilir. Bekle ve Bas’ta kırmızı ışıkta kum saati beklemeyi gösterir.' },
+  { emoji: '👩‍🏫', baslik: 'Öğrenci Profili', metin: 'Gökhan Hoca’nın isteğiyle her öğrenciye: hedefler, gelişim grafikleri, ödül yıldızları (öğretmen verir) ve günlük program (Bugünün Programı). Ayarlar öğretmen kilidiyle korunur.' },
+  { emoji: '🧼', baslik: 'Kendine Bakım: 19 rutin', metin: 'Adım adım: el ve yüz yıkama, diş, banyo, saç, burun; tişört, pantolon, çorap, ayakkabı, mont, düğme, fermuar, bağcık; kaşık, çatal, sofra kurma, yatak toplama.' },
+  { emoji: '🛡️', baslik: 'Güvenlik ve öyküler', metin: 'Kaybolursam, Yoldan Geçerim, Tanımadığım Biri, Yardım İstesem, Vücudum Benim; Bu Tehlikeli mi?; Doğum Günü ve Otobüse Biniyorum. Kendi Öykülerim: kendi fotoğrafınızla, kendi sesinizle öykü yapın.' },
+  { emoji: '💭', baslik: 'Onun Aklından Ne Geçiyor?', metin: 'Duygular’da zihin kuramı: başkası ne görüyor, ne biliyor, ne istiyor, ne sanıyor? 9 kısa resimli öykü. Ayrıca Beni Taklit Et ve sakinleşme yolları.' },
+  { emoji: '🛋️', baslik: 'Mola Köşesi', metin: 'Mola süresini seçin, sayaç ekranda kalır, bitince haber verir. Duyguma Göre Mola, 4 çeşit nefes (balon, mum, çiçek, kare) ve yağmur, deniz gibi Sakin Sesler.' },
+  { emoji: '🔢', baslik: 'Matematik ve Okuma', metin: 'Rakam ve Sayı Eşleştirme, Örüntü; Cümleyi Oku Resmi Bul, Okudum Anladım. Öyküden sonra resimleri sıralama. Harf çizgisi daha dikkatli denetleniyor.' },
+  { emoji: '🎵', baslik: 'Müzik ve El Becerisi', metin: 'Çalgıları Tanı, Çalgı Çal, Şarkılar; Ritim Taklit’te çalgı seçimi. Dinle, Bul’da gerçek hayvan ve araç sesleri. Serbest Çizim, Sepetle Yakala, Yoldan Taşı ve yazdırmalık Kes, Yapıştır, Sırala.' },
+  { emoji: '⚙️', baslik: 'Her çocuğa göre', metin: 'Öğrenci Profili’nde duyusal hassasiyet: efekt sesi kısık/kapalı, kutlama sade, ekran hareketi az. Sürükle ya da dokun seçimi. Yan çevrilmiş telefonda resimler artık daha büyük.' },
 ];
 
 // Daha önce kullanılmış cihaz mı? (yeni kuruluma "yenilikler" gösterilmez)

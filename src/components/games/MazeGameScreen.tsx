@@ -311,8 +311,8 @@ const MazeGameScreen: React.FC<MazeGameScreenProps> = ({ onBack }) => {
 
     const renderMenu = () => (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-amber-300 via-yellow-400 to-orange-400 p-4">
-            <div className="bg-white/95 rounded-3xl p-6 sm:p-8 shadow-2xl max-w-md w-full text-center">
-                <div className="text-7xl mb-4">🐭🧀</div>
+            <div className="bg-white/95 rounded-3xl p-6 sm:p-8 sm-landscape:p-4 shadow-2xl max-w-md sm-landscape:max-w-xl sm-landscape:max-h-full sm-landscape:overflow-y-auto w-full text-center">
+                <div className="text-7xl mb-4 sm-landscape:hidden">🐭🧀</div>
                 <h1 className="text-3xl sm:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-600 to-orange-600 mb-2">
                     Labirent
                 </h1>

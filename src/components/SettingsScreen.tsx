@@ -14,6 +14,7 @@ import StarIcon from './icons/StarIcon.tsx';
 import { ActivityCategory, Profile, ParentOverride } from '../types.ts';
 import { ACTIVITY_METADATA_MAP } from '../constants/activityMetadata';
 import { getAvatar } from './ProfileSelectionScreen.tsx';
+import { OgretmenKilidiAyari } from '../ui/OgretmenKilidi.tsx';
 import { ACHIEVEMENTS } from '../constants.ts';
 import LockClosedIcon from './icons/LockClosedIcon.tsx';
 import { getColorClasses } from '../themes/colorManager.ts';
@@ -288,10 +289,24 @@ const ParentGateButton: React.FC<{ onConfirm: () => void; isThemed: boolean; lab
         }, 50);
 
         timerRef.current = window.setTimeout(() => {
+            timerRef.current = null; // süre doldu: bırakınca ipucu çıkmasın
             if (intervalRef.current) clearInterval(intervalRef.current);
             setProgress(100);
             handleComplete();
         }, HOLD_DURATION);
+    };
+
+    // Kısa dokunuşta hiçbir şey olmuyor sanılıyordu (Kaan 2026-12-06: "bağış tuşları tepki vermiyor"):
+    // süre dolmadan bırakılırsa düğmenin altında "2 saniye basılı tutun" yazar
+    const [ipucu, setIpucu] = useState(false);
+    const ipucuRef = useRef<number | null>(null);
+    const birak = () => {
+        if (timerRef.current) {
+            setIpucu(true);
+            if (ipucuRef.current) clearTimeout(ipucuRef.current);
+            ipucuRef.current = window.setTimeout(() => setIpucu(false), 3500);
+        }
+        cancelHold();
     };
 
     const cancelHold = () => {
@@ -307,11 +322,14 @@ const ParentGateButton: React.FC<{ onConfirm: () => void; isThemed: boolean; lab
         : 'bg-white text-amber-500';
 
     return (
+        <span className="inline-flex flex-col items-center gap-1">
         <button
             onPointerDown={startHold}
-            onPointerUp={cancelHold}
+            onPointerUp={birak}
             onPointerLeave={cancelHold}
-      className={`relative font-bold py-3 px-8 rounded-full shadow-md hover:scale-105 transition-transform transform overflow-hidden ${buttonClass}`}
+            onContextMenu={(e) => e.preventDefault()}
+            style={{ WebkitTouchCallout: 'none', WebkitUserSelect: 'none', userSelect: 'none', touchAction: 'manipulation' }}
+      className={`relative select-none font-bold py-3 px-8 rounded-full shadow-md hover:scale-105 transition-transform transform overflow-hidden ${buttonClass}`}
       aria-label={t('settingsEx.premium.holdToPurchaseAria', 'Hold for 2 seconds to purchase')}
         >
             <div 
@@ -322,6 +340,8 @@ const ParentGateButton: React.FC<{ onConfirm: () => void; isThemed: boolean; lab
         {label || t('settingsEx.donate.cta', 'Destek ol')} <HeartIcon className="inline w-5 h-5 ml-1"/>
             </span>
         </button>
+        {ipucu && <span className="select-none text-xs font-bold text-amber-700">⏳ {t('settingsEx.donate.holdHint', '2 saniye basılı tutun')}</span>}
+        </span>
     );
 };
 
@@ -1004,6 +1024,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 label={`${t('settingsEx.donate.monthly', 'Aylık destek')}${settings.paywall?.monthlyPrice ? `: ${settings.paywall.monthlyPrice}` : ''}`}
               />
             </div>
+            <p className="mt-2 select-none text-center text-xs font-semibold text-slate-500">{t('settingsEx.donate.holdNote', 'Ebeveyn onayı: düğmeye 2 saniye basılı tutun, sonra çıkan soruyu cevaplayın.')}</p>
             {/* Somut destek: "desteğiniz şuna gidiyor" (ödül değil); Play'de ürün yoksa görünmez */}
             {DESTEK_URUNLERI.some((u) => destekFiyat[u.id]) && (
               <div className="mt-4 flex flex-col gap-2 w-full max-w-md mx-auto">
@@ -1035,6 +1056,8 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </button>
         </div>
 
+        <OgretmenKilidiAyari satirSinifi={rowBg} yaziSinifi={textColor} altYaziSinifi={subTextColor} />
+
         {/* Başarımlar */}
         <div className={`p-4 rounded-xl shadow-sm flex items-center justify-between ${rowBg}`}>
             <div className="flex items-center gap-4">
@@ -1042,8 +1065,8 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     <StarIcon className={avatarIconClass}/>
                 </div>
                 <div>
-                    <h3 className={`font-bold text-xl ${textColor}`}>{t('settingsEx.achievements.title', 'Başarımlar')}</h3>
-                    <p className={`text-sm ${subTextColor}`}>{t('settingsEx.achievements.subtitle', 'Rozetleri görüntüle')}</p>
+                    <h3 className={`font-bold text-xl ${textColor}`}>{t('settingsEx.achievements.title', 'Gelişim ve Raporlar')}</h3>
+                    <p className={`text-sm ${subTextColor}`}>{t('settingsEx.achievements.subtitle', 'Bütün etkinlikler, ilerleme, yazdırılabilir rapor')}</p>
                 </div>
             </div>
             <button onClick={onSelectAchievements} className={manageButtonClass}>

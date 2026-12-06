@@ -109,7 +109,7 @@ const SequencingStoryScreen: React.FC<SequencingStoryScreenProps> = ({
                 {/* User Sequence Area - Üstte yatay sıralı boş alanlar */}
                 <div className="w-full flex items-center justify-center gap-2 sm:gap-3 sm-landscape:gap-2 p-4 sm-landscape:p-2 rounded-2xl bg-white/60 shadow-inner min-h-[140px] lg:min-h-[220px] sm-landscape:min-h-[80px]">
                     {roundData.items.map((_, index) => (
-                        <div key={index} className={`relative w-20 h-28 sm:w-24 sm:h-32 lg:w-40 lg:h-48 sm-landscape:w-20 sm-landscape:h-[70px] flex items-center justify-center rounded-xl bg-slate-200 border-2 border-dashed transition-all p-0.5
+                        <div key={index} className={`relative w-20 h-28 sm:w-24 sm:h-32 lg:w-40 lg:h-48 sm-landscape:w-[min(33vh,15vw)] sm-landscape:h-[33vh] flex items-center justify-center rounded-xl bg-slate-200 border-2 border-dashed transition-all p-0.5
                             ${index === userOrder.length && isCorrect === null ? 'border-fuchsia-500 ring-4 ring-fuchsia-200 animate-pulse' : 'border-slate-400'}
                             ${isCorrect === true ? 'border-green-500' : ''}
                         `}>
@@ -127,7 +127,7 @@ const SequencingStoryScreen: React.FC<SequencingStoryScreenProps> = ({
                 {/* Seçenek kartları altta - Yatay ekranda küçük ve kompakt */}
                 <div className="w-full flex items-center justify-center gap-2 sm:gap-3 sm-landscape:gap-2 min-h-[150px] sm-landscape:min-h-[70px] flex-wrap sm-landscape:overflow-y-auto sm-landscape:flex-1 sm-landscape:px-2 sm-landscape:pb-2">
                     {shuffledItems.map(item => (
-                        <div key={item.id} className={`w-24 h-32 sm:w-28 sm:h-36 lg:w-44 lg:h-52 sm-landscape:w-20 sm-landscape:h-[70px] flex-shrink-0 p-0.5 rounded-xl transition-all
+                        <div key={item.id} className={`w-24 h-32 sm:w-28 sm:h-36 lg:w-44 lg:h-52 sm-landscape:w-[min(36vh,15vw)] sm-landscape:h-[36vh] flex-shrink-0 p-0.5 rounded-xl transition-all
                             ${wrongId === item.id ? 'animate-shake ring-4 ring-rose-300' : ''}
                             ${stepMistakes >= 2 && item.id === nextExpectedId ? 'ring-4 ring-amber-400 animate-pulse' : ''}`}>
                             <Card imageUrl={item.imageUrl} word={item.word} isRevealed={isWordLabelVisible} onClick={() => handleItemClick(item)} />

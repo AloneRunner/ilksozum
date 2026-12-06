@@ -14,6 +14,8 @@ import { speak, playEffect } from '../../services/speechService.ts';
 import { imageData } from '../../services/database/imageData.ts';
 import SpeakerIcon from '../icons/SpeakerIcon.tsx';
 import KonusanAgiz from '../agiz/KonusanAgiz.tsx';
+import { HarfIzleme, type HarfIzlemeTutamac } from '../yazma/HarfIzleme.tsx';
+import { useAppContext } from '../../contexts/AppContext.ts';
 
 interface StageProps {
   lesson: BasaraLesson;
@@ -255,75 +257,40 @@ export const StoryStage: React.FC<StageProps> = ({ lesson, onDone, isHighlightEn
 };
 
 /**
- * 4. Sahne — yazma (çizgi takibi): yeni heceyi parmakla çiz.
+ * 4. Sahne — yazma: yeni heceyi parmakla çiz. Harf Çizgisi ile aynı denetim (yazma/HarfIzleme.tsx, Gökhan Hoca
+ * 2026-12-05): hecenin her parçası çizilmeden kabul edilmez; hassasiyet öğrenci profilindeki "Harf çizerken kabul".
  * Yöntem yazmayı sonraya bıraktığından adım "Geç" ile atlanabilir (zorlamaz).
  */
 export const WritingStage: React.FC<StageProps> = ({ lesson, onDone }) => {
   const target = lesson.family[0]; // yeni hece (örn. "ba")
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [strokes, setStrokes] = useState<Array<Array<{ x: number; y: number }>>>([]);
-  const [current, setCurrent] = useState<Array<{ x: number; y: number }>>([]);
-  const [drawing, setDrawing] = useState(false);
-
-  const totalPoints = strokes.reduce((n, s) => n + s.length, 0) + current.length;
-
-  // Noktayı handler içinde (currentTarget geçerliyken) hesapla; ASLA setState updater
-  // içinde hesaplama — StrictMode updater'ı tekrar oynatınca currentTarget null olur.
-  const pt = (e: React.PointerEvent): { x: number; y: number } => {
-    const el = e.currentTarget as HTMLElement | null;
-    if (!el) return { x: 0, y: 0 };
-    const r = el.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  };
-  const down = (e: React.PointerEvent) => { const p = pt(e); setDrawing(true); setCurrent([p]); };
-  const move = (e: React.PointerEvent) => { if (!drawing) return; const p = pt(e); setCurrent((prev) => [...prev, p]); };
-  const up = () => { if (drawing && current.length > 0) { setStrokes((p) => [...p, current]); setCurrent([]); } setDrawing(false); };
-  const clear = () => { setStrokes([]); setCurrent([]); playEffect('softincorrect'); };
-  const finish = () => { playEffect('correct'); onDone(); };
-
-  const toPts = (s: Array<{ x: number; y: number }>) => {
-    const r = containerRef.current?.getBoundingClientRect();
-    if (!r) return '';
-    return s.map((p) => `${(p.x / r.width) * 500},${(p.y / r.height) * 500}`).join(' ');
-  };
+  const { profile } = useAppContext();
+  const izleme = useRef<HarfIzlemeTutamac>(null);
+  const [oran, setOran] = useState(0);
+  const [uyari, setUyari] = useState('');
+  const clear = () => { setUyari(''); izleme.current?.temizle(); playEffect('softincorrect'); };
 
   return (
     <div className="flex flex-col items-center justify-center flex-grow w-full">
       <h2 className="text-2xl font-bold text-sky-800 mb-1">Heceyi yazalım</h2>
       <p className="text-slate-500 text-sm mb-4">Parmağınla <span className="font-bold text-sky-700">{target}</span> hecesinin üzerinden geç</p>
 
-      <div
-        ref={containerRef}
-        className="relative bg-white rounded-3xl border-4 border-sky-100 shadow-xl touch-none"
-        style={{ width: '85%', maxWidth: '420px', aspectRatio: '1' }}
-        onPointerDown={down}
-        onPointerMove={move}
-        onPointerUp={up}
-        onPointerCancel={up}
-      >
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <span className="font-black text-sky-200 select-none leading-none" style={{ fontSize: 'min(30vw, 200px)' }}>{target}</span>
+      <HarfIzleme ref={izleme} metin={target} hassasiyet={profile.activeProfile?.cizim || 'normal'}
+        renk={{ harf: '#bae6fd', harfBitti: 'rgba(74,222,128,0.85)', cizgi: '#f59e0b' }}
+        onDurum={(o, u) => { setOran(o); setUyari(u); }}
+        onTamam={onDone}
+        className="bg-white rounded-3xl border-4 border-sky-100 shadow-xl"
+        style={{ width: '85%', maxWidth: '420px' }} />
+
+      <div className="mt-3 w-[85%] max-w-[420px]">
+        <div className="h-2.5 w-full rounded-full bg-sky-100">
+          <div className="h-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-green-500 transition-all duration-300" style={{ width: `${Math.round(oran * 100)}%` }} />
         </div>
-        <svg className="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 500 500" preserveAspectRatio="xMidYMid meet">
-          {strokes.map((s, i) => s.length > 1 && (
-            <polyline key={i} points={toPts(s)} fill="none" stroke="#f59e0b" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
-          ))}
-          {current.length > 1 && (
-            <polyline points={toPts(current)} fill="none" stroke="#f59e0b" strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" />
-          )}
-        </svg>
+        <p className="mt-1 min-h-[1.25rem] text-center text-sm font-semibold text-amber-700">{uyari}</p>
       </div>
 
-      <div className="flex gap-3 mt-6">
+      <div className="flex gap-3 mt-3">
         <button onClick={clear} className="px-6 py-3 rounded-xl font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 active:scale-95">Temizle</button>
         <button onClick={onDone} className="px-6 py-3 rounded-xl font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 active:scale-95">Geç</button>
-        <button
-          onClick={finish}
-          disabled={totalPoints < 20}
-          className={`px-8 py-3 rounded-xl font-bold transition-all active:scale-95 ${totalPoints >= 20 ? 'bg-green-500 hover:bg-green-600 text-white shadow-lg' : 'bg-slate-100 text-slate-300 cursor-not-allowed'}`}
-        >
-          Bitir
-        </button>
       </div>
     </div>
   );

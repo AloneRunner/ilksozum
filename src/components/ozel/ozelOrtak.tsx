@@ -37,8 +37,11 @@ export interface Secenek { id: string; url?: string; emoji?: string; yazi?: stri
 // tekKart: şıklar tek beyaz kartın içinde bir sırada, solda `solda` (İlk/Son: bayrağa doğru dizilmiş nesneler);
 // sonraYazi: doğru cevaptan sonra şıkkın üstünde çıkan etiket (Gökhan Hoca: "ilk / son")
 // sonraSes: doğru sözünden sonra çalar (Gürültülü/Sessiz'in gerçek sesi; konuşmayla üst üste binmez)
+// yanYana: yatay telefonda sahne solda, şıklar sağda (ustYazi'da kendiliğinden)
 // sahne işlev olabilir: ipucuKullan çağrılırsa o soru ilk denemede doğru sayılmaz (hoca: ipucuyla bulunan yanlış sayılır; Ağır/Hafif terazisi)
-export interface Tur { soru: string; gorsel?: string; ustYazi?: string; sahne?: React.ReactNode | ((ipucuKullan: () => void) => React.ReactNode); genis?: boolean; altAlta?: boolean; tekKart?: boolean; solda?: React.ReactNode; secenekler: Secenek[]; dogruId: string; dogruSoz: string; sonraSes?: () => Promise<void> }
+export interface Tur { soru: string; gorsel?: string; ustYazi?: string; sahne?: React.ReactNode | ((ipucuKullan: () => void) => React.ReactNode); yanYana?: boolean; genis?: boolean; altAlta?: boolean; tekKart?: boolean; solda?: React.ReactNode; secenekler: Secenek[]; dogruId: string; dogruSoz: string; sonraSes?: () => Promise<void> }
+
+const YATAY_TELEFON = window.matchMedia('(orientation: landscape) and (max-height: 500px)'); // tailwind sm-landscape ile aynı
 
 export const SecimOyunu: React.FC<{
   oyunId: string; sayacAdi: string; baslik: string; emoji: string; onBack: () => void;
@@ -46,7 +49,8 @@ export const SecimOyunu: React.FC<{
   turlariKur: (secenekSayisi: number) => Tur[];
   ust?: React.ReactNode;
   onBitti?: (ilkDenemeDogru: number, toplam: number) => void; // aşamalı çalışmalar (Renk Öğren) geçme kararı için
-}> = ({ oyunId, sayacAdi, baslik, emoji, onBack, secenekSayilari, turlariKur, ust, onBitti }) => {
+  yanlisSoz?: string; // verilirse yanlışta ses efekti yerine bu söylenir (Bu Tehlikeli mi?: "Tekrar bak.", Hoca: ceza sesi yok)
+}> = ({ oyunId, sayacAdi, baslik, emoji, onBack, secenekSayilari, turlariKur, ust, onBitti, yanlisSoz }) => {
   const { seviye, basari, zorlandi } = useSeviye(oyunId, secenekSayilari.length - 1);
   const [oyun, setOyun] = useState(0);
   // Gökhan Hoca (2026-10-29): yalnız ilk dokunuş sayılır, ipucuyla bulunan yanlış sayılır; yanlış yapılan soru 2-3 soru
@@ -78,7 +82,7 @@ export const SecimOyunu: React.FC<{
     if (s.id !== tur.dogruId) {
       ilkDeneme.current = false;
       if (!tur.tekrar) kayit.current.yanlis++;
-      setSallanan(s.id); void playEffect('softincorrect', { volume: 0.4 });
+      setSallanan(s.id); if (yanlisSoz) void speak(yanlisSoz); else void playEffect('softincorrect', { volume: 0.4 });
       setTimeout(() => { setSallanan(null); setSonen(x => [...x, s.id]); }, 700);
       return;
     }
@@ -100,7 +104,7 @@ export const SecimOyunu: React.FC<{
     setKutla(false);
     if (i + 1 < sira.length) { setI(i + 1); return; }
     etkinlikSay(sayacAdi, 'bitti'); basariSay(sayacAdi, dogrular.current, asilSayi.current);
-    oturumYaz({ ad: baslik, id: oyunId, sure: Math.round((Date.now() - kayit.current.bas) / 1000), dogru: dogrular.current, toplam: asilSayi.current, ipucu: kayit.current.ipucu, yanlis: kayit.current.yanlis, hatalar: kayit.current.hatalar });
+    oturumYaz({ ad: baslik, id: oyunId, sure: Math.round((Date.now() - kayit.current.bas) / 1000), dogru: dogrular.current, toplam: asilSayi.current, ipucu: kayit.current.ipucu, yanlis: kayit.current.yanlis, hatalar: kayit.current.hatalar, seviye });
     onBitti?.(dogrular.current, asilSayi.current);
     setBitti(true);
   };
@@ -113,13 +117,16 @@ export const SecimOyunu: React.FC<{
 
   if (!tur) return null;
   const ipucu = sonen.length >= 2;
+  // Yatay telefonda bir şıkkın en çok yüksekliği (vh): sekme satırı ve şık yazısı varsa o kadar eksik
+  const yan = !tur.gorsel && !tur.tekKart && (!!tur.ustYazi || !!tur.yanYana), sik = tur.secenekler.length;
+  const yatayVh = yan ? (sik === 4 ? 35 : sik === 3 ? 45 : 62) : tur.sahne ? 34 : 74 - (ust ? 13 : 0) - (tur.secenekler.some(s => s.yazi) ? 11 : 0);
   return (
     <OyunCercevesi baslik={baslik} emoji={emoji} onBack={onBack} adim={i} toplamAdim={turlar.length} yonerge={tur.soru}>
       <div className="absolute inset-0 flex flex-col items-center gap-3 px-3 pb-3 overflow-y-auto">
         {ust}
-        <div className={`flex-1 w-full max-w-4xl flex ${tur.gorsel ? 'flex-col landscape:flex-row' : 'flex-col'} items-center justify-center gap-4`}>
-          {tur.gorsel && <img key={tur.gorsel} src={tur.gorsel} alt="" draggable={false} className="shrink-0 w-[min(100%,46vh)] sm-landscape:w-[min(46vw,60vh)] aspect-square object-cover rounded-3xl shadow-xl bg-white" />}
-          {tur.sahne && <div key={i} className="shrink-0 w-full flex justify-center">{typeof tur.sahne === 'function' ? tur.sahne(() => { ilkDeneme.current = false; }) : tur.sahne}</div>}
+        <div className={`flex-1 w-full max-w-4xl flex ${tur.gorsel ? 'flex-col landscape:flex-row' : yan ? 'flex-col sm-landscape:flex-row' : 'flex-col'} items-center justify-center gap-4 sm-landscape:gap-2`}>
+          {tur.gorsel && <img key={tur.gorsel} src={tur.gorsel} alt="" draggable={false} className="shrink-0 w-[min(100%,46vh)] sm-landscape:w-[min(46vw,76vh)] aspect-square object-cover rounded-3xl shadow-xl bg-white" />}
+          {tur.sahne && <div key={i} className={`shrink-0 w-full flex justify-center ${yan ? 'sm-landscape:w-auto' : ''}`}>{typeof tur.sahne === 'function' ? tur.sahne(() => { ilkDeneme.current = false; }) : tur.sahne}</div>}
           {tur.ustYazi && <div key={tur.ustYazi} className={`shrink-0 max-w-full rounded-3xl bg-white px-8 py-4 shadow-xl font-black text-slate-800 tracking-wide ${tur.ustYazi.length > 9 ? 'text-4xl sm-landscape:text-3xl lg:text-5xl' : 'text-6xl sm-landscape:text-5xl lg:text-7xl'}`}>{tur.ustYazi}</div>}
           {tur.tekKart && (
             <div key={`k${i}`} className="w-full max-w-4xl flex items-end gap-1 rounded-3xl bg-white shadow-xl px-3 pt-6 pb-0 border-b-[10px] border-slate-300">
@@ -137,8 +144,8 @@ export const SecimOyunu: React.FC<{
             </div>
           )}
           {/* Resimli şıklar yatay telefonda ekrana sığsın: her şık en çok ~50vh */}
-          {!tur.tekKart && <div className={`grid gap-3 w-full ${tur.altAlta ? 'grid-cols-1' : tur.secenekler.length <= 2 ? 'grid-cols-2' : tur.secenekler.length === 3 ? 'grid-cols-3' : 'grid-cols-2 landscape:grid-cols-4'} ${tur.gorsel ? 'max-w-md' : 'max-w-3xl'}`}
-            style={tur.gorsel ? undefined : { maxWidth: tur.altAlta ? 'min(48rem, 100%)' : `min(48rem, ${tur.secenekler.length * (tur.genis ? 95 : tur.ustYazi || tur.sahne ? 34 : 50)}vh, 100%)` }}>
+          {!tur.tekKart && <div className={`grid gap-3 w-full ${tur.altAlta ? 'grid-cols-1' : tur.secenekler.length <= 2 ? 'grid-cols-2' : tur.secenekler.length === 3 ? 'grid-cols-3' : yan ? 'grid-cols-2 landscape:grid-cols-4 sm-landscape:!grid-cols-2' : 'grid-cols-2 landscape:grid-cols-4'} ${tur.gorsel ? 'max-w-md' : 'max-w-3xl'}`}
+            style={tur.gorsel ? undefined : { maxWidth: tur.altAlta ? 'min(48rem, 100%)' : `min(48rem, ${YATAY_TELEFON.matches ? (yan && sik === 4 ? 2 : sik) * (tur.genis ? 95 : yatayVh) : sik * (tur.genis ? 95 : tur.ustYazi || tur.sahne ? 34 : 50)}vh, 100%)` }}>
             {tur.secenekler.map(s => {
               const soldu = sonen.includes(s.id), parla = ipucu && s.id === tur.dogruId;
               return (

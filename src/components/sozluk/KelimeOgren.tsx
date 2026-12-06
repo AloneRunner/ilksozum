@@ -80,7 +80,7 @@ const Soru: React.FC<{ hedef: Oge; ogeler: Oge[]; onCevap: (ilkDeneme: boolean) 
 
   return (
     <>
-      <div className={`absolute inset-0 grid grid-cols-2 gap-3 p-3 content-center mx-auto ${ogeler.length === 3 ? 'max-w-xl landscape:grid-cols-3 landscape:max-w-3xl' : 'max-w-xl'}`}>
+      <div className={`absolute inset-0 grid grid-cols-2 gap-3 p-3 content-center mx-auto ${ogeler.length === 3 ? 'max-w-xl landscape:grid-cols-3 landscape:max-w-3xl' : ogeler.length === 4 ? 'max-w-xl sm-landscape:grid-cols-4 sm-landscape:max-w-4xl' : 'max-w-xl sm-landscape:max-w-[150vh]'}`}>
         {ogeler.map(o => (
           <button key={o.kelime} onClick={() => sec(o)} disabled={gizli.includes(o.kelime)} aria-label={o.kelime}
             className={`aspect-square rounded-[2rem] bg-white shadow-xl p-2 transition-all duration-500 active:scale-95
@@ -269,12 +269,12 @@ const TekTekOgren: React.FC<{ katAd: string; ogeler: Oge[]; kayit: Kayit; kaydet
           </div>
         </div>
       ) : tanit ? (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 px-6">
-          <button onClick={() => speak(buyuk(hedef.kelime))} className="bg-white rounded-[2rem] shadow-xl p-6 active:scale-95" style={{ animation: 'ok-yildiz .5s ease-out both' }}>
-            <img src={hedef.url} alt={hedef.kelime} className="w-56 h-56 object-contain" draggable={false} />
+        <div className="absolute inset-0 flex flex-col sm-landscape:flex-row items-center justify-center gap-4 sm-landscape:gap-6 px-6">
+          <button onClick={() => speak(buyuk(hedef.kelime))} className="shrink-0 bg-white rounded-[2rem] shadow-xl p-6 active:scale-95" style={{ animation: 'ok-yildiz .5s ease-out both' }}>
+            <img src={hedef.url} alt={hedef.kelime} className="w-56 h-56 sm-landscape:w-[58vh] sm-landscape:h-[58vh] object-contain" draggable={false} />
           </button>
           <span className="text-4xl font-black text-slate-800">{buyuk(hedef.kelime)}</span>
-          <button onClick={() => setTanit(false)} className="px-8 py-3 rounded-2xl bg-emerald-500 text-white text-2xl font-black shadow-lg active:scale-95">Başla ▶</button>
+          <button onClick={() => setTanit(false)} className="shrink-0 px-8 py-3 rounded-2xl bg-emerald-500 text-white text-2xl font-black shadow-lg active:scale-95">Başla ▶</button>
         </div>
       ) : sec.length > 0 && <Soru key={`${hedef.kelime}-${asama}-${n}`} hedef={hedef} ogeler={sec} onCevap={cevap} />}
       {ogrendi && (

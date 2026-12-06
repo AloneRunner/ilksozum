@@ -192,7 +192,7 @@ const SudokuScreen: React.FC<SudokuScreenProps> = ({ roundData, onAdvance, onBac
                                 onDrop={(e) => handleDrop(e, index)}
                                 onTouchEnd={(e) => handleTouchEnd(e, index)}
                                 className={`
-                                    aspect-square landscape:aspect-auto landscape:w-[64px] landscape:h-[64px] flex items-center justify-center rounded-lg sm:rounded-xl shadow-sm transition-colors duration-200
+                                    aspect-square landscape:aspect-auto landscape:w-[64px] landscape:h-[64px] sm-landscape:!w-[21vh] sm-landscape:!h-[21vh] flex items-center justify-center rounded-lg sm:rounded-xl shadow-sm transition-colors duration-200
                                     ${cell ? 'bg-white' : 'bg-slate-200 border-2 border-dashed border-slate-400 cursor-pointer hover:bg-slate-300'}
                                     ${wrongDropIndex === index ? 'bg-red-300' : ''}
                                 `}

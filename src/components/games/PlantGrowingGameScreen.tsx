@@ -157,17 +157,17 @@ const PlantGrowingGameScreen: React.FC<PlantGrowingGameScreenProps> = ({ onBack 
 
     const renderMenu = () => (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-br from-green-400 via-emerald-400 to-lime-400 p-4">
-            <div className="bg-white/95 rounded-3xl p-6 sm:p-8 shadow-2xl max-w-md w-full text-center">
-                <div className="text-6xl mb-4">🌱</div>
+            <div className="bg-white/95 rounded-3xl p-6 sm:p-8 sm-landscape:p-3 shadow-2xl max-w-md sm-landscape:max-w-2xl w-full text-center">
+                <div className="text-6xl mb-4 sm-landscape:hidden">🌱</div>
                 <h1 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-lime-600 mb-2">
                     Bitki Büyüt
                 </h1>
                 <p className="text-gray-600 mb-2">Su ve güneş vererek bitkiyi büyüt!</p>
-                <p className="text-sm text-gray-500 mb-6">
+                <p className="text-sm text-gray-500 mb-6 sm-landscape:mb-2">
                     💧 3 su + ☀️ 3 güneş = Büyüme!
                 </p>
 
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-2 sm-landscape:grid-cols-4 gap-3">
                     {PLANTS.map((plant, i) => (
                         <button
                             key={i}

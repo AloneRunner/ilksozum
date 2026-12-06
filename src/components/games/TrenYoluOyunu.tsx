@@ -144,7 +144,8 @@ const TrenYoluOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     const ol = () => { const { width, height } = el.getBoundingClientRect(); setAlanBoy({ w: width, h: height }); };
     ol(); const ro = new ResizeObserver(ol); ro.observe(el); return () => ro.disconnect();
   }, []);
-  const S = Math.floor(Math.min((alanBoy.w - 40) / (SUT + 1.2), (alanBoy.h - 180) / SAT, 84));
+  const yatay = alanBoy.w > alanBoy.h * 1.4; // yatay telefon: tepsi sağda, tahta büyük
+  const S = Math.floor(yatay ? Math.min((alanBoy.w - 220) / (SUT + 1.2), (alanBoy.h - 24) / SAT, 84) : Math.min((alanBoy.w - 40) / (SUT + 1.2), (alanBoy.h - 180) / SAT, 84));
   const tw = S * SUT, th = S * SAT;
 
   useEffect(() => { setDolu(new Set()); setYanlis(0); setSecili(null); setGidiyor(false); setTrenKonum(null);
@@ -229,7 +230,7 @@ const TrenYoluOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   return (
     <OyunCercevesi baslik="Tren Yolu" emoji="🚂" onBack={onBack} adim={adim + (bitti ? 1 : 0)} toplamAdim={OTURUM}
       yonerge={bosluklar.size === 1 ? 'Eksik rayı yerine koy.' : 'Eksik rayları yerine koy.'}>
-      <div ref={alan} className="absolute inset-0 flex flex-col items-center gap-4 pt-4 select-none touch-none">
+      <div ref={alan} className={`absolute inset-0 flex items-center gap-4 select-none touch-none ${yatay ? 'justify-center' : 'flex-col pt-4'}`}>
         <div className="relative shrink-0" style={{ width: tw + S * 1.2, height: th }}>
           {/* çimen zemin */}
           <div ref={tahta} className="absolute rounded-2xl bg-gradient-to-br from-lime-200 to-emerald-200 shadow-inner" style={{ left: S * 0.6, top: 0, width: tw, height: th }}>
@@ -263,7 +264,7 @@ const TrenYoluOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         </div>
 
         {/* tepsi: eksik parçalar */}
-        <div className="flex gap-4 justify-center">
+        <div className={`flex justify-center ${yatay ? 'h-full max-h-full flex-col flex-wrap content-center gap-2' : 'gap-4'}`}>
           {kalanTepsi.map((p) => (
             <div key={p} data-ray={p}
               onPointerDown={(e) => { e.preventDefault(); setSecili(p); setSurukle({ i: p, x: e.clientX, y: e.clientY }); }}

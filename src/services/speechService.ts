@@ -1,3 +1,4 @@
+import { efektCarpani } from '../utils/duyusal.ts';
 import { Capacitor } from '@capacitor/core';
 import { TextToSpeech } from '@capacitor-community/text-to-speech';
 import { SES_KAYITLARI } from '../data/sesListesi.ts';
@@ -441,7 +442,8 @@ const cihazSoyleIc = async (textToSpeak: string, overrideLang?: string): Promise
  */
 export const playEffect = (effect: 'correct' | 'incorrect' | 'finish' | 'softincorrect', options?: { volume?: number }): Promise<void> => {
   return new Promise((resolve) => {
-    if (isMuted) {
+    const carpan = efektCarpani(); // Öğrenci Profili › Duyusal hassasiyet
+    if (isMuted || carpan === 0) {
       return resolve();
     }
     
@@ -449,9 +451,7 @@ export const playEffect = (effect: 'correct' | 'incorrect' | 'finish' | 'softinc
 
     const audioSrc = `/audio/${effect}.mp3`;
     const audio = new Audio(audioSrc);
-        if (typeof options?.volume === 'number') {
-            audio.volume = Math.max(0, Math.min(1, options.volume));
-        }
+        audio.volume = Math.max(0, Math.min(1, (typeof options?.volume === 'number' ? options.volume : 1) * carpan));
     currentEffect = audio;
 
     audio.play().catch(error => {

@@ -6,6 +6,7 @@ import { sayInstruction, sayCorrect } from '../utils/gameVoice.ts';
 import { useAppContext } from '../contexts/AppContext.ts';
 import { titret } from '../utils/titresim.ts';
 import { odakAcik, ODAK_KARANLIK } from '../utils/odakModu.ts';
+import { useSeviye } from './oyunKiti/OyunKiti.tsx';
 
 export type LineTracingLevel = 'straight' | 'wave' | 'spiral' | 'zigzag' | 'curve' | 'loop';
 
@@ -15,25 +16,45 @@ interface LineTracingScreenProps {
   isAutoSpeakEnabled: boolean;
   onAdvance: (isCorrect: boolean) => Promise<void>;
   onBack: () => void;
-  level?: LineTracingLevel; // optional: defaults rotate by card index
+  level?: LineTracingLevel; // verilirse o çizgi; yoksa düzeye göre sırayla
 }
+// Gökhan Hoca 2026-12-05 ("çizgi çalışmaları çok az"): 3 düzeyde 18 çizgi. Düzey çocuk başardıkça kendiliğinden artar
+// (useSeviye 'cizgiTakip'), üstteki 1-2-3 ile elle de seçilir. Düzey arttıkça yol bandı incelir.
+type Cizgi = 'yatay' | 'dikey' | 'egik' | 'koseL' | 'dalgaBuyuk' | 'dalgaKucuk' | 'zikzakSeyrek' | 'zikzakSik' | 'yay' | 'u' | 'basamak'
+  | 'daire' | 'kare' | 'ucgen' | 'sekiz' | 'sarmal' | 'ilmek' | 'kesik';
+const DUZEYLER: Cizgi[][] = [
+  ['yatay', 'dikey', 'egik', 'koseL'],
+  ['dalgaBuyuk', 'zikzakSeyrek', 'yay', 'u', 'dalgaKucuk', 'basamak', 'zikzakSik'],
+  ['daire', 'kare', 'ucgen', 'sarmal', 'ilmek', 'sekiz', 'kesik'],
+];
+const CIZGI_ADI: Record<Cizgi, string> = {
+  yatay: 'Yatay çizgi', dikey: 'Dikey çizgi', egik: 'Eğik çizgi', koseL: 'Köşeli çizgi', dalgaBuyuk: 'Büyük dalga', dalgaKucuk: 'Küçük dalga',
+  zikzakSeyrek: 'Zikzak', zikzakSik: 'Sık zikzak', yay: 'Yay', u: 'U çizgisi', basamak: 'Basamak', daire: 'Daire', kare: 'Kare', ucgen: 'Üçgen',
+  sekiz: 'Sekiz', sarmal: 'Sarmal', ilmek: 'İlmek', kesik: 'Kesik çizgi',
+};
+// Eski düzey adı (dışarıdan level verilirse) → yeni çizgi
+const ESKI: Record<LineTracingLevel, Cizgi> = { straight: 'yatay', wave: 'dalgaBuyuk', zigzag: 'zikzakSeyrek', curve: 'yay', spiral: 'sarmal', loop: 'ilmek' };
+const BANT = [40, 32, 26], YAKIN = [26, 22, 18];
 
-// Her çizgide bir karakter hedefine gider: çocuk karakteri parmağıyla çizgi boyunca götürür.
-const SAHNE: Record<LineTracingLevel, { ad: string; kim: string; hedef: string; cumle: string; aynala?: boolean }> = {
-  straight: { ad: 'Düz Çizgi', kim: '🚗', hedef: '🏠', cumle: 'Arabayı eve götür.', aynala: true },
-  wave: { ad: 'Dalgalı', kim: '🐟', hedef: '🪸', cumle: 'Balığı mercana götür.', aynala: true },
-  zigzag: { ad: 'Zikzak', kim: '🐰', hedef: '🥕', cumle: 'Tavşanı havuca götür.' },
-  curve: { ad: 'Eğri', kim: '🐝', hedef: '🌸', cumle: 'Arıyı çiçeğe götür.' },
-  spiral: { ad: 'Spiral', kim: '🐌', hedef: '🍃', cumle: 'Salyangozu yaprağa götür.' },
-  loop: { ad: 'İlmek', kim: '🐶', hedef: '🦴', cumle: 'Köpeği kemiğe götür.' },
+// Her çizgide bir karakter hedefine gider (cümleler Gökçe kayıtlı, yeni çizgiler aynı altı sahneyi kullanır)
+type SahneId = 'araba' | 'balik' | 'tavsan' | 'ari' | 'salyangoz' | 'kopek';
+const SAHNE: Record<SahneId, { kim: string; hedef: string; cumle: string; aynala?: boolean }> = {
+  araba: { kim: '🚗', hedef: '🏠', cumle: 'Arabayı eve götür.', aynala: true },
+  balik: { kim: '🐟', hedef: '🪸', cumle: 'Balığı mercana götür.', aynala: true },
+  tavsan: { kim: '🐰', hedef: '🥕', cumle: 'Tavşanı havuca götür.' },
+  ari: { kim: '🐝', hedef: '🌸', cumle: 'Arıyı çiçeğe götür.' },
+  salyangoz: { kim: '🐌', hedef: '🍃', cumle: 'Salyangozu yaprağa götür.' },
+  kopek: { kim: '🐶', hedef: '🦴', cumle: 'Köpeği kemiğe götür.' },
+};
+const CIZGI_SAHNE: Record<Cizgi, SahneId> = {
+  yatay: 'araba', dikey: 'ari', egik: 'tavsan', koseL: 'kopek', dalgaBuyuk: 'balik', dalgaKucuk: 'balik', zikzakSeyrek: 'tavsan', zikzakSik: 'tavsan',
+  yay: 'ari', u: 'kopek', basamak: 'araba', daire: 'ari', kare: 'araba', ucgen: 'kopek', sekiz: 'balik', sarmal: 'salyangoz', ilmek: 'kopek', kesik: 'araba',
 };
 
 // Telefonda Capacitor Haptics ile (navigator.vibrate Android'de izinsiz çalışmıyordu)
 const VIBRATE = (ms: number) => titret(ms >= 25 ? 'orta' : 'hafif', 80);
 
 // Küçük çocuk parmağı için bağışlayıcı mesafeler (CSS px)
-const CIZGI_GENISLIK = 40;   // gri yol bandı
-const USTUNDE = 26;          // bu kadar yakınsa çizgide sayılır
 const ILERLE_TAMAM = 0.96;   // bu orana gelince hedefe vardı
 
 const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, totalCards, onAdvance, onBack, level }) => {
@@ -71,47 +92,76 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
   const bestIndexRef = useRef(0);
   const bittiRef = useRef(false);
 
-  const effectiveLevel: LineTracingLevel = level || (['straight', 'wave', 'zigzag', 'curve', 'spiral', 'loop'][((currentCard - 1) % 6)] as LineTracingLevel);
-  const sahne = SAHNE[effectiveLevel];
+  const { seviye, basari, zorlandi } = useSeviye('cizgiTakip', 2);
+  const [elleDuzey, setElleDuzey] = useState<number | null>(null);
+  const duzey = elleDuzey ?? seviye;
+  const [kayma] = useState(() => Math.floor(Math.random() * 7)); // her oturum başka çizgiden başlasın
+  const effectiveLevel: Cizgi = level ? ESKI[level] : DUZEYLER[duzey][(currentCard - 1 + kayma) % DUZEYLER[duzey].length];
+  const sahne = { ...SAHNE[CIZGI_SAHNE[effectiveLevel]], ad: CIZGI_ADI[effectiveLevel] };
+  const CIZGI_GENISLIK = BANT[duzey], USTUNDE = YAKIN[duzey];
+  const hataRef = useRef(0); // çizgiden çıkma sayısı: azsa düzey artar, çoksa düşer
 
   // Yolun noktalarını üret (CSS px)
   const yolNoktalari = (w: number, h: number) => {
     const margin = 44;
-    const startX = margin;
-    const endX = w - margin;
-    const midY = Math.floor(h / 2);
-    const span = endX - startX;
+    const startX = margin, endX = w - margin, span = endX - startX;
+    const midY = Math.floor(h / 2), cx = Math.floor(w / 2);
+    const ustY = margin, altY = h - margin;
     const pts: Array<{ x: number; y: number }> = [];
     const ekle = (x: number, y: number) => pts.push({ x, y });
-    if (effectiveLevel === 'straight') {
-      for (let x = startX; x <= endX; x += 3) ekle(x, midY);
-    } else if (effectiveLevel === 'wave') {
-      const amp = Math.max(24, Math.min(64, h * 0.18));
-      for (let i = 0; i <= span; i += 3) ekle(startX + i, midY + Math.sin((i / span) * 3 * Math.PI * 2) * amp);
-    } else if (effectiveLevel === 'zigzag') {
-      const amp = Math.max(32, Math.min(80, h * 0.22));
-      const seg = 6;
-      for (let i = 0; i < seg; i++) {
-        const x1 = startX + (i / seg) * span, x2 = startX + ((i + 1) / seg) * span;
-        const y1 = midY + (i % 2 === 0 ? -amp : amp), y2 = midY + (i % 2 === 0 ? amp : -amp);
-        for (let k = 0; k < 1; k += 0.04) ekle(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k);
+    const dogru = (x1: number, y1: number, x2: number, y2: number) => {
+      const n = Math.max(2, Math.ceil(Math.hypot(x2 - x1, y2 - y1) / 3));
+      for (let i = pts.length ? 1 : 0; i <= n; i++) ekle(x1 + ((x2 - x1) * i) / n, y1 + ((y2 - y1) * i) / n);
+    };
+    const kirik = (l: [number, number][]) => { for (let i = 1; i < l.length; i++) dogru(l[i - 1][0], l[i - 1][1], l[i][0], l[i][1]); };
+    const dalga = (amp: number, devir: number) => { for (let i = 0; i <= span; i += 3) ekle(startX + i, midY + Math.sin((i / span) * devir * Math.PI * 2) * amp); };
+    const zikzak = (seg: number, amp: number) => kirik(Array.from({ length: seg + 1 }, (_, i) => [startX + (i / seg) * span, midY + (i % 2 === 0 ? -amp : amp)] as [number, number]));
+    const R = Math.min(w, h) * 0.34;
+    switch (effectiveLevel) {
+      case 'yatay': dogru(startX, midY, endX, midY); break;
+      case 'dikey': dogru(cx, ustY, cx, altY); break;
+      case 'egik': dogru(startX + span * 0.1, altY, endX - span * 0.1, ustY); break;
+      case 'koseL': kirik([[startX + span * 0.15, ustY], [startX + span * 0.15, altY], [endX - span * 0.1, altY]]); break;
+      case 'dalgaBuyuk': dalga(Math.max(28, Math.min(80, h * 0.24)), 2); break;
+      case 'dalgaKucuk': dalga(Math.max(18, Math.min(40, h * 0.12)), 4); break;
+      case 'zikzakSeyrek': zikzak(4, Math.max(32, Math.min(90, h * 0.26))); break;
+      case 'zikzakSik': zikzak(8, Math.max(24, Math.min(60, h * 0.18))); break;
+      case 'yay': for (let i = 0; i <= span; i += 3) ekle(startX + i, midY + h * 0.18 - Math.sin((i / span) * Math.PI) * (h * 0.36)); break;
+      case 'u': {
+        const ux1 = cx - Math.min(span * 0.3, h * 0.4), ux2 = cx + Math.min(span * 0.3, h * 0.4), ur = (ux2 - ux1) / 2, uy = Math.min(altY - ur, midY);
+        dogru(ux1, ustY, ux1, uy);
+        for (let a = Math.PI; a >= 0; a -= 0.04) ekle(cx + Math.cos(a) * ur, uy + Math.sin(a) * ur);
+        dogru(ux2, uy, ux2, ustY); break;
       }
-      ekle(endX, midY + (seg % 2 === 0 ? -amp : amp));
-    } else if (effectiveLevel === 'curve') {
-      for (let i = 0; i <= span; i += 3) ekle(startX + i, midY - h * 0.12 + Math.sin((i / span) * Math.PI) * (h * 0.25));
-    } else if (effectiveLevel === 'loop') {
-      const cx = Math.floor(w * 0.5), radius = Math.min(w, h) * 0.26;
-      for (let k = 0; k <= 1; k += 0.03) ekle(startX + (cx - startX) * k, midY + radius);
-      for (let a = Math.PI / 2; a <= Math.PI / 2 + Math.PI * 2; a += 0.04) ekle(cx + Math.cos(a) * radius * -1, midY + Math.sin(a) * radius);
-      for (let k = 0; k <= 1; k += 0.03) ekle(cx + (endX - cx) * k, midY + radius);
-    } else if (effectiveLevel === 'spiral') {
-      // Dıştan içe: salyangoz dışarıdan başlar, ortadaki yaprağa gider
-      const cx = Math.floor(w * 0.5), turns = 2, maxR = Math.min(w, h) * 0.36, minR = 18;
-      const tot = Math.PI * 2 * turns;
-      for (let a = 0; a <= tot; a += 0.03) {
-        const r = maxR - (a / tot) * (maxR - minR);
-        ekle(cx + Math.cos(a + Math.PI) * r, midY + Math.sin(a + Math.PI) * r);
+      case 'basamak': {
+        const n = 4, bx = span / n, by = (altY - ustY) / n;
+        const l: [number, number][] = [[startX, altY]];
+        for (let i = 0; i < n; i++) { l.push([startX + bx * i, altY - by * (i + 1)]); l.push([startX + bx * (i + 1), altY - by * (i + 1)]); }
+        kirik(l); break;
       }
+      case 'daire': for (let a = 0; a <= Math.PI * 2 * 0.86; a += 0.03) ekle(cx + Math.cos(a + Math.PI) * R, midY + Math.sin(a + Math.PI) * R); break;
+      case 'kare': { const k = R; kirik([[cx - k, midY - k], [cx + k, midY - k], [cx + k, midY + k], [cx - k, midY + k], [cx - k, midY - k * 0.25]]); break; }
+      case 'ucgen': { const k = R * 1.1; kirik([[cx, midY - k], [cx + k, midY + k * 0.8], [cx - k, midY + k * 0.8], [cx - k * 0.45, midY - k * 0.01]]); break; }
+      case 'sekiz': {
+        // Yatay sekiz (∞): yatay telefonda da sığar
+        const ax = Math.min(span * 0.42, R * 1.6), ay = R * 0.85;
+        for (let t = 0.5; t <= 0.5 + Math.PI * 2 * 0.88; t += 0.02) ekle(cx + ax * Math.sin(t), midY + ay * Math.sin(t) * Math.cos(t) * 1.6);
+        break;
+      }
+      case 'sarmal': {
+        // Dıştan içe: salyangoz dışarıdan başlar, ortadaki yaprağa gider
+        const turns = 2, maxR = Math.min(w, h) * 0.38, minR = 18, tot = Math.PI * 2 * turns;
+        for (let a = 0; a <= tot; a += 0.03) { const r = maxR - (a / tot) * (maxR - minR); ekle(cx + Math.cos(a + Math.PI) * r, midY + Math.sin(a + Math.PI) * r); }
+        break;
+      }
+      case 'ilmek': {
+        const radius = Math.min(w, h) * 0.26;
+        for (let k = 0; k <= 1; k += 0.03) ekle(startX + (cx - startX) * k, midY + radius);
+        for (let a = Math.PI / 2; a <= Math.PI / 2 + Math.PI * 2; a += 0.04) ekle(cx + Math.cos(a) * radius * -1, midY + Math.sin(a) * radius);
+        for (let k = 0; k <= 1; k += 0.03) ekle(cx + (endX - cx) * k, midY + radius);
+        break;
+      }
+      case 'kesik': dalga(Math.max(20, Math.min(50, h * 0.14)), 1.5); break;
     }
     return pts;
   };
@@ -139,7 +189,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
     const eskiOran = samplesRef.current.length > 1 ? bestIndexRef.current / (samplesRef.current.length - 1) : 0;
     const pts = yolNoktalari(w, h);
     samplesRef.current = pts;
-    if (import.meta.env.DEV) (window as any).__cizgiYol = pts; // otomatik test için
+    (window as any).__cizgiYol = pts; // otomatik test için
     bestIndexRef.current = Math.round(eskiOran * (pts.length - 1));
 
     const yol = (to = pts.length - 1) => {
@@ -150,9 +200,10 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     // geniş yol bandı
-    yol(); ctx.lineWidth = CIZGI_GENISLIK; ctx.strokeStyle = COLORS.band; ctx.stroke();
+    // Kesik çizgi birleştirme: bant yok, yalnız noktalı kılavuz
+    if (effectiveLevel !== 'kesik') { yol(); ctx.lineWidth = CIZGI_GENISLIK; ctx.strokeStyle = COLORS.band; ctx.stroke(); }
     // ortada kesikli kılavuz çizgi
-    ctx.setLineDash([10, 12]); yol(); ctx.lineWidth = 5; ctx.strokeStyle = COLORS.line; ctx.stroke(); ctx.setLineDash([]);
+    ctx.setLineDash(effectiveLevel === 'kesik' ? [4, 16] : [10, 12]); yol(); ctx.lineWidth = effectiveLevel === 'kesik' ? 8 : 5; ctx.strokeStyle = COLORS.line; ctx.stroke(); ctx.setLineDash([]);
     cizIlerleme(ctx);
 
     setHedefPos(pts[pts.length - 1]);
@@ -181,6 +232,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
     bestIndexRef.current = 0;
     samplesRef.current = [];
     bittiRef.current = false;
+    hataRef.current = 0;
     setBitti(false);
     drawScene();
     sayInstruction(`Parmağınla ${sahne.cumle.charAt(0).toLowerCase()}${sahne.cumle.slice(1)} Çizginin üstünden git.`, 400);
@@ -188,7 +240,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [effectiveLevel, isCosmic, currentCard]);
+  }, [effectiveLevel, isCosmic, currentCard, duzey]);
 
   const handlePointer = (e: React.PointerEvent<HTMLCanvasElement>) => {
     if (bittiRef.current) return;
@@ -231,6 +283,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
       ctx.beginPath(); ctx.arc(x, y, 7, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
       VIBRATE(15);
+      hataRef.current++;
       return;
     }
     if (candIdx > curr) {
@@ -249,6 +302,7 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
         drawingRef.current = false;
         playEffect('correct');
         sayCorrect();
+        if (elleDuzey === null) { if (hataRef.current <= 8) basari(); else if (hataRef.current > 40) zorlandi(); }
         setTimeout(() => { void onAdvance(true); }, 1600);
       }
     }
@@ -270,6 +324,14 @@ const LineTracingScreen: React.FC<LineTracingScreenProps> = ({ currentCard, tota
         <div className={`font-bold text-base landscape:text-sm px-3 py-1 landscape:px-2 landscape:py-1 rounded-full shadow-lg ${isCosmic ? 'bg-cyan-900/40 text-cyan-100 border border-cyan-500/30' : 'text-white bg-white/20'}`}>
           {currentCard}/{totalCards}
         </div>
+        {!level && (
+          <div className="flex gap-1 landscape:flex-col" role="radiogroup" aria-label="Düzey">
+            {[0, 1, 2].map((d) => (
+              <button key={d} role="radio" aria-checked={duzey === d} onClick={() => setElleDuzey(d)}
+                className={`h-8 w-8 rounded-full text-sm font-black shadow ${duzey === d ? 'bg-white text-indigo-700' : 'bg-white/20 text-white'}`} aria-label={`${d + 1}. düzey`}>{d + 1}</button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="relative z-10 flex-1 flex flex-col overflow-hidden">

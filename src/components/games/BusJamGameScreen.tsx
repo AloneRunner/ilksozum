@@ -1,6 +1,8 @@
 import { sayInstruction, sayCorrect, sayWrong, sayFinished } from '../../utils/gameVoice.ts';
 import React, { useRef, useEffect, useState, useCallback } from 'react';
 import ArrowLeftIcon from '../icons/ArrowLeftIcon';
+import { useEtkilesim, dokunusMu } from '../../hooks/useEtkilesim.ts';
+import { DOKUN_TASI } from '../../data/hocaIcerik2.ts';
 import { t } from '../../i18n/index.ts';
 
 interface BusJamGameScreenProps {
@@ -66,6 +68,11 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
     const [draggedPassenger, setDraggedPassenger] = useState<number | null>(null);
     const [isLevelComplete, setIsLevelComplete] = useState(false);
     const [showWrongFeedback, setShowWrongFeedback] = useState(false);
+    // Dokunarak oynama (Öğrenci Profili › Bilgiler › Taşıma oyunlarında): yolcuya dokun, sonra otobüse dokun
+    const etkilesim = useEtkilesim();
+    const [secili, setSecili] = useState<number | null>(null);
+    const basNokta = useRef<{ x: number; y: number } | null>(null);
+    useEffect(() => { setSecili(null); }, [level]);
 
     // Ses çalma
     const playSound = useCallback((type: 'board' | 'wrong' | 'depart' | 'complete' | 'pickup') => {
@@ -297,8 +304,8 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
 
     // Sesli yönerge: her seviyede
     useEffect(() => {
-        sayInstruction('Yolcuyu aynı renkteki otobüse sürükle.', 400);
-    }, [level]);
+        sayInstruction(etkilesim === 'dokun' ? DOKUN_TASI : 'Yolcuyu aynı renkteki otobüse sürükle.', 400);
+    }, [level]); // eslint-disable-line react-hooks/exhaustive-deps
 
     // Seviye tamamlandı mı kontrol et
     useEffect(() => {
@@ -376,6 +383,14 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
+        // Dokunarak seçilmiş yolcu varsa: otobüse dokunulduysa bindir, başka yere dokunulduysa bırak
+        if (secili !== null) {
+            const otobus = buses.find(b => b.state === 'waiting' && x >= b.x && x <= b.x + 100 && y >= b.y && y <= b.y + 70);
+            setSecili(null);
+            if (otobus) { boardPassenger(secili, otobus.id); return; }
+            setPassengers(prev => prev.map(p => (p.id === secili ? { ...p, state: 'waiting' as const, x: p.originX, y: p.originY } : p)));
+        }
+
         // En yakın yolcuyu bul
         const clickedPassenger = passengers.find(p => {
             if (p.state !== 'waiting') return false;
@@ -386,6 +401,13 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
 
         if (clickedPassenger) {
             playSound('pickup');
+            basNokta.current = { x, y };
+            if (etkilesim === 'dokun') {
+                // Sürükleme yok: yolcu yerinde büyür, sıra otobüse dokunmakta
+                setSecili(clickedPassenger.id);
+                setPassengers(prev => prev.map(p => (p.id === clickedPassenger.id ? { ...p, state: 'dragging' as const } : p)));
+                return;
+            }
             setDraggedPassenger(clickedPassenger.id);
             setPassengers(prev =>
                 prev.map(p =>
@@ -394,7 +416,7 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
             );
             (e.target as HTMLElement).setPointerCapture(e.pointerId);
         }
-    }, [passengers, isLevelComplete, playSound]);
+    }, [passengers, buses, secili, etkilesim, boardPassenger, isLevelComplete, playSound]);
 
     const handlePointerMove = useCallback((e: React.PointerEvent) => {
         if (draggedPassenger === null) return;
@@ -419,6 +441,17 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
         const x = e.clientX - rect.left;
         const y = e.clientY - rect.top;
 
+        // Kısa dokunuş (sürüklemeden): yolcu seçili kalır, sonra otobüse dokunulur. Yalnız sürükleme kipinde yok.
+        if (etkilesim !== 'surukle' && basNokta.current && dokunusMu(basNokta.current, { x, y })) {
+            const id = draggedPassenger;
+            setPassengers(prev => prev.map(p => (p.id === id ? { ...p, x: p.originX, y: p.originY } : p)));
+            setDraggedPassenger(null);
+            setSecili(id);
+            basNokta.current = null;
+            return;
+        }
+        basNokta.current = null;
+
         // En yakın otobüsü bul
         const targetBus = buses.find(b => {
             if (b.state !== 'waiting') return false;
@@ -438,7 +471,7 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
             );
             setDraggedPassenger(null);
         }
-    }, [draggedPassenger, buses, boardPassenger]);
+    }, [draggedPassenger, buses, boardPassenger, etkilesim]);
 
     // Canvas çizimi
     useEffect(() => {
@@ -651,7 +684,7 @@ const BusJamGameScreen: React.FC<BusJamGameScreenProps> = ({ onBack }) => {
                 <div className="bg-white/90 backdrop-blur rounded-2xl px-6 py-3 shadow-lg text-center">
                     <div className="text-lg font-bold text-blue-600">Seviye {level}</div>
                     <div className="text-sm text-gray-600">
-                        Yolcuları aynı renkteki otobüse sürükle! 🚌
+                        {etkilesim === 'dokun' ? DOKUN_TASI : 'Yolcuları aynı renkteki otobüse sürükle!'} 🚌
                     </div>
                 </div>
             </div>

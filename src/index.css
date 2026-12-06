@@ -1578,3 +1578,15 @@ html {
   background-size: 200% 100%;
   animation: data-stream 2s linear infinite;
 }
+/* Duyusal hassasiyet › Az hareket (Öğrenci Profili): süs animasyonları ve geçişler durur.
+   Öğretimin kendisi olan hareketler (nefes balonu, mum) .hareket-gerekli ile korunur. */
+.az-hareket *:not(.hareket-gerekli):not(.hareket-gerekli *),
+.az-hareket *:not(.hareket-gerekli):not(.hareket-gerekli *)::before,
+.az-hareket *:not(.hareket-gerekli):not(.hareket-gerekli *)::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  animation-delay: 0s !important;
+  transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
+  scroll-behavior: auto !important;
+}

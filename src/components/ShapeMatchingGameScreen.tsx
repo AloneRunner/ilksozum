@@ -1,5 +1,7 @@
 import { sayInstruction, sayCorrect, sayWrong, sayFinished } from '../utils/gameVoice.ts';
 import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
+import { useEtkilesim } from '../hooks/useEtkilesim.ts';
+import { DOKUN_TASI } from '../data/hocaIcerik2.ts';
 import { t } from '../i18n/index.ts';
 
 interface ShapeMatchingGameScreenProps {
@@ -393,15 +395,19 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
     requestAnimationFrame(animate);
   }, []);
 
-  // Sesli yönerge: her seviyede
-  useEffect(() => {
-    sayInstruction('Şekilleri aynı şekildeki yuvaya sürükle.', 400);
-  }, [level]);
+  // Pointer olayları. Sürükle ya da dokun-dokun (Öğrenci Profili › Bilgiler › Taşıma oyunlarında; Hoca 2026-12-05)
+  const etkilesim = useEtkilesim();
 
-  // Pointer olayları
+  // Sesli yönerge: her seviyede (dokunma kipinde "sürükle" denmez)
+  useEffect(() => {
+    sayInstruction(etkilesim === 'dokun' ? DOKUN_TASI : 'Şekilleri aynı şekildeki yuvaya sürükle.', 400);
+  }, [level]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const [seciliId, setSeciliId] = useState<string | null>(null);
+  const basNokta = useRef({ x: 0, y: 0 });
   const handlePointerDown = useCallback((e: React.PointerEvent, shapeId: string) => {
     if (matchedIds.includes(shapeId)) return;
-
+    e.stopPropagation();
     const rect = boardRef.current?.getBoundingClientRect();
     if (!rect) return;
 
@@ -409,6 +415,7 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
     const y = ((e.clientY - rect.top) / rect.height) * 100;
     const pos = shapePositions[shapeId];
 
+    basNokta.current = { x: e.clientX, y: e.clientY };
     setDraggingId(shapeId);
     setDragOffset({ x: x - pos.x, y: y - pos.y });
     setDragPosition({ x: e.clientX, y: e.clientY });
@@ -418,7 +425,7 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
   }, [matchedIds, shapePositions, playSound]);
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
-    if (!draggingId) return;
+    if (!draggingId || etkilesim === 'dokun') return;
 
     const rect = boardRef.current?.getBoundingClientRect();
     if (!rect) return;
@@ -431,60 +438,69 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
       [draggingId]: { x: Math.max(5, Math.min(95, x)), y: Math.max(5, Math.min(95, y)) }
     }));
     setDragPosition({ x: e.clientX, y: e.clientY });
-  }, [draggingId, dragOffset]);
+  }, [draggingId, dragOffset, etkilesim]);
 
-  const handlePointerUp = useCallback(() => {
-    if (!draggingId) return;
+  const degerlendir = (id: string, shapePos: { x: number; y: number }, nokta: { x: number; y: number }) => {
+    const targetSlot = slotPositions.find((s) => s.id === id);
+    if (!targetSlot) return;
+    const dx = shapePos.x - targetSlot.x;
+    const dy = shapePos.y - targetSlot.y;
+    const dist = Math.sqrt(dx * dx + dy * dy);
 
-    const shapePos = shapePositions[draggingId];
-    const targetSlot = slotPositions.find((s) => s.id === draggingId);
+    // Snap mesafesi - yüzde olarak
+    const snapThreshold = 15;
 
-    if (targetSlot) {
-      const dx = shapePos.x - targetSlot.x;
-      const dy = shapePos.y - targetSlot.y;
-      const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist < snapThreshold) {
+      // Doğru eşleşme!
+      setShapePositions((prev) => ({ ...prev, [id]: { x: targetSlot.x, y: targetSlot.y } }));
+      setMatchedIds((prev) => [...prev, id]);
+      setScore((prev) => prev + 10 * level);
 
-      // Snap mesafesi - yüzde olarak
-      const snapThreshold = 15;
+      playSuccessSound();
+      sayCorrect();
+      createConfettiBurst(nokta.x, nokta.y);
 
-      if (dist < snapThreshold) {
-        // Doğru eşleşme!
-        setShapePositions((prev) => ({
-          ...prev,
-          [draggingId]: { x: targetSlot.x, y: targetSlot.y }
-        }));
-        setMatchedIds((prev) => [...prev, draggingId]);
-        setScore((prev) => prev + 10 * level);
+      // Tüm şekiller eşleşti mi?
+      if (matchedIds.length + 1 === levelShapes.length) {
+        setShowSuccess(true);
+        playLevelCompleteSound();
+        sayFinished('Bütün şekilleri yerleştirdin!');
 
-        playSuccessSound();
-        sayCorrect();
-        createConfettiBurst(dragPosition.x, dragPosition.y);
-
-        // Tüm şekiller eşleşti mi?
-        if (matchedIds.length + 1 === levelShapes.length) {
-          setShowSuccess(true);
-          playLevelCompleteSound();
-          sayFinished('Bütün şekilleri yerleştirdin!');
-
-          // Bir sonraki seviye
-          setTimeout(() => {
-            setShowSuccess(false);
-            setLevel((prev) => prev + 1);
-          }, 2000);
-        }
-      } else {
-        // Yanlış pozisyon - geri döndür
-        playWrongSound();
-        sayWrong();
-        setShapePositions((prev) => ({
-          ...prev,
-          [draggingId]: initialShapePositions[draggingId] || { x: 50, y: 80 }
-        }));
+        // Bir sonraki seviye
+        setTimeout(() => {
+          setShowSuccess(false);
+          setLevel((prev) => prev + 1);
+        }, 2000);
       }
+    } else {
+      // Yanlış pozisyon - geri döndür
+      playWrongSound();
+      sayWrong();
+      setShapePositions((prev) => ({ ...prev, [id]: initialShapePositions[id] || { x: 50, y: 80 } }));
     }
+  };
 
+  const handlePointerUp = (e: React.PointerEvent) => {
+    if (!draggingId) return;
+    const id = draggingId;
     setDraggingId(null);
-  }, [draggingId, shapePositions, slotPositions, matchedIds, levelShapes, dragPosition, initialShapePositions, playSuccessSound, playWrongSound, playLevelCompleteSound, createConfettiBurst, level]);
+    if (Math.hypot(e.clientX - basNokta.current.x, e.clientY - basNokta.current.y) < 10) {
+      // dokunuş: dokun-dokun kipinde seçilir, sonra yuvaya dokunulur
+      if (etkilesim !== 'surukle') setSeciliId((x) => (x === id ? null : id));
+      return;
+    }
+    if (etkilesim !== 'dokun') degerlendir(id, shapePositions[id], dragPosition);
+  };
+
+  // Dokun-dokun: seçili şekil tahtada dokunulan yere gider ve değerlendirilir
+  const tahtayaDokun = (e: React.PointerEvent) => {
+    if (!seciliId || matchedIds.includes(seciliId)) return;
+    const rect = boardRef.current?.getBoundingClientRect(); if (!rect) return;
+    const pos = { x: ((e.clientX - rect.left) / rect.width) * 100, y: ((e.clientY - rect.top) / rect.height) * 100 };
+    const id = seciliId; setSeciliId(null);
+    setShapePositions((prev) => ({ ...prev, [id]: pos }));
+    setTimeout(() => degerlendir(id, pos, { x: e.clientX, y: e.clientY }), 250);
+  };
 
   return (
     <div className="fixed inset-0 bg-gradient-to-br from-amber-100 via-orange-50 to-yellow-100 flex flex-col overflow-hidden">
@@ -531,6 +547,7 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
             `,
             touchAction: 'none'
           }}
+          onPointerDown={tahtayaDokun}
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
@@ -561,7 +578,7 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
           {/* Talimat */}
           <div className="absolute top-4 left-1/2 -translate-x-1/2 px-6 py-2 bg-white/80 rounded-full shadow-lg">
             <p className="text-amber-800 font-semibold text-sm md:text-base">
-              🎯 {t('miniGames.shapeMatching.instruction', 'Şekilleri doğru yerlere sürükle!')}
+              🎯 {etkilesim === 'dokun' ? DOKUN_TASI : t('miniGames.shapeMatching.instruction', 'Şekilleri doğru yerlere sürükle!')}
             </p>
           </div>
 
@@ -614,6 +631,7 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
 
             const isMatched = matchedIds.includes(shape.id);
             const isDragging = draggingId === shape.id;
+            const isSecili = seciliId === shape.id;
             const size = isLandscape ? Math.min(window.innerWidth * 0.12, 130) : Math.min(window.innerWidth * 0.22, 120);
 
             return (
@@ -626,9 +644,9 @@ const ShapeMatchingGameScreen: React.FC<ShapeMatchingGameScreenProps> = ({ onBac
                   transform: `translate(-50%, -50%) ${isDragging ? 'scale(1.1)' : 'scale(1)'}`,
                   width: size,
                   height: size,
-                  filter: isDragging ? 'drop-shadow(0 8px 16px rgba(0,0,0,0.4))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))',
+                  filter: isSecili ? 'drop-shadow(0 0 12px rgba(14,165,233,1)) drop-shadow(0 0 4px rgba(14,165,233,.9))' : isDragging ? 'drop-shadow(0 8px 16px rgba(0,0,0,0.4))' : 'drop-shadow(0 4px 8px rgba(0,0,0,0.2))',
                   willChange: isDragging ? 'transform, left, top' : 'auto',
-                  transition: isDragging ? 'none' : 'transform 0.15s ease-out, filter 0.15s ease-out'
+                  transition: isDragging ? 'none' : 'transform 0.15s ease-out, filter 0.15s ease-out, left 0.25s ease-out, top 0.25s ease-out'
                 }}
                 onPointerDown={(e) => handlePointerDown(e, shape.id)}
               >

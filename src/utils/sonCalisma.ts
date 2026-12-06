@@ -1,12 +1,14 @@
 // Öğrencinin kaldığı yer (Gökhan Hoca, 2026-11-14: "her öğrencinin adı, seviyesi, yaşı olsun; kaldığı yer").
 // Oyun çerçevesi, aşamalı çalışma ve klasik etkinlikler açılınca yazılır; ana menüdeki öğrenci kartı okur.
+// 2026-12-05: menüden açılan öğenin beceri ve öğe anahtarı da tutulur; kart "▶ Devam et" ile o öğeyi açar.
 const aktifProfil = (): string => { try { return JSON.parse(localStorage.getItem('activeProfileId_v1') || 'null') || 'misafir'; } catch { return 'misafir'; } };
 
-export interface SonCalisma { ad: string; t: number }
+export interface SonCalisma { ad: string; t: number; beceri?: string; oge?: string }
 
-export const sonCalismaYaz = (ad: string | undefined) => {
+/** konum: menü öğesi (beceri + öğe anahtarı) biliniyorsa; "Devam et" onu açar */
+export const sonCalismaYaz = (ad: string | undefined, konum?: { beceri?: string; oge?: string }) => {
   if (!ad) return;
-  try { localStorage.setItem(`sonCalisma_${aktifProfil()}`, JSON.stringify({ ad, t: Date.now() })); } catch { /* yok say */ }
+  try { localStorage.setItem(`sonCalisma_${aktifProfil()}`, JSON.stringify({ ad, t: Date.now(), ...konum })); } catch { /* yok say */ }
 };
 
 export const sonCalismaOku = (profilId: string): SonCalisma | null => {

@@ -3,6 +3,7 @@ import React, { useRef, useEffect, useState, useCallback } from 'react';
 import { t } from '../../i18n/index.ts';
 import { getMutedState, speak } from '../../services/speechService.ts';
 import { titret } from '../../utils/titresim.ts';
+import SilmeOyunu, { TemaSecici, type SilmeTema } from './SilmeOyunu.tsx';
 
 interface SheepGameScreenProps {
   onBack: () => void;
@@ -35,6 +36,22 @@ const KOYUNLAR = [
   { ad: 'kara koyun', ic: '#6B6B73', dis: '#35353B', kivrim: 'rgba(20,20,24,0.6)', yumak: '#45454C' },
 ];
 
+// Çeşitlilik (Gökhan Hoca, 2026-12-05: "koyun kırkma hep aynı şekilde yapılıyor, değişik bir biçim gelmeli"):
+// her koyunda boy, yön, yün biçimi değişir (Kaan: "değiştirebilirsin koyunu"); araç sırayla makine, makas.
+// Makas: sürüklemek kesmez, her dokunuş bir tutam keser ("çıt") — hedefe dokunma çalışılır.
+type Arac = 'makine' | 'makas';
+type YunBicimi = 'kivircik' | 'uzun' | 'benekli';
+interface Cesit { boy: number; ayna: boolean; yun: YunBicimi; arac: Arac; tohum: number }
+const cesitKur = (no: number): Cesit => ({
+  boy: [0.85, 1, 1.1][Math.floor(Math.random() * 3)],
+  ayna: Math.random() < 0.5,
+  yun: (['kivircik', 'uzun', 'benekli'] as const)[Math.floor(Math.random() * 3)],
+  arac: no % 2 === 1 ? 'makas' : 'makine',
+  tohum: 1 + Math.floor(Math.random() * 230000),
+});
+const MAKAS_KAT = 1.15;    // makasın bir dokunuşta kestiği alan (makine yarıçapının katı); koyun başına ~10-15 dokunuş
+const MAKAS_BITIS = 86;    // dokunarak son kırıntıları aratmayalım
+
 // Koyunun çizim ölçüleri (ölçek 1'de, koyun merkezine göre)
 const GOVDE = { rx: 125, ry: 92, dx: 25, dy: 0 };   // gövde elipsi (merkez sağa kaydırılmış, kafa solda)
 const BITIS = 92;                                    // yüzde: kalanı biz temizleriz (son pikselleri aratma)
@@ -61,8 +78,13 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
   const [woolParticles, setWoolParticles] = useState<WoolParticle[]>([]);
   const [yumaklar, setYumaklar] = useState<string[]>([]);
   const [meee, setMeee] = useState(false);
+  const [tema, setTema] = useState<SilmeTema>('koyun');
+  const temaSec = (t: SilmeTema) => { motorRef.current?.durdur(); motorRef.current = null; setIsCutting(false); setTema(t); };
 
   const [olcek, setOlcek] = useState(1);
+  const [cesit, setCesit] = useState<Cesit>(() => cesitKur(0));
+  const cesitRef = useRef(cesit);
+  cesitRef.current = cesit;
 
   const koyun = KOYUNLAR[koyunNo % KOYUNLAR.length];
 
@@ -173,8 +195,8 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
   }, [playSound]);
 
   useEffect(() => {
-    sayInstruction('Parmağını koyunun yününde gezdir.', 500);
-  }, []);
+    sayInstruction(cesit.arac === 'makas' ? 'Koyunu kırk.' : 'Parmağını koyunun yününde gezdir.', 500);
+  }, [cesit]);
 
   // Görünen yün pikseli say (seyrek örnekleme)
   const yunSay = (ctx: CanvasRenderingContext2D, w: number, h: number) => {
@@ -194,9 +216,10 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
     canvas.height = h;
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return;
-    const s = Math.min(1, (w - 30) / 420);
+    const c = cesitRef.current;
+    const s = Math.min((w - 30) / 420, (h - 90) / 300, 1.4 * c.boy); // tablette büyük, telefonda ekrana sığar
     setOlcek(s);
-    const cx = w / 2 + GOVDE.dx * s;
+    const cx = w / 2 + (c.ayna ? -1 : 1) * GOVDE.dx * s;
     const cy = h / 2 + 30 + GOVDE.dy * s;
     merkezRef.current = { x: w / 2, y: h / 2 + 30, s };
     const rx = GOVDE.rx * s, ry = GOVDE.ry * s;
@@ -204,13 +227,17 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
 
     ctx.clearRect(0, 0, w, h);
     // Rastgele ama her seferinde aynı görünüm için basit tohum
-    let tohum = 11 + koyunNo * 7;
+    let tohum = c.tohum;
     const rnd = () => (tohum = (tohum * 9301 + 49297) % 233280) / 233280;
 
+    // Benekli: gövdede 3 koyu leke (lekeye düşen yün topları koyu renkte)
+    const lekeler = c.yun === 'benekli' ? Array.from({ length: 3 }, () => { const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.55; return { x: cx + Math.cos(a) * rx * r, y: cy + Math.sin(a) * ry * r, r: (38 + rnd() * 18) * s }; }) : [];
+    const LEKE = koyunNo % KOYUNLAR.length === 3 ? ['#F1F2F4', '#C9CDD3'] : ['#7A5A3A', '#4E3826'];
     const top = (x: number, y: number, r: number) => {
+      const lekede = lekeler.some((l) => Math.hypot(l.x - x, l.y - y) < l.r);
       const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
-      g.addColorStop(0, renk.ic);
-      g.addColorStop(1, renk.dis);
+      g.addColorStop(0, lekede ? LEKE[0] : renk.ic);
+      g.addColorStop(1, lekede ? LEKE[1] : renk.dis);
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fillStyle = g;
@@ -231,20 +258,22 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
       const a = (i / kenar) * Math.PI * 2;
       top(cx + Math.cos(a) * rx * 0.86, cy + Math.sin(a) * ry * 0.84, (22 + rnd() * 8) * s);
     }
-    // İç toplar (kıvırcık doku)
-    for (let i = 0; i < 70; i++) {
+    // İç toplar (kıvırcık doku); uzun yünde az ve iri
+    const uzun = c.yun === 'uzun';
+    for (let i = 0; i < (uzun ? 34 : 70); i++) {
       const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.8;
-      top(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, (16 + rnd() * 10) * s);
+      top(cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r, (uzun ? 24 + rnd() * 14 : 16 + rnd() * 10) * s);
     }
-    // Kıvrımlar
+    // Kıvrımlar; uzun yünde aşağı sarkan dalgalı tutamlar
     ctx.strokeStyle = renk.kivrim;
     ctx.lineWidth = 2 * s;
     ctx.lineCap = 'round';
-    for (let i = 0; i < 55; i++) {
+    for (let i = 0; i < (uzun ? 40 : 55); i++) {
       const a = rnd() * Math.PI * 2, r = Math.sqrt(rnd()) * 0.85;
       const x = cx + Math.cos(a) * rx * r, y = cy + Math.sin(a) * ry * r;
       ctx.beginPath();
-      ctx.arc(x, y, (5 + rnd() * 4) * s, rnd() * Math.PI, rnd() * Math.PI + Math.PI * 1.3);
+      if (uzun) { ctx.moveTo(x, y); ctx.bezierCurveTo(x + 8 * s, y + 8 * s, x - 8 * s, y + 16 * s, x + 2 * s, y + 24 * s); }
+      else ctx.arc(x, y, (5 + rnd() * 4) * s, rnd() * Math.PI, rnd() * Math.PI + Math.PI * 1.3);
       ctx.stroke();
     }
 
@@ -255,14 +284,15 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
     setIsWon(false);
     setWoolParticles([]);
     setTimeout(() => playSound('bleat'), 500);
-  }, [koyunNo, playSound]);
+  }, [koyunNo, cesit, playSound]);
 
   useEffect(() => {
+    if (tema !== 'koyun') return; // başka temadan dönünce yün yeniden çizilir
     const timer = setTimeout(initGame, 150);
     const onResize = () => { if (!bittiRef.current) initGame(); };
     window.addEventListener('resize', onResize);
     return () => { clearTimeout(timer); window.removeEventListener('resize', onResize); };
-  }, [initGame]);
+  }, [initGame, tema]);
 
   // --- Yün parçacıkları (yere süzülür, kaybolur) ---
   useEffect(() => {
@@ -304,6 +334,22 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
     setTimeout(() => { speak('Koyun tertemiz oldu!').catch(() => { /* yoksay */ }); }, 1600);
   }, [koyunNo, playSound, meele, motorDurdur]);
 
+  // Makas sesi: kısa, keskin "çıt"
+  const makasSesi = useCallback(() => {
+    if (getMutedState()) return;
+    try {
+      if (!audioContextRef.current) audioContextRef.current = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const ctx = audioContextRef.current; if (ctx.state === 'suspended') void ctx.resume();
+      const now = ctx.currentTime, n = Math.floor(ctx.sampleRate * 0.05);
+      const buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const src = ctx.createBufferSource(); src.buffer = buf;
+      const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = 2500;
+      const g = ctx.createGain(); g.gain.value = 0.35;
+      src.connect(f); f.connect(g); g.connect(ctx.destination); src.start(now);
+    } catch { /* yoksay */ }
+  }, []);
+
   const performCut = useCallback((clientX: number, clientY: number) => {
     const canvas = canvasRef.current;
     if (!canvas || bittiRef.current) return;
@@ -319,7 +365,8 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
 
     // Yün var mı? (boşlukta kesince parçacık/ses yok)
     const px = ctx.getImageData(Math.max(0, Math.min(canvas.width - 1, Math.round(x))), Math.max(0, Math.min(canvas.height - 1, Math.round(y))), 1, 1).data[3];
-    const r = KESME_YARICAP * merkezRef.current.s + 6;
+    const makas = cesitRef.current.arac === 'makas';
+    const r = (KESME_YARICAP * merkezRef.current.s + 6) * (makas ? MAKAS_KAT : 1);
     ctx.globalCompositeOperation = 'destination-out';
     const gradient = ctx.createRadialGradient(x, y, 0, x, y, r);
     gradient.addColorStop(0, 'rgba(0,0,0,1)');
@@ -356,12 +403,12 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
       titret('hafif', 110);
     }
 
-    // İlerleme: her 4 kesimde bir ölç (getImageData pahalı)
-    if (++kesimSayacRef.current % 4 === 0) {
+    // İlerleme: her 4 kesimde bir ölç (getImageData pahalı); makasta her dokunuşta
+    if (makas || ++kesimSayacRef.current % 4 === 0) {
       const kalan = yunSay(ctx, canvas.width, canvas.height);
       const p = Math.min(100, Math.max(0, (1 - kalan / ilkYunRef.current) * 100));
       setProgress(p);
-      if (p >= BITIS) bitir(ctx, canvas.width, canvas.height);
+      if (p >= (makas ? MAKAS_BITIS : BITIS)) bitir(ctx, canvas.width, canvas.height);
     }
   }, [motorYuk, bitir]);
 
@@ -369,6 +416,14 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
     if (isWon) return;
     e.preventDefault();
     setIsCutting(true);
+    if (cesit.arac === 'makas') {
+      makasSesi(); titret('hafif', 0);
+      const rect = containerRef.current?.getBoundingClientRect();
+      if (rect) setCursorPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+      lastCutPosRef.current = { x: -999, y: -999 };
+      performCut(e.clientX, e.clientY);
+      return;
+    }
     motorBaslat();
     const rect = containerRef.current?.getBoundingClientRect();
     if (rect) {
@@ -377,15 +432,15 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
     }
     performCut(e.clientX, e.clientY);
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-  }, [isWon, performCut, motorBaslat]);
+  }, [isWon, performCut, motorBaslat, cesit, makasSesi]);
 
   const handlePointerMove = useCallback((e: React.PointerEvent) => {
     const rect = containerRef.current?.getBoundingClientRect();
     if (rect) setCursorPos({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-    if (!isCutting || isWon) return;
+    if (!isCutting || isWon || cesit.arac === 'makas') return; // makas sürüklemekle kesmez
     e.preventDefault();
     performCut(e.clientX, e.clientY);
-  }, [isCutting, isWon, performCut]);
+  }, [isCutting, isWon, performCut, cesit]);
 
   const handlePointerUp = useCallback(() => {
     setIsCutting(false);
@@ -397,10 +452,13 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
     const kalan = yunSay(ctx, canvas.width, canvas.height);
     const p = Math.min(100, Math.max(0, (1 - kalan / ilkYunRef.current) * 100));
     setProgress(p);
-    if (p >= BITIS) bitir(ctx, canvas.width, canvas.height);
+    if (p >= (cesitRef.current.arac === 'makas' ? MAKAS_BITIS : BITIS)) bitir(ctx, canvas.width, canvas.height);
   }, [bitir, motorDurdur]);
 
-  const sonrakiKoyun = () => setKoyunNo(n => n + 1);
+  const sonrakiKoyun = () => { setCesit(cesitKur(koyunNo + 1)); setKoyunNo(n => n + 1); };
+
+  // Aynı mekanikle iki tema daha (Hoca A8): Arabayı Yıka, Camı Sil
+  if (tema !== 'koyun') return <SilmeOyunu tema={tema} onBack={onBack} onTema={temaSec} />;
 
   const mutlu = isWon ? 'bitti' : progress > 50 ? 'gulumse' : 'normal';
   const s = olcek;
@@ -432,7 +490,8 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
           </svg>
         </button>
-        <h1 className="text-xl font-bold text-white drop-shadow-lg">🐑 {t('miniGames.sheepShearing.title', 'Koyun Kırkma')}</h1>
+        <h1 className="sr-only">{t('miniGames.sheepShearing.title', 'Koyun Kırkma')}</h1>
+        <TemaSecici tema="koyun" onSec={temaSec} />
         <button onClick={initGame} className="p-3 rounded-full bg-white/90 shadow-lg" aria-label="Baştan">
           <svg className="w-6 h-6 text-green-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
@@ -453,6 +512,7 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
       <div className="absolute inset-0 pointer-events-none z-10" style={{ transform: 'translateY(30px)' }}>
         <div className="absolute left-1/2 top-1/2" style={{ width: 400 * s, height: 320 * s, marginLeft: -200 * s, marginTop: -160 * s }}>
           <svg viewBox="-200 -160 400 320" width={400 * s} height={320 * s} className={isWon ? 'animate-[zipla_0.6s_ease-in-out_3]' : ''} style={{ overflow: 'visible' }}>
+            <g transform={cesit.ayna ? 'scale(-1,1)' : undefined}>
             <defs>
               <radialGradient id="ten" cx="45%" cy="40%" r="65%">
                 <stop offset="0%" stopColor="#ffd9cf" />
@@ -506,8 +566,9 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
                   <path d={mutlu === 'normal' ? 'M-5 50 q8 4 16 0' : 'M-9 48 q12 12 24 0'} stroke="#7a2f2f" strokeWidth="3.5" fill="none" strokeLinecap="round" />
                 )}
               </g>
-              {meee && <text x="-70" y="-60" fontSize="30" fontWeight="bold" fill="#fff" stroke="#6b7280" strokeWidth="1">Meee!</text>}
             </g>
+            </g>
+            {meee && <text x={cesit.ayna ? 130 : -220} y="-90" fontSize="30" fontWeight="bold" fill="#fff" stroke="#6b7280" strokeWidth="1">Meee!</text>}
           </svg>
         </div>
       </div>
@@ -533,14 +594,27 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
         className="absolute z-30 rounded-full"
         style={{
           width: 100 * s, height: 110 * s,
-          left: `calc(50% - ${(150 + 50) * s}px)`,
+          left: cesit.ayna ? `calc(50% + ${(150 - 50) * s}px)` : `calc(50% - ${(150 + 50) * s}px)`,
           top: `calc(50% + 30px - ${(30 + 55) * s}px)`,
           background: 'transparent',
         }}
       />
 
       {/* Tıraş makinesi imleci (çalışırken titrer) */}
-      {!isWon && (
+      {!isWon && cesit.arac === 'makas' && (
+        <div className="absolute pointer-events-none z-30" style={{ left: cursorPos.x - 26, top: cursorPos.y - 26 }}>
+          <div key={progress} className="animate-[makas_0.18s_ease-out]">
+            <svg width="52" height="70" viewBox="0 0 52 70" aria-hidden="true">
+              <path d="M22 4 L28 40" stroke="#94a3b8" strokeWidth="6" strokeLinecap="round" />
+              <path d="M30 4 L24 40" stroke="#cbd5e1" strokeWidth="6" strokeLinecap="round" />
+              <circle cx="26" cy="36" r="3" fill="#475569" />
+              <circle cx="16" cy="54" r="11" fill="none" stroke="#ef4444" strokeWidth="6" />
+              <circle cx="36" cy="54" r="11" fill="none" stroke="#ef4444" strokeWidth="6" />
+            </svg>
+          </div>
+        </div>
+      )}
+      {!isWon && cesit.arac === 'makine' && (
         <div className="absolute pointer-events-none z-30" style={{ left: cursorPos.x - 22, top: cursorPos.y - 8 }}>
           <div className={isCutting ? 'animate-[titre_0.05s_linear_infinite]' : ''}>
             <svg width="44" height="80" viewBox="0 0 44 80">
@@ -601,6 +675,7 @@ const SheepGameScreen: React.FC<SheepGameScreenProps> = ({ onBack }) => {
         @keyframes zipla { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-28px); } }
         @keyframes sallan { 0%, 100% { transform: rotate(0deg); } 50% { transform: rotate(-12deg); } }
         @keyframes titre { 0% { transform: translate(0,0); } 25% { transform: translate(1px,-1px); } 50% { transform: translate(-1px,1px); } 75% { transform: translate(1px,1px); } 100% { transform: translate(0,0); } }
+        @keyframes makas { 0% { transform: scaleX(1.25); } 100% { transform: scaleX(1); } }
         @keyframes dus { 0% { transform: translateY(-120px); opacity: 0; } 100% { transform: translateY(0); opacity: 1; } }
         .animate-bounce-in { animation: bounce-in 0.5s ease-out; }
       `}</style>

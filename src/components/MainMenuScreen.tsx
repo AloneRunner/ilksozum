@@ -1,3 +1,4 @@
+import { molaDurumu, molaBitir } from '../utils/molaSayaci.ts';
 import React from "react";
 import { createPortal } from "react-dom";
 import { useAppContext } from '../contexts/AppContext.ts';
@@ -24,6 +25,8 @@ import NumberIcon from "./icons/NumberIcon.tsx";
 import GameIcon from "./icons/GameIcon.tsx";
 import OgrenciKarti from "./OgrenciKarti.tsx";
 type MainMenuCategory =
+  | `devam|${string}`
+  | "gorselProgram"
   | "letterSound"
   | "objectCategories"
   | "objectCategoriesIntl"
@@ -143,21 +146,24 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
         
         {isTr ? (
           <>
-            {/* Duyurular 9.6 (2026-11-29): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
+            {/* Duyurular 9.7 (2026-12-06): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Ana menü:</b> Gökhan Hoca’nın önerisiyle 12 kart: Matematik, Duygular, Sosyal Beceriler, Müzik ve Ritim, Sosyal Öyküler, Günlük Yaşam ve diğerleri. <b>İfade Kartları</b> en üstte.
+              <b>YENİ — Öğrenci Profili:</b> Her öğrenciye hedefler, gelişim grafikleri, ödül yıldızları ve öğretmenin hazırladığı <b>Bugünün Programı</b>. Ayarlar öğretmen kilidiyle korunur.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — 12 öykü:</b> Okul, park, restoran, misafirlik, misafir, araba yolculuğu; paylaşma, “Alabilir miyim?”, yardım isteme, hayır deme, kaybedince devam etme, lütfen ve teşekkür.
+              <b>YENİ — Kendine Bakım:</b> 19 rutin adım adım: yıkanma, giyinme (bağcık dahil), yemek, sofra kurma, yatak toplama.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Günlük Yaşam:</b> Yüz yıkama, saç tarama, burun silme, ayakkabı ve tişört giyme rutinleri.
+              <b>YENİ — Güvenlik ve öyküler:</b> Kaybolursam, Yoldan Geçerim, Tanımadığım Biri, Yardım İstesem, Vücudum Benim, Bu Tehlikeli mi?; Doğum Günü, Otobüse Biniyorum; kendi fotoğrafınız ve sesinizle <b>Kendi Öykülerim</b>.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Matematik ve Duygular:</b> Çıkarma, Sayı ve Nesne, Hangi Sayı Büyük?; <b>Bugün Nasılım?</b> ve balonla <b>Nefes Al</b>. Müzik ve Ritim’de <b>Ritim Taklit</b>.
+              <b>YENİ — Duygular ve Mola Köşesi:</b> <b>Onun Aklından Ne Geçiyor?</b> (zihin kuramı), Beni Taklit Et; mola sayacı, Duyguma Göre Mola, 4 çeşit nefes, Sakin Sesler.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Neresi ağrıyor?:</b> Vücut haritası insan gibi; erkek ya da kız seçilir. Bekle ve Bas’ta kum saati.
+              <b>YENİ — Matematik, Okuma, Müzik:</b> Rakam ve Sayı Eşleştirme, Örüntü, Cümleyi Oku Resmi Bul, Okudum Anladım; Çalgıları Tanı, Çalgı Çal, Şarkılar; Dinle, Bul’da gerçek hayvan ve araç sesleri; Kes, Yapıştır, Sırala yazdırma.
+            </p>
+            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
+              <b>YENİ — Her çocuğa göre:</b> Öğrenci Profili’nde duyusal hassasiyet (efekt sesi, kutlama, ekran hareketi) ve sürükle/dokun seçimi.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>Özel eğitimcilerin önerisi:</b> <b>Ayarlar › Yanlışta kavramı olumsuzla</b> açılınca yanlışta "Hayır, bu atkı kısa." yerine "Hayır, bu atkı uzun değil." denir.
@@ -232,6 +238,7 @@ const TesekkurNotu: React.FC = () => getCurrentLanguage() !== 'tr' ? null : (
 const BilgiDugmeleri: React.FC<{ theme?: string }> = () => {
   const [acik, setAcik] = React.useState<null | 'duyuru' | 'ses'>(null);
   const [sesYok, setSesYok] = React.useState(false);
+  React.useEffect(() => { if (molaDurumu().suresiz) molaBitir(); }, []); // süresiz mola ana menüye dönünce biter, sonraki molada süre yeniden sorulur
   React.useEffect(() => { let iptal = false; turkceSesVarMi().then((v) => { if (!iptal) setSesYok(!v); }); return () => { iptal = true; }; }, []);
   return (
     <>
@@ -353,7 +360,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         onRastgele={rastgeleGoster ? onStartRandomMode : undefined}
         onMola={() => kartSec(mola.id)}
         onIfade={() => onSelectCategory("ifade")}
-        ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} /> : undefined}
+        ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} onDevam={(b, g) => onSelectCategory(`devam|${b}|${g}`)} onGorselProgram={() => onSelectCategory('gorselProgram')} /> : undefined}
         ebeveyn={[
           { id: 'tips', emoji: '💡', label: 'İpuçları', onClick: onSelectParentTips },
           ...(onSelectWorksheets ? [{ id: 'sheets', emoji: '🖨️', label: 'Çalışma Kâğıtları', onClick: onSelectWorksheets }] : []),
@@ -374,10 +381,10 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   return (
     <div className="flex flex-col items-center justify-start h-full max-w-lg landscape:max-w-5xl mx-auto p-4 sm-landscape:p-2 animate-fade-in">
       <div
-        className={`w-full text-center mb-4 landscape:mb-2 ${titleWrapperClass} ${titleWrapperOpacityClass}`}
+        className={`w-full text-center mb-4 landscape:mb-2 sm-landscape:!py-1 ${titleWrapperClass} ${titleWrapperOpacityClass}`}
       >
         <p
-          className={`text-lg landscape:text-base sm-landscape:text-sm font-semibold mb-1 ${subtitleColorClass} ${subtitleExtras}`}
+          className={`text-lg landscape:text-base sm-landscape:hidden font-semibold mb-1 ${subtitleColorClass} ${subtitleExtras}`}
         >
           {t("menu.hello", "Merhaba")}
           <span
@@ -410,13 +417,16 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           </>
         )}
         <div className={`relative space-y-4 ${gridPadding}`}>
-          {onOgrenciler && <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} />}
+          {/* yatay telefonda öğrenci ve İfade Kartları yan yana; 12 kart ekranda görünsün (2026-12-03) */}
+          <div className="space-y-4 sm-landscape:space-y-0 sm-landscape:grid sm-landscape:grid-cols-[3fr_2fr] sm-landscape:items-start sm-landscape:gap-2">
+          {onOgrenciler && <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} onDevam={(b, g) => onSelectCategory(`devam|${b}|${g}`)} onGorselProgram={() => onSelectCategory('gorselProgram')} />}
 
           {/* İfade Kartları: kartların başında tam genişlikte (Gökhan Hoca 2026-11-29: "normal kartlar kısmına alınsın") */}
           <button onClick={() => onSelectCategory("ifade")} className="w-full flex items-center gap-3 rounded-3xl bg-white/90 border border-white px-4 py-3 shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 active:scale-95 transition text-left">
             <span className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-300 to-purple-400 flex items-center justify-center text-3xl shadow-inner" aria-hidden="true">💬</span>
             <span className="flex flex-col"><span className="text-[15px] font-black leading-tight text-slate-800">İfade Kartları</span><span className="text-[11px] text-slate-500">Kartlara dokun, cümle kur</span></span>
           </button>
+          </div>
 
           {/* Öğrenme alanları: 12 kart, telefonda 3, yatayda 6 sütun (Hoca: "kartları biraz küçültün") */}
           <div className="grid grid-cols-3 landscape:grid-cols-6 gap-2">

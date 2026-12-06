@@ -339,12 +339,12 @@ export const soundImitationImages: ImageMetadata[] = [
     imageUrl: '/images/873.png',
     audioKeys: {
       default: 'dusme',
-      label_tr: 'ah / uf',
+      label_tr: 'Ay, acıdı!',
       label_en: 'ouch',
       label_de: 'aua',
       label_nl: 'au',
       label_fr: 'aïe',
-      label_az: 'ah / uf'
+      label_az: 'ay, ağrıdı!'
     },
     tags: { category: 'Duyular', level: 1 }
   },

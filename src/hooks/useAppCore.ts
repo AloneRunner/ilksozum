@@ -1,5 +1,9 @@
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
+import { ogretmenIzni, kilitTazele } from '../ui/OgretmenKilidi.tsx';
+import { etkinlikKapat } from '../utils/raporKayit.ts';
+import { profilSekmesiIste } from '../components/ogrenci/sekme.ts';
+import { programaDonusKur, programaDonusVar } from '../utils/ogretmenProgrami.ts';
 import { App as CapacitorApp } from '@capacitor/app';
 import { useSettings } from './useSettings.ts';
 import { useProfile } from './useProfile.ts';
@@ -12,9 +16,36 @@ import { t } from '../i18n';
 import { initializeRevenueCat } from '../services/monetizationService.ts';
 import { setMutedState } from '../services/speechService.ts';
 
+const YETISKIN_EKRANLARI = new Set<ScreenState>([
+    ScreenState.Settings, ScreenState.ParentReport, ScreenState.ProfileSelection,
+    ScreenState.ActivityManagement, ScreenState.BannedImages, ScreenState.OgrenciProfili,
+]);
+const MENU_EKRANLARI = new Set<ScreenState>([
+    ScreenState.MainMenu, ScreenState.SkillMenu, ScreenState.ConceptActivitiesMenu, ScreenState.ObjectCategoriesMenu,
+]);
+
 export const useAppCore = () => {
     // --- Core Navigation State ---
-    const [screenState, setScreenState] = useState<ScreenState>(ScreenState.Loading);
+    const [screenState, _setScreenState] = useState<ScreenState>(ScreenState.Loading);
+    // Öğretmen kilidi (Gökhan Hoca, 2026-12-05): yetişkin ekranlarına hangi yoldan gidilirse gidilsin sorulur.
+    // Yetişkin alanının içinde dolaşırken (Ayarlar → Etkinlik Yönetimi → Ayarlar) yeniden sorulmaz.
+    const ekranRef = useRef<ScreenState>(ScreenState.Loading);
+    const setScreenState = useCallback((s: ScreenState) => {
+        // Bugünün Programı'ndan açılan etkinlikten menüye dönülürken programa dönülür
+        if (MENU_EKRANLARI.has(s) && programaDonusVar()) { programaDonusKur(false); s = ScreenState.GorselProgram; }
+        else if (s === ScreenState.MainMenu || YETISKIN_EKRANLARI.has(s)) programaDonusKur(false);
+        const git = () => {
+            // Menüye dönünce açık etkinlik kapanır (kayıt yazmayan ekranlar için süreli kısa kayıt, yardım düzeyi penceresi)
+            if (MENU_EKRANLARI.has(s) || YETISKIN_EKRANLARI.has(s) || s === ScreenState.GorselProgram) etkinlikKapat();
+            ekranRef.current = s; _setScreenState(s);
+        };
+        if (!YETISKIN_EKRANLARI.has(s)) {
+            if (YETISKIN_EKRANLARI.has(ekranRef.current)) kilitTazele(); // alandan çıkış: kısa süre açık kalır
+            git(); return;
+        }
+        if (YETISKIN_EKRANLARI.has(ekranRef.current)) { kilitTazele(); git(); return; }
+        ogretmenIzni().then((ok) => { if (ok) git(); });
+    }, []);
     const [previousScreen, setPreviousScreen] = useState<ScreenState>(ScreenState.MainMenu);
     const [activeTab, _setActiveTab] = useState<Tab>(Tab.Activities);
     const [activeConceptTab, setActiveConceptTab] = useState('Renk ve Şekil');
@@ -74,7 +105,9 @@ export const useAppCore = () => {
                     showPremiumToast();
                     return;
                 }
-                setScreenState(ScreenState.ParentReport);
+                // Raporlar yetişkin alanı: kilit vazgeçilirse sekme de değişmesin
+                _setActiveTab(activeTab);
+                ogretmenIzni().then((ok) => { if (ok) { _setActiveTab(Tab.Rewards); profilSekmesiIste('gelisim'); setScreenState(ScreenState.OgrenciProfili); } });
                 break;
             case Tab.Activities:
             default:
@@ -136,6 +169,7 @@ export const useAppCore = () => {
                 break;
             case ScreenState.CommunicationSubCategory: setScreenState(ScreenState.CommunicationMenu); break;
             case ScreenState.ParentReport: setScreenState(ScreenState.Achievements); break;
+            case ScreenState.OgrenciProfili: setScreenState(ScreenState.MainMenu); break;
             case ScreenState.ProfileSelection:
                 if(profile.profiles.length > 0) setScreenState(ScreenState.MainMenu);
                 else CapacitorApp.exitApp();

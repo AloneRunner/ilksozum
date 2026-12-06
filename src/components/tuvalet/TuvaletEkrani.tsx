@@ -131,9 +131,10 @@ const TuvaletEkrani: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
         <div className="flex-1 min-h-0 overflow-y-auto">
           {sekme === 'adim' && (
-            <div className="h-full flex flex-col items-center gap-3">
+            <div className="h-full flex flex-col sm-landscape:flex-row-reverse sm-landscape:justify-center sm-landscape:gap-5 items-center gap-3">
+              <div className="contents sm-landscape:flex sm-landscape:flex-col sm-landscape:items-center sm-landscape:gap-3">
               <div className="flex gap-1.5">{ADIMLAR.map((_, i) => <span key={i} className={`w-3 h-3 rounded-full ${i <= adim ? 'bg-emerald-400' : 'bg-slate-200'}`} />)}</div>
-              <Kart key={adim} url={ADIMLAR[adim].url} ok={ADIMLAR[adim].ok} className="w-full max-w-xs aspect-square" />
+              <Kart key={adim} url={ADIMLAR[adim].url} ok={ADIMLAR[adim].ok} className="w-full max-w-xs aspect-square sm-landscape:hidden" />
               <div className="text-3xl font-black text-slate-800 text-center"><span className="text-sky-500 mr-2">{adim + 1}.</span>{ADIMLAR[adim].yazi}</div>
               <div className="flex gap-3">
                 <button onClick={() => setAdim(Math.max(0, adim - 1))} disabled={adim === 0} className="px-5 py-4 rounded-3xl bg-white shadow text-2xl font-black disabled:opacity-30 active:scale-95">◀</button>
@@ -142,17 +143,21 @@ const TuvaletEkrani: React.FC<{ onBack: () => void }> = ({ onBack }) => {
               </div>
               {adim + 1 === ADIMLAR.length && <button onClick={() => setAdim(0)} className="text-sm font-bold text-slate-500 underline">Baştan başla</button>}
               <p className="text-xs text-slate-500 text-center max-w-sm">Kartları tuvalette çocuğunuzla birlikte adım adım gösterebilirsiniz. Her adımda "Yaptım"a basın.</p>
+              </div>
+              <Kart key={`y${adim}`} url={ADIMLAR[adim].url} ok={ADIMLAR[adim].ok} className="hidden sm-landscape:block shrink-0 h-[62vh] aspect-square" />
             </div>
           )}
 
           {sekme === 'oyku' && (
-            <div className="h-full flex flex-col items-center gap-3">
-              <Kart url={OYKU[sayfa].url} className="w-full max-w-xs aspect-square" />
+            <div className="h-full flex flex-col sm-landscape:flex-row sm-landscape:justify-center sm-landscape:gap-5 items-center gap-3">
+              <Kart url={OYKU[sayfa].url} className="w-full max-w-xs aspect-square sm-landscape:w-auto sm-landscape:max-w-none sm-landscape:h-[62vh] shrink-0" />
+              <div className="contents sm-landscape:flex sm-landscape:flex-col sm-landscape:items-center sm-landscape:gap-3">
               <p className="text-2xl font-black text-slate-800 text-center leading-snug max-w-md">{OYKU[sayfa].yazi}</p>
               <div className="flex gap-3 items-center">
                 <button onClick={() => setSayfa(Math.max(0, sayfa - 1))} disabled={sayfa === 0} className="px-5 py-4 rounded-3xl bg-white shadow text-2xl font-black disabled:opacity-30">◀</button>
                 <span className="font-bold text-slate-500">{sayfa + 1} / {OYKU.length}</span>
                 <button onClick={() => setSayfa(Math.min(OYKU.length - 1, sayfa + 1))} disabled={sayfa === OYKU.length - 1} className="px-5 py-4 rounded-3xl bg-sky-500 text-white shadow text-2xl font-black disabled:opacity-30">▶</button>
+              </div>
               </div>
             </div>
           )}

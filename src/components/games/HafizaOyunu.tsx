@@ -62,11 +62,12 @@ const HafizaOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
   const tekrar = () => { setAdim(0); setTur((t) => t + 1); setBitti(false); };
 
-  const sutun = kartlar.length <= 4 ? 2 : kartlar.length <= 8 ? (kartlar.length === 6 ? 3 : 4) : 4;
+  const yatayTel = window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches; // yatay telefon: kartlar ekrandan taşmasın
+  const sutun = yatayTel ? (kartlar.length <= 4 ? kartlar.length : Math.ceil(kartlar.length / 2)) : kartlar.length <= 4 ? 2 : kartlar.length <= 8 ? (kartlar.length === 6 ? 3 : 4) : 4;
   return (
     <OyunCercevesi baslik="Hafıza Çiftleri" emoji="🃏" onBack={onBack} adim={adim + (bitti ? 1 : 0)} toplamAdim={OTURUM} yonerge="Aynı resimleri bul.">
       <div className="absolute inset-0 flex items-center justify-center p-3">
-        <div className="grid gap-3 w-full" style={{ gridTemplateColumns: `repeat(${sutun}, minmax(0, 1fr))`, maxWidth: sutun * 150 }}>
+        <div className="grid gap-3 w-full" style={{ gridTemplateColumns: `repeat(${sutun}, minmax(0, 1fr))`, maxWidth: yatayTel ? `min(${sutun * 180}px, calc((100vh - 90px) * ${sutun / Math.ceil(kartlar.length / sutun)}))` : sutun * 150 }}>
           {kartlar.map((k, i) => {
             const gorunur = acik.includes(i) || bulunan.has(k.cift);
             return (

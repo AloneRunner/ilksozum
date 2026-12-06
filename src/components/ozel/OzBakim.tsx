@@ -2,8 +2,32 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { OyunCercevesi, Kutlama, OyunSonu, useSeviye } from '../oyunKiti/OyunKiti.tsx';
 import { speak, playEffect } from '../../services/speechService.ts';
 import { etkinlikSay, basariSay } from '../../services/sayac.ts';
+import { oturumYaz } from '../../utils/raporKayit.ts';
 import { RUTINLER, type Rutin } from './ozelVeri.ts';
 import { SecimKarti, Sekmeler, karistir, konus, bekle } from './ozelOrtak.tsx';
+import { BECERI_RUTINLERI, RUTIN_GRUP_ADLARI, rutinHazir, ozelUrl, type RutinGrup } from '../../data/hocaIcerik2.ts';
+
+// Gökhan Hoca 2026-12-05: ayrıntılı beceri basamakları (hocaIcerik2.ts). Bir rutinin bütün görselleri gelince ayrıntılı
+// hâli kullanılır; gelmediyse eski kısa hâli (varsa); ikisi de yoksa rutin görünmez. Rutinler Temizlik / Giyinme / Yemek / Ev İşleri.
+const GRUPLU: { grup: RutinGrup; rutinler: Rutin[] }[] = (() => {
+  const l: { grup: RutinGrup; rutinler: Rutin[] }[] = [];
+  for (const r of BECERI_RUTINLERI) {
+    const rutin: Rutin | undefined = rutinHazir(r)
+      ? { id: r.id, emoji: r.emoji, ad: r.ad, adimlar: r.adimlar.map((a) => ({ url: ozelUrl(a.gorsel), yazi: a.yazi, soz: a.soz })) }
+      : RUTINLER.find((x) => x.id === r.id);
+    if (!rutin) continue;
+    let g = l.find((x) => x.grup === r.grup); if (!g) l.push(g = { grup: r.grup, rutinler: [] });
+    g.rutinler.push(rutin);
+  }
+  return l;
+})();
+
+// Sırala en çok 6 kartla oynanır: uzun rutin eşit bölümlere ayrılır, her oyunda sıradaki bölüm
+const SIRALA_EN_COK = 6;
+const bolumler = <T,>(l: T[]): T[][] => {
+  const n = Math.ceil(l.length / SIRALA_EN_COK), boy = Math.ceil(l.length / n);
+  return Array.from({ length: n }, (_, i) => l.slice(i * boy, (i + 1) * boy));
+};
 
 // Kendine bakım: el yıkama, diş fırçalama, dışarı çıkmaya hazırlanma.
 // "Adım Adım": görsel çizelge, gerçek işi yaparken kart kart ilerlenir (Tuvalet Zamanı gibi).
@@ -15,11 +39,15 @@ const Adimlar: React.FC<{ rutin: Rutin }> = ({ rutin }) => {
   const [adim, setAdim] = useState(0);
   const [kutla, setKutla] = useState(false);
   const a = rutin.adimlar[adim], son = adim === rutin.adimlar.length - 1;
+  const bas = useRef(Date.now());
   useEffect(() => { speak(a.soz); }, [adim]); // eslint-disable-line react-hooks/exhaustive-deps
   const ileri = async () => {
     if (!son) { setAdim(adim + 1); void playEffect('correct', { volume: 0.25 }); return; }
     setKutla(true); etkinlikSay(`Kendine Bakım: ${rutin.ad}`, 'bitti');
-    await konus('Aferin! Hepsini yaptın.'); setKutla(false); setAdim(0);
+    // Rapor: rutin baştan sona yapıldı (adım sayısı ve süre); yardım düzeyini öğretmen kapanışta işaretler
+    const n = rutin.adimlar.length;
+    oturumYaz({ ad: `Kendine Bakım: ${rutin.ad}`, id: `ozBakim:${rutin.id}`, sure: Math.round((Date.now() - bas.current) / 1000), dogru: n, toplam: n, ipucu: 0, yanlis: 0, hatalar: [] });
+    await konus('Aferin! Hepsini yaptın.'); setKutla(false); setAdim(0); bas.current = Date.now();
   };
   return (
     <div className="flex-1 flex flex-col landscape:flex-row items-center justify-center gap-4">
@@ -39,9 +67,11 @@ const Adimlar: React.FC<{ rutin: Rutin }> = ({ rutin }) => {
 };
 
 const Sirala: React.FC<{ rutin: Rutin; onBack: () => void }> = ({ rutin, onBack }) => {
-  const adimlar = useMemo(() => rutin.adimlar.filter(a => a.sirala !== false), [rutin]);
+  const parcalar = useMemo(() => bolumler(rutin.adimlar.filter(a => a.sirala !== false)), [rutin]);
   const { seviye, basari, zorlandi } = useSeviye('ozBakimSirala', 1);
   const [oyun, setOyun] = useState(0);
+  const parca = oyun % parcalar.length, adimlar = parcalar[parca];
+  const once = parcalar.slice(0, parca).reduce((t, p) => t + p.length, 0); // kart numarası rutindeki sırayla
   const hazir = seviye === 0 ? Math.max(0, adimlar.length - 3) : 0;
   const [yerlesen, setYerlesen] = useState(hazir);
   const kartlar = useMemo(() => karistir(adimlar.map((_, i) => i).slice(hazir)), [oyun, hazir, adimlar]);
@@ -50,14 +80,18 @@ const Sirala: React.FC<{ rutin: Rutin; onBack: () => void }> = ({ rutin, onBack 
   const [kutla, setKutla] = useState(false);
   const [bitti, setBitti] = useState(false);
   const hatasiz = useRef(true);
+  const kayit = useRef({ bas: Date.now(), yanlis: 0, ipucu: 0, hatalar: [] as string[] });
   const yonerge = 'Kartları sırayla diz. Önce hangisi?';
 
-  useEffect(() => { setYerlesen(hazir); setHata(0); hatasiz.current = true; const z = setTimeout(() => speak(yonerge), 350); return () => clearTimeout(z); }, [oyun]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setYerlesen(hazir); setHata(0); hatasiz.current = true; kayit.current = { bas: Date.now(), yanlis: 0, ipucu: 0, hatalar: [] }; const z = setTimeout(() => speak(yonerge), 350); return () => clearTimeout(z); }, [oyun]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dokun = async (k: number) => {
     if (kutla || k < yerlesen) return;
     if (k !== yerlesen) {
       hatasiz.current = false; setHata(h => h + 1);
+      // Rapor: yanlış dokunuş; 2. yanlışta doğru kart parlar (ipucu)
+      const kk = kayit.current; kk.yanlis++; if (hata + 1 === 2) kk.ipucu++;
+      const ad = adimlar[yerlesen]?.yazi; if (ad && !kk.hatalar.includes(ad)) kk.hatalar.push(ad);
       setSallanan(k); void playEffect('softincorrect', { volume: 0.4 }); setTimeout(() => setSallanan(null), 700);
       return;
     }
@@ -67,17 +101,20 @@ const Sirala: React.FC<{ rutin: Rutin; onBack: () => void }> = ({ rutin, onBack 
     if (hatasiz.current) basari(); else zorlandi();
     setKutla(true); await bekle(700); await konus('Aferin! Sıraladın.'); setKutla(false);
     etkinlikSay(`Sırala: ${rutin.ad}`, 'bitti'); basariSay(`Sırala: ${rutin.ad}`, hatasiz.current ? 1 : 0, 1);
+    const kk = kayit.current, dizilen = adimlar.length - hazir;
+    oturumYaz({ ad: `Sırala: ${rutin.ad}`, id: `ozBakimSirala:${rutin.id}`, sure: Math.round((Date.now() - kk.bas) / 1000), dogru: Math.max(0, dizilen - kk.hatalar.length), toplam: dizilen, ipucu: kk.ipucu, yanlis: kk.yanlis, hatalar: kk.hatalar });
     setBitti(true);
   };
 
   return (
     <div className="flex-1 flex flex-col items-center"><div className="my-auto w-full flex flex-col items-center gap-3 sm-landscape:gap-2">
       <button onClick={() => speak(yonerge)} className="text-lg sm-landscape:text-base font-black text-slate-700">{yonerge} 🔊</button>
+      {parcalar.length > 1 && <span className="text-sm font-bold text-slate-500">Bölüm {parca + 1} / {parcalar.length}</span>}
       <div className="grid gap-2 w-full max-w-3xl sm-landscape:max-w-[140vh]" style={{ gridTemplateColumns: `repeat(${adimlar.length}, minmax(0, 1fr))` }}>
         {adimlar.map((a, i) => (
           <div key={i} className={`relative aspect-square rounded-2xl overflow-hidden ${i < yerlesen ? 'bg-white shadow' : 'border-4 border-dashed ' + (i === yerlesen ? 'border-sky-400 animate-pulse bg-sky-50' : 'border-slate-200 bg-white/60')}`}>
             {i < yerlesen && <img src={a.url} alt="" draggable={false} className="w-full h-full object-cover" style={{ animation: 'ok-yildiz .3s ease-out both' }} />}
-            <span className="absolute top-1 left-1 w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-black flex items-center justify-center shadow">{i + 1}</span>
+            <span className="absolute top-1 left-1 w-7 h-7 rounded-full bg-sky-500 text-white text-sm font-black flex items-center justify-center shadow">{once + i + 1}</span>
           </div>
         ))}
       </div>
@@ -102,9 +139,14 @@ const OzBakim: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   if (!rutin) return (
     <OyunCercevesi baslik="Kendine Bakım" emoji="🧼" onBack={onBack} yonerge="Ne yapalım? Birini seç.">
       <div className="absolute inset-0 overflow-y-auto px-3 pb-4">
-        <div className="grid grid-cols-2 landscape:grid-cols-3 gap-3 max-w-4xl mx-auto">
-          {RUTINLER.map(r => <SecimKarti key={r.id} url={r.adimlar[r.adimlar.length - 1].url} emoji={r.emoji} ad={r.ad} onClick={() => { setSekme('adim'); setRutin(r); }} />)}
-        </div>
+        {GRUPLU.map(({ grup, rutinler }) => (
+          <section key={grup} className="max-w-4xl mx-auto mb-4">
+            {GRUPLU.length > 1 && <h2 className="mb-2 px-1 text-lg font-black text-slate-700">{RUTIN_GRUP_ADLARI[grup]}</h2>}
+            <div className="grid grid-cols-2 landscape:grid-cols-3 gap-3">
+              {rutinler.map(r => <SecimKarti key={r.id} url={r.adimlar[r.adimlar.length - 1].url} emoji={r.emoji} ad={r.ad} onClick={() => { setSekme('adim'); setRutin(r); }} />)}
+            </div>
+          </section>
+        ))}
       </div>
     </OyunCercevesi>
   );

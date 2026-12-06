@@ -124,7 +124,7 @@ const yakinTur = (yakin: boolean): Tur => {
 // Bütün / Yarım: bütün hali her soruda üstte (hoca); etiket cevaptan sonra
 const parcaTur = (p: Parcali, k: Kisim, sec: Kisim[]): Tur => ({
   soru: parcaSoru(p.ad, k), dogruId: k, dogruSoz: parcaDogru(p.ad, k),
-  sahne: <img src={p.bütün} alt="" draggable={false} className="h-[18vh] w-[18vh] sm-landscape:h-[24vh] sm-landscape:w-[24vh] rounded-2xl bg-white object-contain shadow" />,
+  yanYana: true, sahne: <img src={p.bütün} alt="" draggable={false} className="h-[18vh] w-[18vh] sm-landscape:h-[50vh] sm-landscape:w-[50vh] rounded-2xl bg-white object-contain shadow" />,
   secenekler: karistir(sec).map((id) => ({ id, url: p[id], sonraYazi: id === k ? k : undefined })),
 });
 
@@ -142,7 +142,7 @@ const kacTur = (sik: number, fark: number): Tur => {
   const adaylar = karistir([1, 2, 3, 4, 5].filter((x) => Math.abs(x - n) >= fark)).slice(0, sik - 1);
   return {
     soru: KAC_SORU, dogruId: String(n), dogruSoz: kacDogru(n, ad),
-    sahne: <img src={`/images/${6725 + n}.webp`} alt="" draggable={false} className="h-[20vh] w-[20vh] sm-landscape:h-[26vh] sm-landscape:w-[26vh] rounded-2xl bg-white object-contain shadow" />,
+    yanYana: true, sahne: <img src={`/images/${6725 + n}.webp`} alt="" draggable={false} className="h-[20vh] w-[20vh] sm-landscape:h-[50vh] sm-landscape:w-[50vh] rounded-2xl bg-white object-contain shadow" />,
     secenekler: karistir([n, ...adaylar]).map((x) => ({ id: String(x), icerik: <Grup url={url} sutun={3} hucre={9} yerler={yerSec(x, 9)} /> })),
   };
 };

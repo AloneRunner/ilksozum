@@ -9,6 +9,8 @@ import { ADIMLAR as TUVALET_ADIMLARI } from '../tuvalet/TuvaletEkrani.tsx';
 import { ROUTINES } from '../games/DailyRoutineGameScreen.tsx';
 import { RUTIN_GORSEL } from '../../services/database/activities/yeni/tekilGorseller.ts';
 import { pdfAdiAyarla } from '../../services/sayac.ts';
+import { useAppContext } from '../../contexts/AppContext.ts';
+import { GUN_ADLARI, PROGRAM_YAZDIR, gunListesi, programOku } from '../../utils/ogretmenProgrami.ts';
 
 // Kart Atölyesi (Kaan, 2026-10-21: "pdflere de bak, daha işlevsel olabilir mi").
 // Otizmli çocukla çalışan aile/öğretmenin en çok kullandığı iki çıktı: kesip kullanılan resimli kartlar
@@ -41,7 +43,15 @@ const ifadeGruplari = (): Grup[] => {
 const kelimeGruplari = (): Grup[] => OBJECT_CATEGORIES.filter((c) => !c.disabled)
   .map((c) => ({ id: c.id, ad: c.title, kartlar: kategoriOgeleri(c.id).map((o) => ({ anahtar: `${c.id}-${o.kelime}`, ad: buyuk(o.kelime), url: o.url })) }))
   .filter((g) => g.kartlar.length);
-const programGruplari = (): Grup[] => [
+// Öğretmenin öğrenciye hazırladığı program (Hoca 5 Aralık): her öğrenci için gün gün ya da "her gün" grubu
+const ogrenciProgramlari = (ogrenciler: { id: string; name: string }[]): Grup[] => ogrenciler.flatMap((p) => {
+  const v = programOku(p.id);
+  const gunler = v.tur === 'herGun' ? ['her'] : ['1', '2', '3', '4', '5', '6', '7'];
+  return gunler.map((gun) => ({ id: `ogr-${p.id}-${gun}`, ad: `${p.name} · ${gun === 'her' ? (v.ad?.trim() || 'Her gün') : GUN_ADLARI[gun]}`, kartlar: gunListesi(v, gun).map((o) => ({ anahtar: o.id, ad: o.ad, emoji: o.emoji })) }))
+    .filter((g) => g.kartlar.length);
+});
+const programGruplari = (ogrenciler: { id: string; name: string }[]): Grup[] => [
+  ...ogrenciProgramlari(ogrenciler),
   { id: 'tuvalet', ad: 'Tuvalet', kartlar: TUVALET_ADIMLARI.map((a, i) => ({ anahtar: `tv-${i}`, ad: a.yazi, url: a.url, emoji: a.ok })) },
   ...[...ROUTINES.kolay, ...ROUTINES.zor].map((r, n) => ({
     id: `rutin-${n}`, ad: r.title,
@@ -58,9 +68,13 @@ const KartGorsel: React.FC<{ k: Kart; buyukEmoji?: boolean }> = ({ k, buyukEmoji
 );
 
 const KartAtolyesi: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [kaynak, setKaynak] = useState<Kaynak>('ifade');
-  const gruplar = useMemo(() => (kaynak === 'ifade' ? ifadeGruplari() : kaynak === 'kelime' ? kelimeGruplari() : programGruplari()), [kaynak]);
-  const [grupId, setGrupId] = useState<string>('');
+  const { profile } = useAppContext();
+  // Öğrenci kartındaki "Yazdır"dan gelindiyse o öğrencinin o günkü programı açık gelir
+  const [gelen] = useState<{ ogr: string; gun: string } | null>(() => { try { return JSON.parse(sessionStorage.getItem(PROGRAM_YAZDIR) || 'null'); } catch { return null; } });
+  useEffect(() => { try { sessionStorage.removeItem(PROGRAM_YAZDIR); } catch { /* yok say */ } }, []);
+  const [kaynak, setKaynak] = useState<Kaynak>(gelen ? 'program' : 'ifade');
+  const gruplar = useMemo(() => (kaynak === 'ifade' ? ifadeGruplari() : kaynak === 'kelime' ? kelimeGruplari() : programGruplari(profile.profiles)), [kaynak, profile.profiles]);
+  const [grupId, setGrupId] = useState<string>(gelen ? `ogr-${gelen.ogr}-${gelen.gun}` : '');
   const grup = gruplar.find((g) => g.id === grupId) || gruplar[0];
   const [secili, setSecili] = useState<Set<string>>(new Set());
   const [adet, setAdet] = useState<4 | 6 | 9 | 12>(6);

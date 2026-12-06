@@ -51,8 +51,9 @@ const BoyutSiralaOyunu: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   };
   const tekrar = () => { setAdim(0); setTur((t) => t + 1); setBitti(false); };
   const temel = ayar.n <= 3 ? 34 : ayar.n === 4 ? 28 : 24;
-  const boy = (b: number) => `min(${Math.round(b * temel)}vw, ${Math.round(b * temel * 0.55)}vh)`;
-  const rafBoy = (b: number) => `min(${Math.round(b * temel * 0.75)}vw, ${Math.round(b * temel * 0.4)}vh)`;
+  const yatayTel = window.matchMedia('(orientation: landscape) and (max-height: 500px)').matches;
+  const boy = (b: number) => `min(${Math.round(b * temel)}vw, ${Math.round(b * temel * (yatayTel ? 1.1 : 0.55))}vh)`;
+  const rafBoy = (b: number) => `min(${Math.round(b * temel * 0.75)}vw, ${Math.round(b * temel * (yatayTel ? 0.6 : 0.4))}vh)`;
 
   return (
     <OyunCercevesi baslik="Boyut Sıralama" emoji="📏" onBack={onBack} adim={adim + (bitti ? 1 : 0)} toplamAdim={OTURUM} yonerge={yonerge}>

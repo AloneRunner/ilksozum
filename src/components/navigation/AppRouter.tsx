@@ -1,5 +1,8 @@
 import { ALL_SUB_ACHIEVEMENTS } from '../../constants.ts';
 import { sonCalismaYaz } from '../../utils/sonCalisma.ts';
+import { acikEtkinlik, etkinlikBasla } from '../../utils/raporKayit.ts';
+import { profilSekmesiIste } from '../ogrenci/sekme.ts';
+import { programaDonusKur } from '../../utils/ogretmenProgrami.ts';
 import { useCallback, useMemo, useState, useEffect } from 'react';
 import { lazyGuvenli as lazy } from '../../utils/lazyGuvenli.ts';
 import { haftaninKagitlari } from '../worksheets/etkinlikKagitlari.ts';
@@ -10,7 +13,7 @@ import Spinner from '../Spinner.tsx';
 import { OBJECT_CATEGORIES, OBJECTS_INTL_ORDER, LETTER_SOUND_ACTIVITIES, CONCEPT_ACTIVITIES, REASONING_ACTIVITIES, OBJECT_RECOGNITION_ACTIVITIES } from '../../constants.ts';
 import { t, getCurrentLanguage } from '../../i18n/index.ts';
 import { getBasaraLessons } from '../../data/basaraLessons.ts';
-import { beceriBul, type BeceriId, type BeceriOge } from '../../data/beceriMenu.ts';
+import { beceriBul, ogeAnahtari, ogeBul, type BeceriId, type BeceriOge } from '../../data/beceriMenu.ts';
 import type { OzelEkranId } from '../ozel/OzelEkran.tsx';
 
 // Lazy load all screens
@@ -40,6 +43,8 @@ const ObjectCollectorScreen = lazy(() => import('../ObjectCollectorScreen.tsx'))
 const PrivacyPolicyScreen = lazy(() => import('../PrivacyPolicyScreen.tsx'));
 const AchievementsScreen = lazy(() => import('../AchievementsScreen.tsx'));
 const ParentReportScreen = lazy(() => import('../ParentReportScreen.tsx'));
+const OgrenciProfili = lazy(() => import('../ogrenci/OgrenciProfili.tsx'));
+const GorselProgram = lazy(() => import('../ogrenci/GorselProgram.tsx'));
 const BannedImagesScreen = lazy(() => import('../BannedImagesScreen.tsx'));
 const ObjectCategoriesMenuScreen = lazy(() => import('../ObjectCategoriesMenuScreen.tsx'));
 const SequencingStoryScreen = lazy(() => import('../SequencingStoryScreen.tsx'));
@@ -166,10 +171,14 @@ export const AppRouter = () => {
     const [basaraLessonId, setBasaraLessonId] = useState<number>(1);
     const [basaraVariant, setBasaraVariant] = useState<1 | 2>(1);
     const [basaraGeri, setBasaraGeri] = useState<ScreenState>(ScreenState.SkillMenu);
+    const [sesTaklitKip, setSesTaklitKip] = useState<'kart' | 'sarki' | undefined>(undefined);
     // Kullanım sayacı: Hece Okuma'da girilen ders
     useEffect(() => { if (screenState === ScreenState.BasaraLesson) heceSay(basaraVariant, basaraLessonId); }, [screenState, basaraLessonId]); // eslint-disable-line react-hooks/exhaustive-deps
     // Beceri menüsü: hangi beceri açık, etkinlik oradan mı başladı (geri tuşu oraya dönsün)
     const [aktifBeceri, setAktifBeceri] = useState<BeceriId | null>(null);
+    // Öğrenci Profili (2026-12-05): düzenleme formu ve öğrenci listesi profilden açılınca oraya dönülür
+    const [profilDonus, setProfilDonus] = useState(false);
+    const [profilDuzenle, setProfilDuzenle] = useState<string | null>(null);
     const [beceriDonus, setBeceriDonus] = useState(false);
     // Program Modu → "Bu haftanın kâğıtları": önerilen kâğıtlar ve dönüş ekranı
     const [onerilenKagitlar, setOnerilenKagitlar] = useState<string[]>([]);
@@ -213,7 +222,7 @@ export const AppRouter = () => {
             return;
         }
         ctx.profile.updateActivityAttempt(String(act));
-        sonCalismaYaz(ALL_SUB_ACHIEVEMENTS.find((s) => s.id === act)?.name);
+        if (!acikEtkinlik()) sonCalismaYaz(ALL_SUB_ACHIEVEMENTS.find((s) => s.id === act)?.name);
         ctx.activity.setActivityType(act);
         setScreenState(ScreenState.Loading);
         const { fetchConceptActivityData } = await import('../../services/contentService.ts');
@@ -279,8 +288,10 @@ export const AppRouter = () => {
             await etkinlikBaslat(act, hataEkrani);
     };
 
-    const beceriSec = (oge: BeceriOge) => {
+    const beceriSec = (oge: BeceriOge, beceriId: BeceriId | null = aktifBeceri, programOge?: string) => {
         setBeceriDonus(true);
+        // Tek kayıt katmanı (Hoca 2026-12-05): açılan öğe rapora, kaldığı yere ve rozetlere beceri + öğe anahtarıyla yazılır
+        etkinlikBasla({ beceri: beceriId || undefined, oge: ogeAnahtari(oge), ad: oge.baslik, programOge, kaynak: programOge ? 'ogretmen' : 'serbest' });
         if (oge.tur === 'oyun') {
             const target = MINI_GAME_SCREENS[oge.oyun];
             if (target !== undefined) setScreenState(target);
@@ -300,7 +311,8 @@ export const AppRouter = () => {
         switch (oge.ekran) {
             case 'basara': setBasaraVariant(1); setBasaraGeri(ScreenState.SkillMenu); setScreenState(ScreenState.BasaraLessonMap); return;
             case 'basara2': setBasaraVariant(2); setBasaraGeri(ScreenState.SkillMenu); setScreenState(ScreenState.BasaraLessonMap); return;
-            case 'sesTaklit': setScreenState(ScreenState.SoundImitationMenu); return;
+            case 'sesTaklit': setSesTaklitKip('kart'); setScreenState(ScreenState.SoundImitationMenu); return;
+            case 'sarkilar': setSesTaklitKip('sarki'); setScreenState(ScreenState.SoundImitationMenu); return;
             case 'agiz': setScreenState(ScreenState.AgzimiIzle); return;
             case 'tuvalet': setScreenState(ScreenState.TuvaletEgitimi); return;
             case 'saat': setScreenState(ScreenState.ClockLearningGame); return;
@@ -616,13 +628,45 @@ export const AppRouter = () => {
     switch (screenState) {
         case ScreenState.Loading: return <div className="flex items-center justify-center h-full w-full"><Spinner /></div>;
 
-        case ScreenState.ProfileSelection: return <ProfileSelectionScreen profiles={ctx.profile.profiles} onSelectProfile={(p) => { ctx.profile.handleSelectProfile(p); setScreenState(ScreenState.MainMenu); }} onCreateProfile={(n, a, ek) => { ctx.profile.handleCreateProfile(n, a, ek); setScreenState(ScreenState.MainMenu); }} onUpdateProfile={ctx.profile.handleUpdateProfile} onBack={() => setScreenState(ScreenState.MainMenu)} />;
+        case ScreenState.ProfileSelection: {
+            // Öğrenci Profili'nden "Düzenle" ile gelindiyse form açık başlar, kapanınca profile dönülür
+            const profileDon = () => { setProfilDuzenle(null); setScreenState(profilDonus ? ScreenState.OgrenciProfili : ScreenState.MainMenu); };
+            return <ProfileSelectionScreen profiles={ctx.profile.profiles} acikForm={profilDuzenle || undefined} onSelectProfile={(p) => { ctx.profile.handleSelectProfile(p); setProfilDuzenle(null); setScreenState(profilDonus ? ScreenState.OgrenciProfili : ScreenState.MainMenu); }} onCreateProfile={(n, a, ek) => { ctx.profile.handleCreateProfile(n, a, ek); setScreenState(ScreenState.MainMenu); }} onUpdateProfile={ctx.profile.handleUpdateProfile} onDeleteProfile={(id) => { ctx.profile.handleDeleteProfile(id); setProfilDuzenle(null); setProfilDonus(false); }} onBack={profileDon} />;
+        }
+
+        // Bugünün Programı (öğretmen programı, öğrenci görünümü): öğe açılınca bitince buraya dönülür (useAppCore)
+        case ScreenState.GorselProgram: return <GorselProgram
+            onBack={() => setScreenState(ScreenState.MainMenu)}
+            onProgramModu={() => setScreenState(ScreenState.ProgramIntro)}
+            onAc={(o) => {
+                const bulunan = o.anahtar ? ogeBul(o.anahtar, o.beceri) : undefined;
+                if (!bulunan) return;
+                programaDonusKur(true);
+                setAktifBeceri(bulunan.beceri.id);
+                beceriSec(bulunan.oge, bulunan.beceri.id, o.id);
+            }} />;
+
+        case ScreenState.OgrenciProfili: return <OgrenciProfili
+            onBack={() => { setProfilDonus(false); setScreenState(ScreenState.MainMenu); }}
+            onOgrenciler={() => { setProfilDonus(true); setProfilDuzenle(null); setScreenState(ScreenState.ProfileSelection); }}
+            onDuzenle={(id) => { setProfilDonus(true); setProfilDuzenle(id); setScreenState(ScreenState.ProfileSelection); }}
+            onEskiRapor={() => { setProfilDonus(true); setScreenState(ScreenState.ParentReport); }}
+            onRozetler={() => { setProfilDonus(true); setScreenState(ScreenState.Achievements); }}
+            onYazdir={() => { setKagitDonus(ScreenState.OgrenciProfili); setScreenState(ScreenState.WorksheetCenter); }} />;
 
         case ScreenState.MainMenu: return <MainMenuScreen
-            onOgrenciler={() => setScreenState(ScreenState.ProfileSelection)}
+            onOgrenciler={() => { setProfilDonus(true); setScreenState(ScreenState.OgrenciProfili); }}
             onSelectCategory={async (category) => {
                 if (beceriBul(category as BeceriId)) { setAktifBeceri(category as BeceriId); setScreenState(ScreenState.SkillMenu); return; }
-                if (category === 'reports') { setScreenState(ScreenState.ParentReport); return; }
+                // Öğrenci kartı "▶ Devam et": kaldığı menü öğesini açar, bitince o becerinin menüsüne dönülür
+                if (category.startsWith('devam|')) {
+                    const [, beceri, anahtar] = category.split('|');
+                    const bulunan = ogeBul(anahtar, beceri);
+                    if (bulunan) { setAktifBeceri(bulunan.beceri.id); beceriSec(bulunan.oge, bulunan.beceri.id); }
+                    return;
+                }
+                if (category === 'gorselProgram') { setBeceriDonus(false); setScreenState(ScreenState.GorselProgram); return; }
+                if (category === 'reports') { profilSekmesiIste('gelisim'); setScreenState(ScreenState.OgrenciProfili); return; }
                 if (category === 'ifade') { ctx.navigation.setActiveTab(Tab.Communication); return; }
                 if (category === 'sosyalOyku') { setBeceriDonus(false); setOzelEkran('sosyalOyku'); setScreenState(ScreenState.OzelEtkinlik); return; }
                 setBeceriDonus(false);
@@ -695,7 +739,7 @@ export const AppRouter = () => {
             />;
         }
         // Ses Taklit: kartlar + şarkılar tek ekranda (videolar kaldırıldı, yedek/seskart)
-        case ScreenState.SoundImitationMenu: return <SesTaklitEkrani onBack={() => geriDon(ScreenState.MainMenu)} />;
+        case ScreenState.SoundImitationMenu: return <SesTaklitEkrani kip={sesTaklitKip} onBack={() => geriDon(ScreenState.MainMenu)} />;
         case ScreenState.KelimeKitabi: return <KelimeKitabi onBack={() => setScreenState(kitapDonus)} />;
         case ScreenState.FarkBulGame: return <FarkBul onBack={() => geriDon(ScreenState.MainMenu)} />;
         case ScreenState.OzelEtkinlik: return CIFT_ETKINLIK[ozelEkran as CiftKonu] !== undefined
@@ -737,7 +781,8 @@ export const AppRouter = () => {
             ? <SekilCalis onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.Shapes, ScreenState.ConceptActivitiesMenu); }} />
             : ozelEkran === 'rengiNe'
             ? <RengiNeOgren onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} onSorular={() => { void etkinlikBaslat(ActivityType.ColorRecognition, ScreenState.ConceptActivitiesMenu); }} />
-            : <OzelEkran key={ozelEkran} ekran={ozelEkran as OzelEkranId} onBack={() => geriDon(ScreenState.MainMenu)} />;
+            : <OzelEkran key={ozelEkran} ekran={ozelEkran as OzelEkranId} onBack={() => geriDon(ScreenState.MainMenu)}
+                onAc={(anahtar) => { const b = ogeBul(anahtar, aktifBeceri); if (b) beceriSec(b.oge, b.beceri.id); }} />;
         case ScreenState.ClockLearningGame: return <SaatMerkezi onBack={() => geriDon(ScreenState.ConceptActivitiesMenu)} />;
         case ScreenState.AgzimiIzle: return <div className="flex h-full w-full flex-col">{kitapSeridi(ScreenState.AgzimiIzle, 'Daha çok kelime')}<div className="relative min-h-0 flex-1"><AgzimiIzleEkrani onBack={() => geriDon(ScreenState.MainMenu)} /></div></div>;
         case ScreenState.TuvaletEgitimi: return <TuvaletEkrani onBack={() => geriDon(ScreenState.MainMenu)} />;
@@ -1008,7 +1053,7 @@ export const AppRouter = () => {
                 }
                 ctx.setCategoryToManage(cat);
                 setScreenState(ScreenState.ActivityManagement);
-            }} showPremiumToast={ctx.toast.showPremiumToast} onSelectAchievements={() => setScreenState(ScreenState.Achievements)}
+            }} showPremiumToast={ctx.toast.showPremiumToast} onSelectAchievements={() => { profilSekmesiIste('gelisim'); setProfilDonus(false); setScreenState(ScreenState.OgrenciProfili); }}
             onRestorePurchases={async () => {
                 // Pass all profile IDs for migration attempt
                 const profileIds = ctx.profile.profiles.map(p => p.id);
@@ -1021,9 +1066,9 @@ export const AppRouter = () => {
 
         case ScreenState.PrivacyPolicy: return <PrivacyPolicyScreen onBack={() => setScreenState(ScreenState.Settings)} />;
 
-        case ScreenState.Achievements: return <AchievementsScreen activityStats={ctx.profile.activityStats} onSelectParentReport={() => setScreenState(ScreenState.ParentReport)} onBack={() => setScreenState(ScreenState.MainMenu)} isPremium={ctx.settings.isPremium} />;
+        case ScreenState.Achievements: return <AchievementsScreen activityStats={ctx.profile.activityStats} onSelectParentReport={() => setScreenState(ScreenState.ParentReport)} onBack={() => setScreenState(profilDonus ? ScreenState.OgrenciProfili : ScreenState.MainMenu)} isPremium={ctx.settings.isPremium} />;
         case ScreenState.BannedImages: return <BannedImagesScreen bannedImageIds={ctx.settings.bannedImageIds} onUnbanImage={ctx.settings.handleUnbanImage} onBack={() => setScreenState(ScreenState.Settings)} />;
-        case ScreenState.ParentReport: return <ParentReportScreen activityStats={ctx.profile.activityStats} onBack={() => setScreenState(ScreenState.MainMenu)} />;
+        case ScreenState.ParentReport: return <ParentReportScreen activityStats={ctx.profile.activityStats} onBack={() => setScreenState(profilDonus ? ScreenState.OgrenciProfili : ScreenState.MainMenu)} />;
         case ScreenState.ParentTips: return <ParentTipsScreen onBack={() => setScreenState(ScreenState.MainMenu)} />;
         case ScreenState.ActivityManagement: return <ActivityManagementScreen onBack={() => setScreenState(ScreenState.Settings)} category={ctx.categoryToManage!} enabledActivities={ctx.profile.enabledActivitiesSet} onToggleActivity={ctx.profile.handleToggleActivityEnabled} onToggleCategory={ctx.profile.handleToggleCategoryEnabled} isPremium={ctx.settings.isPremium} showPremiumToast={ctx.toast.showPremiumToast} />;
 

@@ -9,7 +9,12 @@ import { getScreenBackground } from './themes/themeManager.ts';
 import { ScreenState, Tab } from './types.ts';
 
 import Spinner from './components/Spinner.tsx';
+import { duyusalUygula } from './utils/duyusal.ts';
+import { MolaRozeti } from './components/ui/MolaSayaci.tsx';
 import Toast from './components/Toast.tsx';
+import { OgretmenKilidiPenceresi } from './ui/OgretmenKilidi.tsx';
+import YardimDuzeyi from './ui/YardimDuzeyi.tsx';
+import ProgramSuresi from './ui/ProgramSuresi.tsx';
 import BottomNavBar from './components/BottomNavBar.tsx';
 import { AppRouter } from './components/navigation/AppRouter.tsx';
 import BasketIcon from './components/icons/BasketIcon.tsx';
@@ -47,6 +52,9 @@ export default function App(): React.ReactNode {
       return true;
     }
   });
+
+  // Duyusal hassasiyet öğrenciye göre (efekt sesi, kutlama, az hareket)
+  useEffect(() => { duyusalUygula(profile.activeProfile?.duyusal); }, [profile.activeProfile?.duyusal]);
 
   useEffect(() => {
     // Ensure <html lang> reflects current language
@@ -126,6 +134,10 @@ export default function App(): React.ReactNode {
           </button>
         )}
         {toast.toast && <Toast message={toast.toast.message} type={toast.toast.type} />}
+        <OgretmenKilidiPenceresi />
+        <YardimDuzeyi />
+        <ProgramSuresi />
+        <MolaRozeti />
         {showConsent && (
           <PrivacyConsentModal
             onAccept={() => {

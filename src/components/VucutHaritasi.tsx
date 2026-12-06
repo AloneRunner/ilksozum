@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { AGRI_BOLGELER, type AgriBolge } from '../data/vucutHaritasi.ts';
+import { OZEL_BOLGE, VUCUT_HARITA_GORSEL, gorselHazir, ozelUrl } from '../data/hocaIcerik2.ts';
+import { speak } from '../services/speechService.ts';
 
 // Neresi ağrıyor? Çizilmiş çocuğun vücudunda bölgeye dokunulur, "Başım ağrıyor." söylenir ve cümleye eklenir.
 // Gökhan Hoca 2026-11-29: robot gibi değil insana benzesin, kız ve erkek seçilebilsin. Seçim cihazda saklanır.
@@ -10,6 +12,33 @@ const KIYAFET: Record<Cocuk, { ust: string; alt: string; sac: string; ayakkabi: 
   erkek: { ust: '#60a5fa', alt: '#1e3a8a', sac: '#6b3f1d', ayakkabi: '#ef4444' },
   kiz: { ust: '#f472b6', alt: '#f472b6', sac: '#4a2511', ayakkabi: '#a855f7' },
 };
+// Gökhan Hoca 2026-12-05: zemin çizilmiş çocuk resmi (Flow), dokunma bölgeleri görünmez katman (yüzde koordinat).
+// Mayonun / şortun alt kısmı "özel bölge": dokununca "Burası özel. Hayır, dokunma!" (ağrı cümlesine eklenmez).
+// Göğüs ve karın ağrı bölgesi olarak kalır (çocuk ağrısını söyleyebilsin). Resimler yoksa eski SVG çizim kullanılır.
+type Sekil = { id: string } & ({ e: [number, number, number, number] } | { r: [number, number, number, number] } | { p: string });
+const el = (id: string, cx: number, cy: number, rx: number, ry = rx): Sekil => ({ id, e: [cx, cy, rx, ry] });
+const dk = (id: string, x1: number, y1: number, x2: number, y2: number): Sekil => ({ id, r: [x1, y1, x2, y2] });
+// Sıra önemli: sonra gelen üstte kalır (küçük bölgeler en sonda)
+const BOLGE_RESIM: Record<Cocuk, Sekil[]> = {
+  kiz: [
+    dk('bas', 31, 9, 69, 32), dk('gogus', 38, 35, 62, 45), dk('karin', 38, 45, 62, 53), dk('ozel', 38, 53, 63, 62),
+    { id: 'kol', p: '35,34 41,36 36,57 28,56' }, { id: 'kol', p: '65,34 59,36 64,57 72,56' },
+    dk('bacak', 37, 62, 50, 88), dk('bacak', 50, 62, 63, 88),
+    el('el', 27, 60, 6), el('el', 73, 60, 6), el('ayak', 41, 92, 6, 4), el('ayak', 59, 92, 6, 4),
+    el('diz', 44, 75, 4, 3), el('diz', 56, 75, 4, 3), dk('bogaz', 45, 31, 55, 35),
+    el('kulak', 36, 25, 3, 4), el('kulak', 64, 25, 3, 4), el('goz', 44, 23.5, 3.5, 2.5), el('goz', 56, 23.5, 3.5, 2.5), el('dis', 50, 28.5, 4.5, 2),
+  ],
+  erkek: [
+    dk('bas', 33, 7, 67, 31), dk('gogus', 37, 34, 63, 45), dk('karin', 37, 45, 63, 53), dk('ozel', 36, 53, 65, 68),
+    { id: 'kol', p: '36,33 40,36 34,56 26,55' }, { id: 'kol', p: '64,33 60,36 66,56 74,55' },
+    dk('bacak', 38, 68, 50, 89), dk('bacak', 50, 68, 62, 89),
+    el('el', 25, 59, 6), el('el', 75, 59, 6), el('ayak', 42, 93, 6, 4), el('ayak', 58, 93, 6, 4),
+    el('diz', 45, 79, 4, 3), el('diz', 55, 79, 4, 3), dk('bogaz', 45, 30, 55, 34),
+    el('kulak', 34.5, 24, 3, 4), el('kulak', 65.5, 24, 3, 4), el('goz', 44, 22.5, 3.5, 2.5), el('goz', 56, 22.5, 3.5, 2.5), el('dis', 50, 27.5, 4.5, 2),
+  ],
+};
+const resimHazir = () => gorselHazir(VUCUT_HARITA_GORSEL.kiz) && gorselHazir(VUCUT_HARITA_GORSEL.erkek);
+
 const oku = (): Cocuk => { try { return localStorage.getItem('vucutCocuk_v1') === 'kiz' ? 'kiz' : 'erkek'; } catch { return 'erkek'; } };
 
 const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge) => void }> = ({ onSec }) => {
@@ -25,6 +54,20 @@ const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge) => void }> = ({ onSec }) =
     fill: secili === id ? SECILI : renk, stroke: secili === id ? SECILI_CIZGI : cizgi, strokeWidth: secili === id ? 3 : 1.5,
   });
   const yok = { pointerEvents: 'none' as const };
+  const [ozel, setOzel] = useState(false);
+  const resim = resimHazir();
+  const dokun = (id: string) => {
+    if (id === 'ozel') { setSecili('ozel'); setOzel(true); void speak(OZEL_BOLGE.soz); return; }
+    setOzel(false); sec(id);
+  };
+  const cizim = (z: Sekil, i: number) => {
+    const ok = secili === z.id;
+    const ortak = { key: i, onClick: () => dokun(z.id), style: { cursor: 'pointer' } as React.CSSProperties, vectorEffect: 'non-scaling-stroke' as const,
+      fill: ok ? (z.id === 'ozel' ? '#fde68a88' : '#fb718555') : 'transparent', stroke: ok ? (z.id === 'ozel' ? '#d97706' : SECILI_CIZGI) : 'none', strokeWidth: 3 };
+    if ('e' in z) return <ellipse {...ortak} cx={z.e[0]} cy={z.e[1]} rx={z.e[2]} ry={z.e[3]} />;
+    if ('r' in z) return <rect {...ortak} x={z.r[0]} y={z.r[1]} width={z.r[2] - z.r[0]} height={z.r[3] - z.r[1]} rx={2} />;
+    return <polygon {...ortak} points={z.p} />;
+  };
   return (
     <div className="flex flex-col items-center gap-2 w-full max-w-3xl mx-auto">
       <div className="flex gap-2">
@@ -36,6 +79,19 @@ const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge) => void }> = ({ onSec }) =
         ))}
       </div>
       <div className="flex flex-col landscape:flex-row items-center gap-3 w-full">
+        {resim ? (
+          <div className="relative h-[50vh] landscape:h-[58vh] aspect-[725/1080] max-w-full rounded-3xl bg-white shadow-sm overflow-hidden touch-manipulation select-none">
+            <img src={ozelUrl(VUCUT_HARITA_GORSEL[cocuk])} alt="Vücut haritası" draggable={false} className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" role="img" aria-label="Vücut haritası">
+              {BOLGE_RESIM[cocuk].map(cizim)}
+            </svg>
+            {ozel && (
+              <div className="absolute inset-x-2 bottom-2 rounded-2xl bg-amber-100 border-2 border-amber-400 px-3 py-2 text-center font-black text-amber-900 shadow" onClick={() => setOzel(false)}>
+                ✋ {OZEL_BOLGE.soz}
+              </div>
+            )}
+          </div>
+        ) : (
         <svg viewBox="0 0 200 420" className="h-[50vh] landscape:h-[58vh] max-w-full touch-manipulation select-none" role="img" aria-label="Vücut haritası">
           {/* uzun saç (kız): başın arkasında */}
           {kiz && <path d="M58 54 C54 20 80 10 100 10 C122 10 146 20 142 54 L150 118 C138 114 132 104 132 92 L68 92 C68 104 62 114 50 118 Z" fill={k.sac} style={yok} />}
@@ -84,9 +140,10 @@ const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge) => void }> = ({ onSec }) =
           <circle cx="76" cy="74" r="6" fill="#fca5a5" opacity="0.45" style={yok} /><circle cx="124" cy="74" r="6" fill="#fca5a5" opacity="0.45" style={yok} />
           <path d="M88 80 Q100 92 112 80 Q100 86 88 80 Z" {...p('dis', '#ffffff', '#b45309')} />
         </svg>
+        )}
         <div className="grid grid-cols-3 landscape:grid-cols-2 gap-2 w-full landscape:w-auto">
           {AGRI_BOLGELER.map((b) => (
-            <button key={b.id} onClick={() => sec(b.id)}
+            <button key={b.id} onClick={() => { setOzel(false); sec(b.id); }}
               className={`flex items-center gap-1.5 rounded-2xl px-3 py-2 text-sm font-black shadow-sm active:scale-95 ${secili === b.id ? 'bg-rose-500 text-white' : 'bg-white text-slate-700'}`}>
               <span aria-hidden>{b.emoji}</span>{b.ad}
             </button>

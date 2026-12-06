@@ -24,8 +24,9 @@ const sesEtiketi = (it: (typeof soundImitationImages)[number]) => {
   return k.label_tr || k.default || it.word;
 };
 
-const SesTaklitEkrani: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [sekme, setSekme] = useState<'kart' | 'sarki'>('kart');
+// kip verilirse (Müzik menüsünden) yalnız o bölüm açılır, sekme seçici görünmez.
+const SesTaklitEkrani: React.FC<{ onBack: () => void; kip?: 'kart' | 'sarki' }> = ({ onBack, kip }) => {
+  const [sekme, setSekme] = useState<'kart' | 'sarki'>(kip ?? 'kart');
   const [grup, setGrup] = useState('hepsi');
   const [calan, setCalan] = useState<number | null>(null);
   const [buyuk, setBuyuk] = useState<number | null>(null);
@@ -62,12 +63,12 @@ const SesTaklitEkrani: React.FC<{ onBack: () => void }> = ({ onBack }) => {
         <button onClick={onBack} className="p-2 rounded-full bg-white/80 shadow active:scale-95" aria-label="Geri">
           <ArrowLeftIcon className="w-6 h-6 text-sky-700" />
         </button>
-        <h1 className="flex-1 text-xl font-black text-sky-900">Ses Taklit</h1>
-        <div className="flex rounded-full bg-white/80 shadow p-1">
+        <h1 className="flex-1 text-xl font-black text-sky-900">{kip === 'sarki' ? 'Şarkılar' : kip === 'kart' ? 'Ses Taklit Kartları' : 'Ses Taklit'}</h1>
+        {!kip && <div className="flex rounded-full bg-white/80 shadow p-1">
           {([['kart', '🃏 Kartlar'], ['sarki', '🎶 Şarkılar']] as const).map(([id, ad]) => (
             <button key={id} onClick={() => setSekme(id)} className={`px-3 py-1.5 rounded-full text-xs font-black ${sekme === id ? 'bg-sky-600 text-white' : 'text-sky-900'}`}>{ad}</button>
           ))}
-        </div>
+        </div>}
       </div>
 
       {sekme === 'kart' ? (

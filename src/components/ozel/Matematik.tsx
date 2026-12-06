@@ -40,7 +40,7 @@ const SayilanGrup: React.FC<{ url: string; n: number; gidenler?: number }> = ({ 
         const giden = gidenler > 0 && k >= n - gidenler, sira = sayilan.indexOf(k);
         return (
           <button key={k} onClick={() => say(k)}
-            className={`relative h-[min(13vh,17vw)] w-[min(13vh,17vw)] sm-landscape:h-[17vh] sm-landscape:w-[17vh] rounded-2xl bg-white shadow overflow-hidden transition-all duration-1000 ${giden && gitti ? '' : 'active:scale-95'} ${sira >= 0 ? 'ring-4 ring-emerald-400' : ''}`}>
+            className={`relative h-[min(13vh,17vw)] w-[min(13vh,17vw)] ${n <= 7 ? 'sm-landscape:h-[min(26vh,11vw)] sm-landscape:w-[min(26vh,11vw)]' : 'sm-landscape:h-[min(19vh,8vw)] sm-landscape:w-[min(19vh,8vw)]'} rounded-2xl bg-white shadow overflow-hidden transition-all duration-1000 ${giden && gitti ? '' : 'active:scale-95'} ${sira >= 0 ? 'ring-4 ring-emerald-400' : ''}`}>
             <img src={url} alt="" draggable={false} className={`h-full w-full object-cover transition-all duration-1000 ${giden && gitti ? 'opacity-25 grayscale' : ''}`} />
             {giden && gitti && <span className="absolute inset-0 flex items-center justify-center text-5xl font-black text-rose-500">✕</span>}
             {sira >= 0 && <span className="absolute right-0.5 top-0.5 flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-sm font-black text-white">{sira + 1}</span>}
@@ -54,7 +54,7 @@ const SayilanGrup: React.FC<{ url: string; n: number; gidenler?: number }> = ({ 
 // Şıkta küçük nesne grubu (Sayı ve Nesne: "Dört tane olanı bul")
 const KucukGrup: React.FC<{ url: string; n: number }> = ({ url, n }) => (
   <div className="flex min-h-[18vh] flex-wrap content-center justify-center gap-1 p-2">
-    {Array.from({ length: n }, (_, k) => <img key={k} src={url} alt="" draggable={false} className="h-[min(6.5vh,8vw)] w-[min(6.5vh,8vw)] rounded-lg object-cover" />)}
+    {Array.from({ length: n }, (_, k) => <img key={k} src={url} alt="" draggable={false} className="h-[min(6.5vh,8vw)] w-[min(6.5vh,8vw)] sm-landscape:h-[8vh] sm-landscape:w-[8vh] rounded-lg object-cover" />)}
   </div>
 );
 
@@ -119,5 +119,65 @@ export const HangisiBuyuk: React.FC<{ onBack: () => void }> = ({ onBack }) => (
         soru: n === 2 ? BUYUK_SORU : EN_BUYUK_SORU, dogruId: String(enb), dogruSoz: n === 2 ? buyukDogru(enb) : enBuyukDogru(enb),
         secenekler: sayilar.map((x) => ({ id: String(x), icerik: <NoktaliSayi x={x} /> })),
       };
+    })} />
+);
+
+// --- Rakam ve Sayı Eşleştirme (Gökhan Hoca, 2026-12-05) ---
+// Rakam: 0–9 (önce 1–5, sonra 0–9, en son karışan çiftler 6/9, 2/5, 1/7, 3/8). Sayı: 10 ve üstü (önce 10–20, sonra
+// onluklar, en son 21–99 ve ters basamaklı çeldirici 12/21). İki tür soru sırayla: "Aynısını bul." (üstte örnek) ve
+// "Beş hangisi?" (yalnız adı söylenir; adının kaydı olan sayılarda).
+const BIRLER = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'];
+const ONLAR = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'];
+const sayiAdi = (x: number) => x < 10 ? BIRLER[x] : [ONLAR[Math.floor(x / 10)], x % 10 ? BIRLER[x % 10] : ''].filter(Boolean).join(' ');
+// Gökçe kaydı olan sayılar: 0–20 ve onluklar ("Beş hangisi?", "Evet, bu beş.")
+const kayitli = (x: number) => x <= 20 || (x < 100 && x % 10 === 0);
+const AYNISINI = 'Aynısını bul.';
+const KARISAN: Record<number, number[]> = { 6: [9], 9: [6], 2: [5], 5: [2], 1: [7], 7: [1], 3: [8], 8: [3, 0], 0: [8] };
+const buyukRakam = (x: number) => <span className="py-3 sm-landscape:py-1 text-7xl sm-landscape:text-6xl lg:text-8xl font-black text-slate-800 leading-none tabular-nums">{x}</span>;
+
+const eslestirmeTuru = (dogru: number, cel: number[], soruTuru: 'ayni' | 'ad'): Tur => {
+  const ad = soruTuru === 'ad' && kayitli(dogru);
+  return {
+    soru: ad ? `${ilkBuyuk(sayiAdi(dogru))} hangisi?` : AYNISINI,
+    ustYazi: ad ? undefined : String(dogru), yanYana: true,
+    dogruId: String(dogru), dogruSoz: kayitli(dogru) ? `Evet, bu ${sayiAdi(dogru)}.` : 'Aferin!',
+    secenekler: karistir([dogru, ...cel]).map((x) => ({ id: String(x), icerik: buyukRakam(x) })),
+  };
+};
+
+export const RakamEslestirme: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <SecimOyunu oyunId="rakamEslestirme" sayacAdi="Rakam Eşleştirme" baslik="Rakam Eşleştirme" emoji="🔢" onBack={onBack}
+    secenekSayilari={[2, 3, 4]}
+    turlariKur={(n) => {
+      // Seviye: 2 şık 1–5 · 3 şık 0–9 · 4 şık 0–9 ve karışan çiftler (6/9, 2/5...)
+      const seviye = n - 2;
+      const havuz = seviye === 0 ? [1, 2, 3, 4, 5] : BIRLER.map((_, k) => k);
+      const sira = karistir(havuz.flatMap((x) => [x, x])).slice(0, TUR_SAYISI);
+      return sira.map((d, i): Tur => {
+        const zor = seviye === 2 ? (KARISAN[d] || []).slice(0, n - 1) : [];
+        const cel = [...zor, ...karistir(havuz.filter((x) => x !== d && !zor.includes(x)))].slice(0, n - 1);
+        return eslestirmeTuru(d, cel, i % 2 === 0 ? 'ayni' : 'ad');
+      });
+    }} />
+);
+
+const tersi = (x: number) => (x % 10) * 10 + Math.floor(x / 10);
+export const SayiEslestirme: React.FC<{ onBack: () => void }> = ({ onBack }) => (
+  <SecimOyunu oyunId="sayiEslestirme" sayacAdi="Sayı Eşleştirme" baslik="Sayı Eşleştirme" emoji="💯" onBack={onBack}
+    secenekSayilari={[2, 3, 4]}
+    turlariKur={(n) => Array.from({ length: TUR_SAYISI }, (_, i): Tur => {
+      if (n === 2) { // 10–20
+        const d = 10 + zar(11);
+        return eslestirmeTuru(d, sikKur(d, Array.from({ length: 11 }, (_, k) => 10 + k), 2).filter((x) => x !== d), i % 2 ? 'ad' : 'ayni');
+      }
+      if (n === 3) { // onluklar ve 10–20 karışık
+        const onluk = i % 2 === 0, d = onluk ? 10 * (1 + zar(9)) : 11 + zar(9);
+        const havuz = onluk ? ONLAR.map((_, k) => k * 10).filter((x) => x >= 10) : Array.from({ length: 10 }, (_, k) => 11 + k);
+        return eslestirmeTuru(d, sikKur(d, havuz, 3).filter((x) => x !== d), i % 4 < 2 ? 'ayni' : 'ad');
+      }
+      // 21–99: ters basamaklı ve aynı onluktan çeldirici; adı kayıtlı değil → yalnız "Aynısını bul."
+      let d = 21 + zar(79); while (d % 10 === 0 || d % 11 === 0) d = 21 + zar(79);
+      const aday = [tersi(d), d + 1, d - 1, d + 10, d - 10].filter((x) => x >= 10 && x <= 99 && x !== d);
+      return eslestirmeTuru(d, [...new Set(aday)].slice(0, 3), 'ayni');
     })} />
 );
