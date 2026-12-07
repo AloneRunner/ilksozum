@@ -41,12 +41,12 @@ const resimHazir = () => gorselHazir(VUCUT_HARITA_GORSEL.kiz) && gorselHazir(VUC
 
 const oku = (): Cocuk => { try { return localStorage.getItem('vucutCocuk_v1') === 'kiz' ? 'kiz' : 'erkek'; } catch { return 'erkek'; } };
 
-const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge) => void }> = ({ onSec }) => {
+const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge, cocuk: Cocuk) => void }> = ({ onSec }) => {
   const [secili, setSecili] = useState<string | null>(null);
   const [cocuk, setCocuk] = useState<Cocuk>(oku);
   const k = KIYAFET[cocuk], kiz = cocuk === 'kiz';
   const bolge = (id: string) => AGRI_BOLGELER.find((b) => b.id === id) as AgriBolge;
-  const sec = (id: string) => { setSecili(id); onSec(bolge(id)); };
+  const sec = (id: string) => { setSecili(id); onSec(bolge(id), cocuk); };
   const cocukSec = (c: Cocuk) => { setCocuk(c); try { localStorage.setItem('vucutCocuk_v1', c); } catch { /* yok say */ } };
   // Dokunulabilir parça: kendi rengi, seçilince pembe ve kırmızı çizgi
   const p = (id: string, renk: string, cizgi = TEN_CIZGI) => ({

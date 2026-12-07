@@ -324,9 +324,11 @@ export const RITIM_HIZ = { yavas: 'Yavaş çalalım.', hizli: 'Şimdi hızlı ç
 // Hep aynı iki çocuk: Can (oğlan) ve Elif (kız). Kısa öykü + tek soru; yanlışta ceza yok, ipucu sorusu okunur.
 // Görseller: zihin/<id>-1..n (sayfalar), zihin/<id>-<secenek> (resimli seçenekler). Duygu seçenekleri yüz emojisi.
 export interface ZihinSecenek { id: string; ad: string; gorsel?: string; emoji?: string }
-export interface ZihinOyku {
+export interface ZihinSoru { soru: string; secenekler: ZihinSecenek[]; dogruId: string; dogru: string; ipucu: string }
+export interface ZihinOyku extends ZihinSoru {
   id: string; emoji: string; ad: string; duzey: string; sayfalar: { yazi: string; gorsel: string }[];
-  soru: string; secenekler: ZihinSecenek[]; dogruId: string; dogru: string; ipucu: string;
+  /** ana sorudan önce / sonra sorulanlar (Şenda Hoca kitabı 1A–1C: gerçekte nerede, en son nerede, gördü mü…) */
+  once?: ZihinSoru[]; sonra?: ZihinSoru[];
 }
 const zs = (id: string, ad: string): ZihinSecenek => ({ id, ad });
 const ZD = { mutlu: { id: 'mutlu', ad: 'Mutlu', emoji: '😊' }, uzgun: { id: 'uzgun', ad: 'Üzgün', emoji: '😢' } };
@@ -378,6 +380,14 @@ export const ZIHIN_OYKULERI: ZihinOyku[] = [
     'Can geri geldi. Topuyla oynamak istiyor.',
   ], 'Can topu nerede arar?', [zs('sepet', 'Sepette'), zs('kutu', 'Kutuda')], 'sepet',
   'Evet, Can sepete bakar. Çünkü topun kutuya taşındığını görmedi.', 'Can topu nereye koymuştu?'),
+  // Şenda Hoca kitabı 1C (Değişen Çanta)
+  zo('canta', '🎒', 'Çanta Nerede?', 'Ne sanıyor?', [
+    'Can beslenme çantasını yeşil sandalyenin altına koydu.',
+    'Can ellerini yıkamaya gitti.',
+    'O sırada annesi çantayı alıp dolaba koydu.',
+    'Can geri geldi. Karnı acıktı.',
+  ], 'Can çantasını almak için önce nereye bakar?', [zs('sandalye', 'Sandalyenin altına'), zs('dolap', 'Dolaba')], 'sandalye',
+  'Evet, Can önce sandalyenin altına bakar. Çünkü annesinin çantayı taşıdığını görmedi.', 'Can çantasını nereye koymuştu?'),
   zo('boya', '🖍️', 'Boya Kutusu', 'Ne sanıyor?', [
     'Masada bir boya kutusu var.',
     'Elif kutuyu açtı. İçinden boya değil, şeker çıktı!',
@@ -391,6 +401,39 @@ export const ZIHIN_OYKULERI: ZihinOyku[] = [
   ], 'Can şimdi nasıl hisseder?', [ZD.mutlu, ZD.uzgun], 'mutlu',
   'Evet, Can mutlu. Çünkü kutuda kurabiye var sanıyor.', 'Can kutunun boş olduğunu biliyor mu?'),
 ];
+// Şenda Hoca kitabı 1A–1C: yanlış inanç öykülerine kontrol soruları (gerçek durum, hatırlama, gördü mü) ve sonuç sorusu
+const ZE = { id: 'evet', ad: 'Evet', emoji: '✅' }, ZH = { id: 'hayir', ad: 'Hayır', emoji: '❌' };
+const zihinEk = (id: string, ek: Pick<ZihinOyku, 'once' | 'sonra'>) => {
+  const z = ZIHIN_OYKULERI.find((x) => x.id === id)!;
+  const resimli = (l?: ZihinSoru[]) => l?.map((q) => ({ ...q, secenekler: q.secenekler.map((c) => (c.emoji ? c : { ...c, gorsel: `zihin/${id}-${c.id}` })) }));
+  z.once = resimli(ek.once); z.sonra = resimli(ek.sonra);
+};
+zihinEk('top', {
+  once: [
+    { soru: 'Top şimdi nerede?', secenekler: [zs('sepet', 'Sepette'), zs('kutu', 'Kutuda')], dogruId: 'kutu', dogru: 'Evet, top şimdi kutuda.', ipucu: 'Elif topu nereye koydu?' },
+    { soru: 'Can topu nereye koymuştu?', secenekler: [zs('sepet', 'Sepette'), zs('kutu', 'Kutuda')], dogruId: 'sepet', dogru: 'Evet, Can topu sepete koymuştu.', ipucu: 'İlk resme bak.' },
+    { soru: 'Elif topu taşırken Can odada mıydı?', secenekler: [ZE, ZH], dogruId: 'hayir', dogru: 'Doğru, Can odada değildi. Dışarıdaydı.', ipucu: 'Can o sırada neredeydi?' },
+  ],
+  sonra: [
+    { soru: 'Can topun taşındığını gördü mü?', secenekler: [ZE, ZH], dogruId: 'hayir', dogru: 'Doğru, görmedi. Bu yüzden sepete bakar.', ipucu: 'Can o sırada neredeydi?' },
+  ],
+});
+zihinEk('canta', {
+  once: [
+    { soru: 'Annesi çantayı dolaba koyarken Can gördü mü?', secenekler: [ZE, ZH], dogruId: 'hayir', dogru: 'Doğru, Can görmedi. Ellerini yıkıyordu.', ipucu: 'Can o sırada neredeydi?' },
+  ],
+  sonra: [
+    { soru: 'Can sandalyenin altında çantasını bulabilir mi?', secenekler: [ZE, ZH], dogruId: 'hayir', dogru: 'Doğru, bulamaz. Çanta artık dolapta.', ipucu: 'Çanta şimdi nerede?' },
+  ],
+});
+zihinEk('boya', {
+  once: [
+    { soru: 'Kutunun içinde gerçekte ne var?', secenekler: [zs('boya', 'Boya'), zs('seker', 'Şeker')], dogruId: 'seker', dogru: 'Evet, kutuda şeker var.', ipucu: 'Elif kutuyu açınca ne gördü?' },
+  ],
+  sonra: [
+    { soru: 'Can kutuyu açınca nasıl hisseder?', secenekler: [{ id: 'sasirir', ad: 'Şaşırır', emoji: '😮' }, { id: 'korkar', ad: 'Korkar', emoji: '😨' }], dogruId: 'sasirir', dogru: 'Evet, Can şaşırır. Çünkü boya bekliyordu, şeker çıktı.', ipucu: 'Can kutuda ne var sanıyordu?' },
+  ],
+});
 export const ZIHIN_TEKRAR = 'Tekrar düşün.';
 
 // --- Görsel bekleyen içerik: bütün görselleri gelince görünür (liste: tools/gorsel-envanter/hazir-liste.mjs) ---
@@ -399,7 +442,8 @@ export const ozelUrl = (g: string) => `/images/ozel/${g}.webp`;
 export const gorselHazir = (g: string) => HAZIR.has(g);
 export const rutinHazir = (r: BeceriRutini) => r.adimlar.every((a) => gorselHazir(a.gorsel));
 export const oykuHazir = (o: YeniOyku) => o.sayfalar.every((s) => gorselHazir(s.gorsel));
-export const zihinHazir = (z: ZihinOyku) => z.sayfalar.every((s) => gorselHazir(s.gorsel)) && z.secenekler.every((s) => !s.gorsel || gorselHazir(s.gorsel));
+export const zihinHazir = (z: ZihinOyku) => z.sayfalar.every((s) => gorselHazir(s.gorsel))
+  && [z, ...(z.once ?? []), ...(z.sonra ?? [])].every((q) => q.secenekler.every((s) => !s.gorsel || gorselHazir(s.gorsel)));
 export const taklitHazir = (t: { gorsel: string; ikinci?: string }) => gorselHazir(t.gorsel) && (!t.ikinci || gorselHazir(t.ikinci));
 // Güvenlik öyküleri menüde "oyku:guvenlik-<id>" olarak açılır (Sosyal Beceriler'deki "yardim" ile karışmasın)
 export const GUVENLIK_ALT: Record<string, string> = {
@@ -422,7 +466,10 @@ export const hoca2Cumleler = (): string[] => {
   l.push(...Object.values(MOLA));
   for (const n of NEFES_TURLERI) l.push(n.giris, n.al, n.ver, ...(n.tut ? [n.tut] : []), ...(n.bekle ? [n.bekle] : []));
   l.push(SAKIN_SES_GIRIS, ...SAKIN_SESLER.map((x) => x.soz));
-  for (const z of ZIHIN_OYKULERI) l.push(...z.sayfalar.map((s) => s.yazi), z.soru, z.dogru, z.ipucu, ...z.secenekler.map((s) => `${s.ad}.`));
+  for (const z of ZIHIN_OYKULERI) {
+    l.push(...z.sayfalar.map((s) => s.yazi));
+    for (const q of [...(z.once ?? []), z, ...(z.sonra ?? [])]) l.push(q.soru, q.dogru, q.ipucu, ...q.secenekler.map((s) => `${s.ad}.`));
+  }
   l.push(ZIHIN_TEKRAR);
   l.push(MOLA_DUYGU_SORU, MOLA_SECIM_SORU, ...MOLA_DUYGULAR.map((x) => x.soz), ...MOLA_SECIMLER.map((x) => x.soz));
   l.push(...RITIM_CALGILAR.flatMap((x) => [x.giris, x.senCal]), ...Object.values(RITIM_HIZ));

@@ -72,7 +72,7 @@ export const enHouseholdData: ConceptRound[] = [
     options: [
       { id: 137, word: 'yastık', imageUrl: '/images/137.png', isCorrect: true, audioKey: 'yastık', spokenText: 'pillow' },
       { id: 606, word: 'yatak', imageUrl: '/images/606.png', isCorrect: false, audioKey: 'yatak', spokenText: 'bed' },
-      { id: 816, word: 'battaniye', imageUrl: '/images/816.png', isCorrect: false, audioKey: 'battaniye', spokenText: 'blanket' },
+      { id: 816, word: 'havlu', imageUrl: '/images/816.png', isCorrect: false, audioKey: 'havlu', spokenText: 'towel' },
       { id: 148, word: 'ayna', imageUrl: '/images/148.png', isCorrect: false, audioKey: 'ayna', spokenText: 'mirror' }
     ]
   },

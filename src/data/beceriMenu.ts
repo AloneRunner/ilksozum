@@ -2,12 +2,13 @@
 // Etkinlikler, mini oyunlar ve alt menüler aynı listede durur; oyun bitince bu menüye dönülür.
 // ActivityType ve oyun kimlikleri değişmez; Program Modu ve Rastgele bundan etkilenmez.
 import { ActivityType } from '../types.ts';
+import { SORU_SETLERI, soruSetiHazir } from './hocaIcerik3.ts';
 import { GUVENLIK_OYKULERI, GUVENLIK_ALT, TAKLIT_HAREKETLER, KAYBOLMA_OYUN, gorselHazir, oykuHazir, taklitHazir, ZIHIN_OYKULERI, zihinHazir } from './hocaIcerik2.ts';
 
 export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'duygular' | 'sosyal' | 'muzik' | 'gunluk' | 'oyunOdasi';
 export type BeceriEkran = 'basara' | 'basara2' | 'sesTaklit' | 'besNBirK' | 'agiz' | 'tuvalet' | 'saat'
-  | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'kediyiYakala' | 'sesinYeri' | 'islevselOkuma' // özel eğitim (ozel/OzelEkran.tsx)
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'sarkilar' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | `oyku:${string}`;
+  | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'kediyiYakala' | 'sesinYeri' | 'islevselOkuma' | 'okumaElakin' | 'okumaAnetil' // özel eğitim (ozel/OzelEkran.tsx)
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'sarkilar' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | 'soyleBakalim' | `soru:${string}` | `oyku:${string}`;
 
 // bolum: menüde numaralı başlık altında toplanır (Gökhan Hoca 2026-12-05: okumada 8 aşama); sıra listedeki sırayla aynı
 interface OgeTemel { emoji: string; baslik: string; alt: string; sadeceTr?: boolean; bolum?: string }
@@ -29,6 +30,9 @@ export interface Beceri {
 const e = (tip: ActivityType, emoji: string, baslik: string, alt: string): BeceriOge => ({ tur: 'etkinlik', tip, emoji, baslik, alt });
 const o = (oyun: string, emoji: string, baslik: string, alt: string): BeceriOge => ({ tur: 'oyun', oyun, emoji, baslik, alt });
 const bolum = (ad: string, ogeler: BeceriOge[]): BeceriOge[] => ogeler.map((g) => ({ ...g, bolum: ad }));
+// Soru setleri (hocaIcerik3.ts): sahne resimli olanlar resimleri gelince görünür
+const soruOgeleri = (idler: string[]): BeceriOge[] => SORU_SETLERI.filter((x) => idler.includes(x.id) && soruSetiHazir(x))
+  .map((x) => ({ tur: 'ekran', ekran: `soru:${x.id}`, emoji: x.emoji, baslik: x.ad, alt: x.alt }));
 
 export const BECERILER: Beceri[] = [
   {
@@ -50,6 +54,8 @@ export const BECERILER: Beceri[] = [
         o('letterBubbles', '🫧', 'Harf Baloncukları', 'Söylenen harfi bul'),
       ]),
       ...bolum('Hece Oluşturma', [
+        { tur: 'ekran', ekran: 'okumaElakin', emoji: '📘', baslik: 'ELAKİN ile Okuma', alt: 'Harf harf: e-l, a, k, i, n…', sadeceTr: true },
+        { tur: 'ekran', ekran: 'okumaAnetil', emoji: '📙', baslik: 'ANETİL ile Okuma', alt: 'Grup grup: açık, ters, kapalı hece', sadeceTr: true },
         { tur: 'ekran', ekran: 'basara', emoji: '📖', baslik: 'Hece Okuma', alt: 'Önce ünlüler, sonra heceler', sadeceTr: true },
         { tur: 'ekran', ekran: 'basara2', emoji: '📗', baslik: 'Hece Okuma 2 (Klasik)', alt: 'a-serisi heceler ve tüm ünlüler', sadeceTr: true },
         { tur: 'harf', tip: ActivityType.Syllabification, emoji: '👏', baslik: 'Heceleme', alt: 'Kelimeyi hecelerine ayır', sadeceTr: true },
@@ -115,6 +121,8 @@ export const BECERILER: Beceri[] = [
       o('shadowMatch', '🔦', 'Gölge Eşleştirme', 'Gölge kime ait?'),
       o('whereBelongs', '🏠', 'Nereye Ait?', 'Eşyayı doğru odaya koy'),
       e(ActivityType.DragAndDropPositioning, '📍', 'Nesneyi Yerleştir', 'Nesneyi söylenen yere koy'),
+      // Şenda Hoca kitabı (2026-12-07): neden-sonuç, problem çözme, eksik olanı bul
+      ...soruOgeleri(['sonuc', 'problem', 'eksik']),
     ],
   },
   {
@@ -165,6 +173,9 @@ export const BECERILER: Beceri[] = [
       { tur: 'ekran', ekran: 'neYapiyor', emoji: '🏃', baslik: 'Ne Yapıyor?', alt: 'Uyuyor, yüzüyor, kitap okuyor…' },
       { tur: 'ekran', ekran: 'benSenO', emoji: '👉', baslik: 'Ben, Sen, O', alt: 'Ben, sen, o; benim, senin, onun' },
       { tur: 'ekran', ekran: 'mevsimler', emoji: '🍂', baslik: 'Mevsimler', alt: 'İlkbahar, yaz, sonbahar, kış' },
+      // Şenda Hoca kitabı (2026-12-07): Evet/Hayır ve ekolaliyi azaltma
+      ...soruOgeleri(['evetHayir']),
+      { tur: 'ekran', ekran: 'soyleBakalim', emoji: '🗣️', baslik: 'Söyle Bakalım', alt: 'İsterim, ben derim, sohbet: ipucu azalır' },
     ],
   },
   {
@@ -175,6 +186,7 @@ export const BECERILER: Beceri[] = [
       { tur: 'ekran', ekran: 'nasilHisseder', emoji: '😊', baslik: 'Nasıl Hisseder?', alt: 'Durumdan duyguyu bul' },
       // Zihin kuramı (2026-12-06): görselleri gelince görünür
       ...(ZIHIN_OYKULERI.some(zihinHazir) ? [{ tur: 'ekran', ekran: 'zihinKurami', emoji: '💭', baslik: 'Onun Aklından Ne Geçiyor?', alt: 'Ne görüyor, ne biliyor, ne sanıyor?' } as BeceriOge] : []),
+      ...soruOgeleri(['bakis']),
       { tur: 'ekran', ekran: 'nasilim', emoji: '🙂', baslik: 'Bugün Nasılım?', alt: 'Duygunu seç, söyle' },
       { tur: 'ekran', ekran: 'nefes', emoji: '🎈', baslik: 'Nefes Al', alt: 'Balon, mum, çiçek, kare nefes' },
     ],

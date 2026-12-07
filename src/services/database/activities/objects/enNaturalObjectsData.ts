@@ -73,7 +73,7 @@ export const enNaturalObjectsData: ConceptRound[] = [
       { id: 537, word: 'ağaç gövdesi', imageUrl: '/images/537.png', isCorrect: true, audioKey: 'ağaç_gövdesi', spokenText: 'tree trunk' },
       { id: 536, word: 'dal', imageUrl: '/images/536.png', isCorrect: false, audioKey: 'dal', spokenText: 'branch' },
       { id: 347, word: 'taş', imageUrl: '/images/347.png', isCorrect: false, audioKey: 'taş', spokenText: 'stone' },
-      { id: 886, word: 'dal', imageUrl: '/images/886.png', isCorrect: false, audioKey: 'dal', spokenText: 'thick branch' }
+      { id: 886, word: 'kütük', imageUrl: '/images/886.png', isCorrect: false, audioKey: 'kütük', spokenText: 'log' }
     ]
   },
   {

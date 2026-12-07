@@ -24,6 +24,8 @@ import HandIcon from "./icons/HandIcon.tsx";
 import NumberIcon from "./icons/NumberIcon.tsx";
 import GameIcon from "./icons/GameIcon.tsx";
 import OgrenciKarti from "./OgrenciKarti.tsx";
+import HesapPenceresi, { useHesap } from './ogrenci/HesapPenceresi.tsx';
+import { hesapAcik } from '../services/hesapAyar.ts';
 type MainMenuCategory =
   | `devam|${string}`
   | "gorselProgram"
@@ -146,24 +148,21 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
         
         {isTr ? (
           <>
-            {/* Duyurular 9.7 (2026-12-06): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
+            {/* Duyurular 9.8 (2026-12-07): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Öğrenci Profili:</b> Her öğrenciye hedefler, gelişim grafikleri, ödül yıldızları ve öğretmenin hazırladığı <b>Bugünün Programı</b>. Ayarlar öğretmen kilidiyle korunur.
+              <b>YENİ — Üç okuma yöntemi:</b> Harfler ve Okuma › Hece Oluşturma’da <b>ELAKİN</b>, <b>ANETİL</b> ve kitap sırasıyla <b>Hece Okuma</b>. Birleştirme, hece tablosu, kelime, cümle, piramit, metin, labirent ve hece çarkı.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Kendine Bakım:</b> 19 rutin adım adım: yıkanma, giyinme (bağcık dahil), yemek, sofra kurma, yatak toplama.
+              <b>YENİ — Okuma ders kâğıtları:</b> Çalışma Kâğıtları › Okuma’da her dersin okuma ve yazma sayfası; bütün dersler tek seferde <b>kitapçık</b> olarak basılır.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Güvenlik ve öyküler:</b> Kaybolursam, Yoldan Geçerim, Tanımadığım Biri, Yardım İstesem, Vücudum Benim, Bu Tehlikeli mi?; Doğum Günü, Otobüse Biniyorum; kendi fotoğrafınız ve sesinizle <b>Kendi Öykülerim</b>.
+              <b>YENİ — Söyle Bakalım, Evet mi Hayır mı?</b> ekolaliyi azaltma çalışması; <b>Kendine Bakım › İzle</b> ile rutini önce izleme.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Duygular ve Mola Köşesi:</b> <b>Onun Aklından Ne Geçiyor?</b> (zihin kuramı), Beni Taklit Et; mola sayacı, Duyguma Göre Mola, 4 çeşit nefes, Sakin Sesler.
+              <b>YENİ — Kurum Hesabı (isteğe bağlı):</b> öğrenci bilgileri e-posta ve şifreyle buluta eşitlenir, cihaz değişince kaybolmaz. Hesapsız: Öğrenci Profilleri › <b>Başka cihaza aktar</b>.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Matematik, Okuma, Müzik:</b> Rakam ve Sayı Eşleştirme, Örüntü, Cümleyi Oku Resmi Bul, Okudum Anladım; Çalgıları Tanı, Çalgı Çal, Şarkılar; Dinle, Bul’da gerçek hayvan ve araç sesleri; Kes, Yapıştır, Sırala yazdırma.
-            </p>
-            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Her çocuğa göre:</b> Öğrenci Profili’nde duyusal hassasiyet (efekt sesi, kutlama, ekran hareketi) ve sürükle/dokun seçimi.
+              <b>YENİ — Sorun bildir:</b> yanlış resim, ses ya da soru görürseniz ekrandaki ⚠️ düğmesiyle bize bildirin.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>Özel eğitimcilerin önerisi:</b> <b>Ayarlar › Yanlışta kavramı olumsuzla</b> açılınca yanlışta "Hayır, bu atkı kısa." yerine "Hayır, bu atkı uzun değil." denir.
@@ -278,6 +277,11 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   const { settings: ayarlar } = useAppContext();
   // Ebeveyn Köşesi "💛 Destek Ol" (Kaan, 2026-10-08: "seslendirme ve Apple için lazım"): bağış Google Play ile, yalnız Android
   const destekGoster = Capacitor.getPlatform() === 'android' && !!onSelectSettings;
+  // Kurum hesabı kartı (Kaan 2026-12-07: "daha göz önüne, ana ekrana koy"); Firebase ayarı yoksa görünmez
+  const hesap = useHesap();
+  const [hesapPencere, setHesapPencere] = React.useState(false);
+  const hesapKarti = hesapAcik() ? [{ id: 'hesap', emoji: '☁️', label: hesap.oturum ? 'Hesabım' : 'Kurum Hesabı', onClick: () => setHesapPencere(true) }] : [];
+  const hesapPenceresi = hesapPencere && createPortal(<HesapPenceresi onKapat={() => setHesapPencere(false)} />, document.body);
   const destegeGit = () => { try { localStorage.setItem('ayarHedef', 'destek'); } catch { /* yok say */ } onSelectSettings?.(); };
   const tas = tasarimAl(ayarlar.sahne);
   const lang = getCurrentLanguage();
@@ -365,6 +369,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           { id: 'tips', emoji: '💡', label: 'İpuçları', onClick: onSelectParentTips },
           ...(onSelectWorksheets ? [{ id: 'sheets', emoji: '🖨️', label: 'Çalışma Kâğıtları', onClick: onSelectWorksheets }] : []),
           { id: 'reports', emoji: '📊', label: 'Raporlar', onClick: () => onSelectCategory('reports') },
+          ...hesapKarti,
           ...(destekGoster ? [{ id: 'destek', emoji: '💛', label: 'Destek Ol', onClick: destegeGit }] : []),
         ]}
         selam={`${t("menu.hello", "Merhaba")} 👋`}
@@ -373,6 +378,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         <BilgiDugmeleri theme={theme} />
         <TesekkurNotu />
         <YenilikPenceresi onDestek={onSelectSettings ? destegeGit : undefined} />
+        {hesapPenceresi}
       </TemaliAnaMenu>
     );
   }
@@ -483,11 +489,12 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
               <span className={`text-sm font-black ${subtitleColorClass}`}>👨‍👩‍👧 {t('menu.parentCorner', 'Ebeveyn Köşesi')}</span>
               <span className="flex-1 h-px bg-current opacity-20" />
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className={`grid ${2 + (onSelectWorksheets ? 1 : 0) + hesapKarti.length + (destekGoster ? 1 : 0) === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-2`}>
               {[
                 { id: 'tips', emoji: '💡', label: t('menu.parentTips.short', 'İpuçları'), onClick: onSelectParentTips },
                 ...(onSelectWorksheets ? [{ id: 'sheets', emoji: '🖨️', label: t('menu.worksheets.short', 'Çalışma Kâğıtları'), onClick: onSelectWorksheets }] : []),
                 { id: 'reports', emoji: '📊', label: t('menu.reports.title', 'Raporlar'), onClick: () => onSelectCategory('reports') },
+                ...hesapKarti,
                 ...(destekGoster ? [{ id: 'destek', emoji: '💛', label: 'Destek Ol', onClick: destegeGit }] : []),
               ].map((k) => (
                 <button
@@ -506,6 +513,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           <BilgiDugmeleri theme={theme} />
           <TesekkurNotu />
         <YenilikPenceresi onDestek={onSelectSettings ? destegeGit : undefined} />
+        {hesapPenceresi}
         </div>
       </div>
     </div>

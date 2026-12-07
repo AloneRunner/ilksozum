@@ -18,7 +18,10 @@ import { temizle, olc } from './temizle.mjs';
 import { execFileSync } from 'child_process';
 
 const KOK = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')), '../..');
-const SES = { ad: 'gokce', kutuphaneId: 'oPC5I9GKjMReiaM29gjY', sahip: '991994d44c6bfe4b3978666d09e5539d22ad7a82e1ffc137334d524a61057e0f' };
+const GOKCE = { ad: 'gokce', kutuphaneId: 'oPC5I9GKjMReiaM29gjY', sahip: '991994d44c6bfe4b3978666d09e5539d22ad7a82e1ffc137334d524a61057e0f' };
+// --ses erkek: "Neresi ağrıyor"da erkek çocuk seçiliyken (Gökhan Hoca 2026-12-07; Kaan Tugay'ı seçti). Anahtar "erkek:<metin>", dosya erkek-<…>.mp3
+const ERKEK = { ad: 'erkek', kutuphaneId: '0yPH5QBdN7W2kpLjfaL4', sahip: '7f162a8b3cbf9cd562bd5cc63492e6f3623f1f88995467fed5c494f39ea6f6e3', onek: 'erkek:' };
+const SES = process.argv.includes('--ses') && process.argv[process.argv.indexOf('--ses') + 1] === 'erkek' ? ERKEK : GOKCE;
 // Kaan (2026-10-06): multilingual_v2 kısa kelimelerde aksanlı ("Aferin" olmadı); v3 doğal ve aksansız.
 const AYAR = { model_id: 'eleven_v3', language_code: 'tr' };
 const BICIM = 'mp3_44100_64';
@@ -42,7 +45,7 @@ const listeOku = () => {
 const listeYaz = (liste) => {
   const sirali = Object.fromEntries(Object.entries(liste).sort(([a], [b]) => a.localeCompare(b, 'tr')));
   fs.writeFileSync(LISTE, `// Otomatik üretilir: tools/ses/uret-ses.mjs. Elle düzenleme.
-// Kayıtlı sesler (ElevenLabs, ${SES.ad}). Anahtar: küçük harfli metin → public/audio/ses/<dosya>.mp3
+// Kayıtlı sesler (ElevenLabs; gokce, erkek: önekliler erkek sesi). Anahtar: küçük harfli metin → public/audio/ses/<dosya>.mp3
 export const SES_KAYITLARI: Record<string, string> =
 // BASLA
 ${JSON.stringify(sirali, null, 1)}
@@ -60,6 +63,8 @@ if (mi >= 0) metinler = [arg[mi + 1]];
 else if (arg[0] && !arg[0].startsWith('--')) metinler = JSON.parse(fs.readFileSync(path.resolve(arg[0]), 'utf8'));
 if (!metinler.length) { console.log('Paket dosyası ya da --metin "..." verin.'); process.exit(1); }
 
+// Erkek ses: anahtar "erkek:<metin>", okunan metnin kendisi
+if (SES.onek) metinler = metinler.map((m) => { const t = Array.isArray(m) ? m[0] : m; return [`${SES.onek}${t}`, Array.isArray(m) ? m[1] : t]; });
 // Paket satırı "metin" ya da ["metin", "okunuş"] olabilir (ör. "pöf / öğğ" → "pöf, öğğ"; anahtar metin kalır)
 const okunus = new Map();
 metinler = metinler.map((m) => { if (Array.isArray(m)) { okunus.set(anahtar(m[0]), m[1]); return m[0]; } return m; });

@@ -25,7 +25,7 @@ export const enAnimalsData: ConceptRound[] = [
       { id: 47, word: 'köpek', imageUrl: '/images/47.png', isCorrect: true, audioKey: 'köpek', spokenText: 'dog' },
       { id: 274, word: 'kelebek', imageUrl: '/images/274.png', isCorrect: false, audioKey: 'kelebek', spokenText: 'butterfly' },
       { id: 16, word: 'kedi', imageUrl: '/images/16.png', isCorrect: false, audioKey: 'kedi', spokenText: 'cat' },
-      { id: 400, word: 'balık', imageUrl: '/images/400.png', isCorrect: false, audioKey: 'balık', spokenText: 'fish' }
+      { id: 740, word: 'balık', imageUrl: '/images/740.png', isCorrect: false, audioKey: 'balık', spokenText: 'fish' }
     ]
   },
   {
@@ -58,7 +58,7 @@ export const enAnimalsData: ConceptRound[] = [
     questionAudioKey: 'q_which_is_fish_person',
     activityType: ActivityType.ObjectRecognition,
     options: [
-      { id: 400, word: 'balık', imageUrl: '/images/400.png', isCorrect: true, audioKey: 'balık', spokenText: 'fish' },
+      { id: 740, word: 'balık', imageUrl: '/images/740.png', isCorrect: true, audioKey: 'balık', spokenText: 'fish' },
       { id: 275, word: 'kurbağa', imageUrl: '/images/275.png', isCorrect: false, audioKey: 'kurbağa', spokenText: 'frog' },
       { id: 73, word: 'kuş', imageUrl: '/images/73.png', isCorrect: false, audioKey: 'kuş', spokenText: 'bird' },
       { id: 26, word: 'ördek', imageUrl: '/images/26.png', isCorrect: false, audioKey: 'ördek', spokenText: 'duck' }
@@ -131,7 +131,7 @@ export const enAnimalsData: ConceptRound[] = [
     activityType: ActivityType.ObjectRecognition,
     options: [
       { id: 26, word: 'ördek', imageUrl: '/images/26.png', isCorrect: true, audioKey: 'ördek', spokenText: 'duck' },
-      { id: 377, word: 'tavuk', imageUrl: '/images/377.png', isCorrect: false, audioKey: 'tavuk', spokenText: 'chicken' },
+      { id: 321, word: 'tavuk', imageUrl: '/images/321.png', isCorrect: false, audioKey: 'tavuk', spokenText: 'chicken' },
       { id: 102, word: 'horoz', imageUrl: '/images/102.png', isCorrect: false, audioKey: 'horoz', spokenText: 'rooster' },
       { id: 73, word: 'kuş', imageUrl: '/images/73.png', isCorrect: false, audioKey: 'kuş', spokenText: 'bird' }
     ]

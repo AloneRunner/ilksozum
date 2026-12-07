@@ -73,11 +73,11 @@ export const BASARA_LESSONS: BasaraLesson[] = [
   syl(14, 'ma', ['mama', 'bakma', 'arama', 'masa', 'ama'], ['isa masa ara', 'baba mama ara', 'sara masa bak', 'baba bak o masa', 'isa o masa ama', 'isa mama arama', 'isa masa bakma', 'sara gel mama bak', 'baba gel masa ara']),
   // 15 (ver) — uzman onayladı; cümleler sıraya sadık (önceki bana/oya hataları düzeltildi)
   sight(15, 'ver', ['baba mama ver', 'isa asa ver', 'sara masa ver', 'baba araba ver', 'isa gel mama ver', 'baba araba ver ama bak', 'sara gel mama ver', 'isa baba araba ver'], ['ver']),
-  syl(16, 'ka', ['kasa', 'saka', 'kara', 'kaba', 'kasaba', 'makara', 'kabak'], ['isa kasa ver', 'isa kabak ver', 'isa makara bak', 'baba gel o kasaba', 'isa bak o saka', 'baba kara kabak ver', 'sara saka ara', 'isa gel kabak bak', 'baba kara araba ver']),
-  sight(17, 'al', ['isa araba al', 'baba kasa al', 'masa al', 'isa masa al', 'isa gel kabak al', 'baba kara araba al', 'sara makara al', 'sara mama al ver', 'isa saka al'], ['al', 'alma', 'alsa']),
+  syl(16, 'ka', ['kasa', 'saka', 'kara', 'kaba', 'kasaba', 'makara', 'kabak'], ['isa kasa al', 'isa kabak al', 'isa makara bak', 'baba gel o kasaba', 'isa bak o saka', 'baba kara kabak al', 'sara saka ara', 'isa gel kabak bak', 'baba kara araba al']),
+  sight(17, 'al', ['isa araba al', 'baba masa al', 'sara mama al', 'isa gel masa al', 'baba araba al', 'sara gel mama al', 'isa asa al', 'baba bak araba al', 'sara o masa al'], ['al', 'alma', 'alsa']),
   syl(18, 'ça', ['maça', 'kaça', 'saça', 'çama'], ['isa maça gel', 'baba gel çama bak', 'baba saça bak', 'isa çaba ara.', 'sara maça gel.', 'baba gel maça bak.', 'isa saça makara al.', 'sara maça araba al.', 'isa saça bakma.', 'baba kara çama bak.', 'sara çaba ara.']),
-  syl(19, 'ta', ['ata', 'ota', 'tara', 'tabak', 'tasa', 'taça'], ['isa saça bak tara', 'ata matara al', 'baba atama bak', 'ata taka al.', 'sara matara ara.', 'ata maça gel.', 'baba taka bak.', 'isa ata matara ver.', 'ata kara matara al.', 'sara saça bak tara.', 'ata masa al.', 'isa matara arama.']),
-  syl(20, 'na', ['ana', 'ona', 'bana', 'sana', 'nara'], ['baba bana kabak al', 'ana ona mama ver', 'isa ona araba al', 'ana bana kasa al.', 'isa sana araba ver.', 'ata bana taka al.', 'ana ona masa al.', 'baba ona kasa ver.', 'isa sana makara al.', 'ana maça gel.', 'ata bana araba ver.', 'sara ona mama ver.', 'ana bana matara al.']),
+  syl(19, 'ta', ['ata', 'ota', 'tara', 'tabak', 'tasa', 'taça'], ['isa saça bak tara', 'ata matara al', 'baba atama bak', 'ata taka al.', 'sara matara ara.', 'ata maça gel.', 'baba taka bak.', 'isa ata matara al.', 'ata kara matara al.', 'sara saça bak tara.', 'ata masa al.', 'isa matara arama.']),
+  syl(20, 'na', ['ana', 'ona', 'bana', 'sana', 'nara'], ['baba bana kabak al', 'ana ona mama al', 'isa ona araba al', 'ana bana kasa al.', 'isa sana araba al.', 'ata bana taka al.', 'ana ona masa al.', 'baba ona kasa al.', 'isa sana makara al.', 'ana maça gel.', 'ata bana araba al.', 'sara ona mama al.', 'ana bana matara al.']),
   syl(21, 'ya', ['yaka', 'maya', 'kaya', 'yaya', 'yara', 'yasa'], ['kaya aya bak', 'isa arabaya gel', 'oya oraya saya saya gel', 'kaya yaya gel.', 'oya yakaya bak.', 'kaya bana yaka al.', 'baba kaya bak.', 'oya yaya gel.', 'ana oya maça gel.', 'kaya yara bak.', 'ata oraya yaya gel.', 'oya bana matara al.', 'kaya arabaya bak.']),
   syl(22, 'ha', ['oha', 'aha', 'saha', 'hata', 'taha'], ['oya sahaya gel', 'taha kara kabak al', 'kaya gel saraya bak', 'taha sahaya gel.', 'isa hata arama.', 'baba taha arabaya bak.', 'oya sahaya masa al.', 'taha bana yaka al.', 'kaya sahaya yaya gel.', 'ata taha maça gel.', 'taha saraya bak.', 'oya sahaya gel maça bak.', 'kaya taha araba al.']),
   syl(23, 'pa', ['para', 'paça', 'kapa', 'sapana'], ['baba bana para ver', 'taha takaya gel çapa ver', 'ana yapana mama ver', 'kaya para ver.', 'taha çapa al.', 'oya bana paça al.', 'taha araba kapa.', 'ata sahaya çapa al.', 'kaya para ara.', 'sara paça bak.', 'baba bana para al.', 'taha sapa bak.', 'oya yapana para ver.']),
@@ -91,6 +91,9 @@ export const BASARA_LESSONS: BasaraLesson[] = [
   syl(31, 'ga', ['gaga', 'galata', 'gara', 'gala', 'gata', 'gaza'], ['baba galataya gel', 'o saka kafa gagaladı', 'takaya bak galataya bak', 'isa kabak gagaladı', 'oya kara karacaya bak', 'baba gagaya bak.', 'isa agaya baklava aldı.', 'sara bagaya bakamadı.', 'kaya gaga aradı.', 'ata o gaga kanadı.', 'oya agaya salata ver.', 'taha gagaya bakamadı.', 'paşa agaya araba aldı.', 'isa bagaya varamadı.', 'kaya agaya bak.']),
   syl(32, 'ja', ['baraja', 'masaja', 'garaja', 'pasaja'], ['ajana bak ajana', 'isa masaja gel masaja', 'oya baraja bakamadı', 'pasaja gel baklava al', 'masaja gel rahata gel', 'isa garaja araba aldı.', 'baba bagaja baklava ver.', 'ata baraja bakamadı.', 'oya garaja varamadı.', 'sara bagaja salata aldı.', 'kaya baraja bak.', 'taha garaja araba aldı.', 'paşa bagaja kabak al.', 'isa baraja varamadı.', 'baba garaja bakamadı.']),
   syl(33, 'ğa', ['ağa', 'kazağa', 'sağa', 'bağa', 'çağa', 'yağa'], ['oraya gel uzağa bak', 'isa mağaraya gel', 'Tabağa lahana al, ona ver', 'yatağa bak yatama', 'uçağa bak uçağa', 'isa sağa bak.', 'baba yağa bak.', 'ata ağaya araba aldı.', 'oya bağa varamadı.', 'sara sağa bakamadı.', 'kaya ağaya baklava ver.', 'taha yağa salata yapamadı.', 'paşa sağa bak.', 'isa bağa bakamadı.', 'baba ağaya araba aldı.']),
+
+  // Kitap sırasında ta'dan sonra gelen görme kelimesi (Gökhan Hoca 2026-12-07: kitap sırasına geçilsin)
+  sight(55, 'Atatürk', ["Atatürk'e bak.", "Sara, Atatürk'e bak.", "İsa gel, Atatürk'e bak.", "Baba, Atatürk'e bak."], ['Atatürk']),
 
   // ── 34–54: FAZ 2 (ALTERNATİF) — sessizler tüm ünlülerle ──
   p2(34, 'R', 'r', ['kare', 'fare', 'kara', 'yara', 'tara', 'sarı', 'karı', 'roma', 'karar', 'sarar', 'marka', 'tarla', 'sarma', 'kaşar', 'arı', 'erik', 'renk', 'soru', 'yarın', 'fırın', 'marul', 'roman', 'koro', 'şarkı'], ['Bahar yarın erken gel', 'Serdar fırından erik al', 'Recep oradan roman al', 'Arı kovanına çomak sokma', 'Beril sarı araba aldı']),
@@ -129,12 +132,12 @@ export const BASARA_LESSONS: BasaraLesson[] = [
  * Dersin sonunda "Okuma metni" sahnesinde gösterilir.
  */
 const BASARA_OKUMA: Record<number, string[]> = {
-  16: ["Baba gel!", "İsa, kasaba bak.", "Sara kabak ara.", "Baba, Sara kara kabak ver.", "İsa kabak bak."],
-  17: ["İsa kasaba gel.", "Baba kabak al.", "Sara makara al.", "İsa kara araba al.", "Baba, bak! Araba kara."],
+  16: ["Baba gel!", "İsa, kasaba bak.", "Sara kabak ara.", "Baba, kara kabak al.", "İsa kabak bak."],
+  17: ["İsa gel.", "Baba araba al.", "Sara mama al.", "İsa masa al.", "Baba, bak! Araba."],
   18: ["Sara maça gel.", "İsa saça bak.", "Baba saça makara al.", "İsa, Sara, maça gel!"],
-  19: ["Ata maça gel.", "Ata matara al.", "İsa tabak al.", "Sara tabak ver.", "Ata, bak! Tabak kara."],
-  20: ["Ana gel, bana bak.", "Ata ona tabak ver.", "Ana bana mama ver.", "İsa sana matara al.", "Ana, Sara, masa bak!"],
-  21: ["Kaya arabaya bak.", "Oya masaya gel.", "Ana Oya'ya mama ver.", "Kaya, Oya, masaya gel!"],
+  19: ["Ata maça gel.", "Ata matara al.", "İsa tabak al.", "Sara kabak al.", "Ata, bak! Tabak kara."],
+  20: ["Ana gel, bana bak.", "Ata ona tabak al.", "Ana bana mama al.", "İsa sana matara al.", "Ana, Sara, masa bak!"],
+  21: ["Kaya arabaya bak.", "Oya masaya gel.", "Ana Oya'ya mama al.", "Kaya, Oya, masaya gel!"],
   22: ["Taha sahaya gel.", "Kaya Taha'ya bak.", "Taha, Kaya, sahaya araba al.", "Oya, hata arama!"],
   23: ["Baba Taha'ya para ver.", "Taha paça al.", "Oya arabaya bak.", "Oya, araba kapa!"],
   24: ["Paşa, bana gel!", "Oya maşa al.", "Taha, Paşa'ya bak.", "Yaşa Paşa, yaşa!"],
@@ -149,6 +152,27 @@ const BASARA_OKUMA: Record<number, string[]> = {
   33: ["Oya yatağa gel.", "Oya uzağa bakamadı.", "Ana tabağa salata ver.", "Kaya, sağa bak!", "Baba ağaya baklava aldı."],
 };
 for (const l of BASARA_LESSONS) if (l.phase === 1 && BASARA_OKUMA[l.id]) l.story = BASARA_OKUMA[l.id];
+
+/**
+ * KİTAP SIRASI (Gökhan Hoca 2026-12-07: "Basara kitabındaki sıraya geçelim"): Seden Turan ve Tuğba Eroğlu,
+ * Hece Yöntemiyle Okuma Yazma 1–2. Ünlüler tek tek (a e i o u ı ö ü); al ma'dan, ver ha'dan sonra; Atatürk ta'dan sonra.
+ * 2. kitap: sessizler tüm ünlülerle R K Ç T S Y M D L N Ş H B Z G V P C F, son ders J ile Ğ birlikte.
+ * Kaynak dizideki içerik (BASARA_LESSONS, eski numaralar) aynen kullanılır; burada yalnız sıralanıp yeniden numaralanır.
+ */
+const KITAP_SIRASI = ['a', 'e', 'i', 'o', 'u', 'ı', 'ö', 'ü', 'ba', 'sa', 'bak', 'ra', 'gel', 'ma', 'al', 'ka', 'ça', 'ta', 'Atatürk',
+  'na', 'ya', 'ha', 'ver', 'pa', 'şa', 'za', 'la', 'va', 'dı', 'ca', 'fa', 'ga', 'ja', 'ğa'];
+const KITAP2_SIRASI = ['R', 'K', 'Ç', 'T', 'S', 'Y', 'M', 'D', 'L', 'N', 'Ş', 'H', 'B', 'Z', 'G', 'V', 'P', 'C', 'F'];
+const faz2 = (u: string) => BASARA_LESSONS.find((l) => l.phase === 2 && l.newUnit === u)!;
+// Kitapta J ile Ğ aynı derste: J heceleri (ja je…) ve Ğ'li ters heceler (ağ eğ…), iki dersin kelime ve cümleleri birlikte
+const jg = (): BasaraLesson => {
+  const j = faz2('J'), g = faz2('Ğ');
+  return { ...j, newUnit: 'J Ğ', title: 'J ve Ğ sesleri', family: j.family, closed: g.closed, words: [...j.words, ...g.words.slice(0, 8)], sentences: [...j.sentences.slice(0, 4), ...g.sentences.slice(0, 4)], story: g.story };
+};
+const BASARA_KITAP: BasaraLesson[] = [
+  ...KITAP_SIRASI.map((u) => BASARA_LESSONS.find((l) => l.phase === 1 && l.newUnit === u)!),
+  ...KITAP2_SIRASI.map(faz2),
+  jg(),
+].map((l, i) => ({ ...l, id: i + 1 }));
 
 export const BASARA_TOTAL_LESSONS = BASARA_LESSONS.length; // 54 (33 çekirdek + 21 alternatif)
 export const BASARA_CORE_LESSONS = BASARA_LESSONS.filter((l) => l.phase === 1).length; // 33
@@ -186,11 +210,8 @@ export const BASARA2_LESSONS: BasaraLesson[] = buildBasara2();
 export const BASARA2_TOTAL_LESSONS = BASARA2_LESSONS.length; // 42
 
 /**
- * variant: 1 = uzman sürümü, 2 = klasik.
- * BASARA (v1) = uzmanın yöntemi: YALNIZCA 33 derslik çekirdek (ünlüler+heceler+görme
- * kelimeleri), tamamı katı sıraya (strict) uygun. "Tüm ünlülerle" fazı uzmanın yöntemi
- * değildir → yalnız BASARA 2 (Klasik) kulvarında gösterilir.
+ * variant: 1 = kitap sırası (2026-12-07'den beri; 1. kitap + 2. kitap), 2 = klasik.
  */
 export function getBasaraLessons(variant: 1 | 2): BasaraLesson[] {
-  return variant === 2 ? BASARA2_LESSONS : BASARA_LESSONS.filter((l) => l.phase === 1);
+  return variant === 2 ? BASARA2_LESSONS : BASARA_KITAP;
 }

@@ -7,7 +7,6 @@ import FineMotorWorksheetScreen from './FineMotorWorksheetScreen.tsx';
 import MatchingWorksheetScreen from './MatchingWorksheetScreen.tsx';
 import {
   WORKSHEET_REGISTRY,
-  WORKSHEET_CATEGORIES,
   WorksheetDef,
   WorksheetCategory,
 } from './worksheetRegistry.ts';
@@ -28,6 +27,7 @@ const ColorRecognitionWorksheetPreview = lazy(() => import('./ColorRecognitionWo
 const WhatsMissingWorksheetPreview = lazy(() => import('./WhatsMissingWorksheetPreview.tsx'));
 const KartAtolyesi = lazy(() => import('./KartAtolyesi.tsx'));
 const SaatKagidi = lazy(() => import('./SaatKagidi.tsx'));
+const OkumaKagidi = lazy(() => import('./OkumaKagidi.tsx')); // ELAKİN, ANETİL, Hece Okuma ders kâğıtları (Gökhan Hoca 2026-12-07)
 const KesYapistir = lazy(() => import('./KesYapistir.tsx'));
 
 interface WorksheetCenterScreenProps {
@@ -44,6 +44,7 @@ type ViewState =
   | { mode: 'matching' }
   | { mode: 'kart' }
   | { mode: 'saat' }
+  | { mode: 'okuma' }
   | { mode: 'kes' };
 
 // Category config
@@ -56,38 +57,50 @@ const CATEGORY_META: Record<WorksheetCategory, { icon: string; bg: string; text:
   'Nesne Tanıma':   { icon: '🔍', bg: 'bg-emerald-500', text: 'Nesne Tanıma'   },
 };
 
+// Kendi ayar ekranı olan özel üreticiler (eskiden menü başında büyük afişlerdi)
+type OzelId = 'kart' | 'kes' | 'saat' | 'fineMotor' | 'matching' | 'okuma';
+const OZEL: Record<OzelId, { icon: string; baslik: string; alt: string; renk: string }> = {
+  fineMotor: { icon: '✏️', baslik: 'Çizgi, Makas ve Boyama', alt: 'Çizgi çalışması, makas basamakları, boyama sayfaları', renk: 'linear-gradient(135deg,#10b981,#0d9488)' },
+  kes:       { icon: '✂️', baslik: 'Kes, Yapıştır, Sırala', alt: 'Kendine bakım ve öykü resimlerini kes, sırayla yapıştır', renk: 'linear-gradient(135deg,#f43f5e,#db2777)' },
+  matching:  { icon: '🧩', baslik: 'Eşleştirme', alt: 'Gölge, parça-bütün ve yavrusunu bul', renk: 'linear-gradient(135deg,#3b82f6,#4f46e5)' },
+  saat:      { icon: '🕒', baslik: 'Saat Kâğıtları', alt: 'Saat kaç? · İbreleri çiz · Eşleştir', renk: 'linear-gradient(135deg,#06b6d4,#0284c7)' },
+  okuma:     { icon: '📖', baslik: 'Okuma Ders Kâğıtları', alt: 'ELAKİN, ANETİL, Hece Okuma: her ders için okuma ve yazma sayfası, tüm dersler kitapçık', renk: 'linear-gradient(135deg,#f97316,#dc2626)' },
+  kart:      { icon: '🃏', baslik: 'Kart Atölyesi', alt: 'İletişim (PECS) ve kelime kartları, görsel program', renk: 'linear-gradient(135deg,#f59e0b,#f43f5e)' },
+};
+
+// Ana sayfa alanları: uygulamanın ana menüsüne benzer gruplar
+const ALANLAR: { id: string; icon: string; ad: string; alt: string; renk: string; kategoriler?: WorksheetCategory[]; ozel?: OzelId[]; dogrudan?: OzelId }[] = [
+  { id: 'okuma', icon: '📖', ad: 'Okuma', alt: 'ELAKİN, ANETİL, Hece Okuma ders kâğıtları', renk: 'linear-gradient(135deg,#f97316,#dc2626)', dogrudan: 'okuma' },
+  { id: 'kavram', icon: '💡', ad: 'Kavramlar', alt: 'Zıt kavramlar, konum, miktar', renk: 'linear-gradient(135deg,#6366f1,#4338ca)', kategoriler: ['Zıt Kavramlar', 'Mekan & Konum', 'Miktar & Sayı'] },
+  { id: 'nesne', icon: '🍎', ad: 'Kelimeler', alt: 'Hayvan, meyve, eşya, meslek…', renk: 'linear-gradient(135deg,#f97316,#e11d48)', kategoriler: ['Nesne Tanıma'] },
+  { id: 'dusunme', icon: '🧠', ad: 'Düşünme', alt: '5N1K, gruba uymayan, eksik olan', renk: 'linear-gradient(135deg,#c026d3,#7c3aed)', kategoriler: ['Akıl Yürütme'] },
+  { id: 'zaman', icon: '⏰', ad: 'Zaman ve Duyular', alt: 'Önce-sonra, gece-gündüz, saat', renk: 'linear-gradient(135deg,#06b6d4,#0369a1)', kategoriler: ['Zaman & Duyular'], ozel: ['saat'] },
+  { id: 'el', icon: '✋', ad: 'El Becerisi', alt: 'Çizgi, makas, boyama, kes-yapıştır', renk: 'linear-gradient(135deg,#10b981,#047857)', ozel: ['fineMotor', 'kes'] },
+  { id: 'esle', icon: '🧩', ad: 'Eşleştirme', alt: 'Gölge, parça-bütün, yavrusu', renk: 'linear-gradient(135deg,#3b82f6,#4338ca)', dogrudan: 'matching' },
+  { id: 'kart', icon: '🃏', ad: 'Kart Atölyesi', alt: 'PECS, kelime kartı, görsel program', renk: 'linear-gradient(135deg,#f59e0b,#e11d48)', dogrudan: 'kart' },
+];
+
 const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, onerilen }) => {
   const onerilenler = (onerilen || []).map((id) => WORKSHEET_REGISTRY.find((w) => w.id === id)).filter((w): w is WorksheetDef => !!w);
   // Öğrenci kartındaki program "Yazdır" düğmesinden gelindiyse doğrudan Kart Atölyesi; geri de öğrenci kartına
   const [programdan] = useState(() => { try { return !!sessionStorage.getItem(PROGRAM_YAZDIR); } catch { return false; } });
   const [view, setView] = useState<ViewState>(programdan ? { mode: 'kart' } : { mode: 'menu' });
-  const [activeCategory, setActiveCategory] = useState<WorksheetCategory | 'Tümü'>('Tümü');
+  // Menü (Kaan 2026-12-07 "baskı merkezini baştan düzenleriz"): önce alan, sonra o alanın kâğıtları; arama her şeyde
+  const [alanId, setAlanId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const alan = ALANLAR.find((a) => a.id === alanId) || null;
 
-  const filtered = useMemo(() => {
-    let list = WORKSHEET_REGISTRY;
-    if (activeCategory !== 'Tümü') {
-      list = list.filter(w => w.category === activeCategory);
-    }
-    if (search.trim()) {
-      const q = search.toLowerCase();
-      list = list.filter(w =>
-        w.title.toLowerCase().includes(q) ||
-        w.subtitle.toLowerCase().includes(q) ||
-        w.category.toLowerCase().includes(q)
-      );
-    }
-    return list;
-  }, [activeCategory, search]);
-
-  const grouped = useMemo(() => {
-    if (activeCategory !== 'Tümü') {
-      return [[activeCategory, filtered] as [string, WorksheetDef[]]];
-    }
-    return WORKSHEET_CATEGORIES
-      .map(cat => [cat, filtered.filter(w => w.category === cat)] as [string, WorksheetDef[]])
-      .filter(([, items]) => items.length > 0);
-  }, [activeCategory, filtered]);
+  const aramaSonucu = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase('tr');
+    if (!q) return [];
+    return WORKSHEET_REGISTRY.filter(w =>
+      `${w.title} ${w.subtitle} ${w.category}`.toLocaleLowerCase('tr').includes(q));
+  }, [search]);
+  const ozelSonuc = useMemo(() => {
+    const q = search.trim().toLocaleLowerCase('tr');
+    if (!q) return [];
+    return (Object.keys(OZEL) as OzelId[]).filter((k) => `${OZEL[k].baslik} ${OZEL[k].alt}`.toLocaleLowerCase('tr').includes(q));
+  }, [search]);
 
   const handleSelectWorksheet = async (def: WorksheetDef) => {
     setView({ mode: 'loading', def });
@@ -145,8 +158,8 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
     return (
       <GenericWorksheetPreview
         rounds={view.rounds as ConceptRound[]}
-        worksheetTitle={`Çalışma Kağıdı · ${view.def.title}`}
-        worksheetSubtitle={`${view.def.category} — ${view.def.subtitle}`}
+        worksheetTitle={view.def.title}
+        worksheetSubtitle={view.def.subtitle === 'Karışık yönler' ? view.def.category : `${view.def.category} — ${view.def.subtitle}`}
         answerLabel={view.def.answerLabel}
         onBack={goBack}
       />
@@ -187,6 +200,15 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
     );
   }
 
+  /* ───── OKUMA DERS KÂĞITLARI ───── */
+  if (view.mode === 'okuma') {
+    return (
+      <Suspense fallback={null}>
+        <OkumaKagidi onBack={() => setView({ mode: 'menu' })} />
+      </Suspense>
+    );
+  }
+
   /* ───── MATCHING (GÖLGE/ANNE-YAVRU) ─────────────── */
   if (view.mode === 'matching') {
     return (
@@ -195,7 +217,8 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
   }
 
   /* ───── MENU ─────────────────────────────────────── */
-  const totalCount = WORKSHEET_REGISTRY.length;
+  const totalCount = WORKSHEET_REGISTRY.length + Object.keys(OZEL).length;
+  const ozelAc = (k: OzelId) => setView({ mode: k } as ViewState);
 
   return (
     <div className="flex flex-col h-full w-full bg-slate-50 overflow-hidden print:overflow-visible print:h-auto print:block">
@@ -215,14 +238,15 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
           {/* Back + title row */}
           <div className="flex items-center gap-3 mb-3">
             <button
-              onClick={onBack}
+              onClick={() => (alan && !search ? setAlanId(null) : onBack())}
+              aria-label="Geri"
               className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors flex-shrink-0"
             >
               <ArrowLeftIcon className="w-5 h-5 text-white" />
             </button>
             <div className="flex-1 min-w-0">
-              <h1 className="text-white font-black text-lg leading-tight">🖨️ Çıktı Merkezi</h1>
-              <p className="text-indigo-200 text-xs font-medium">{totalCount} çalışma kağıdı hazır</p>
+              <h1 className="text-white font-black text-lg leading-tight">{alan && !search ? `${alan.icon} ${alan.ad}` : '🖨️ Çalışma Kâğıtları'}</h1>
+              <p className="text-indigo-200 text-xs font-medium">{alan && !search ? alan.alt : `${totalCount} çalışma kâğıdı hazır`}</p>
             </div>
             <div className="flex items-center gap-1.5 bg-white/10 rounded-xl px-3 py-1.5">
               <PrintIcon className="w-4 h-4 text-white" />
@@ -235,7 +259,7 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-base select-none">🔍</span>
             <input
               type="text"
-              placeholder="Etkinlik ara…"
+              placeholder="Kâğıt ara… (ör. makas, ıslak, gölge)"
               value={search}
               onChange={e => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-white/15 text-white placeholder-indigo-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-white/40 transition-shadow"
@@ -249,246 +273,122 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
           </div>
         </div>
 
-        {/* Category tab strip */}
-        <div className="flex overflow-x-auto hide-scrollbar gap-2 px-4 pb-3 pt-1">
-          {(['Tümü', ...WORKSHEET_CATEGORIES] as const).map(cat => {
-            const isAll = cat === 'Tümü';
-            const active = activeCategory === cat;
-            const meta = isAll ? null : CATEGORY_META[cat];
-            return (
-              <button
-                key={cat}
-                onClick={() => { setActiveCategory(cat as any); setSearch(''); }}
-                className={`flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
-                  active
-                    ? 'bg-slate-50 text-slate-800 shadow'
-                    : 'text-indigo-100 hover:text-white hover:bg-white/10 bg-white/5 border border-white/10'
-                }`}
-              >
-                <span>{isAll ? '📋' : meta!.icon}</span>
-                <span>{cat}</span>
-                {active && (
-                  <span className="bg-indigo-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">
-                    {isAll ? totalCount : WORKSHEET_REGISTRY.filter(w => w.category === cat).length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
       </div>
 
       {/* ── CONTENT ── */}
-      <main className="flex-1 overflow-y-auto px-4 py-4 space-y-6">
+      <main className="flex-1 overflow-y-auto px-4 py-4 space-y-5">
 
-        {/* Info tip */}
-        <div className="space-y-3 mb-2">
-          {!search && activeCategory === 'Tümü' && (
-            <div className="flex items-start gap-3 bg-blue-50 border border-blue-100 rounded-2xl px-4 py-3 shadow-sm">
-              <span className="text-xl flex-shrink-0 mt-0.5">💡</span>
-              <p className="text-xs text-blue-700 leading-relaxed">
-                Bir kağıt seçin, sorular otomatik hazırlanır.
-                Yazdır / PDF ile doğrudan yazıcıya ya da bilgisayarınıza gönderin.
+        {/* Arama: alanlardan bağımsız, düz liste */}
+        {search.trim() ? (
+          aramaSonucu.length + ozelSonuc.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-20 gap-3">
+              <span className="text-5xl">🔍</span>
+              <p className="text-slate-500 font-semibold text-sm">"{search}" için sonuç bulunamadı</p>
+              <button onClick={() => setSearch('')} className="text-indigo-500 text-sm font-bold">Temizle</button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {ozelSonuc.map((k) => <OzelKart key={k} id={k} onAc={ozelAc} />)}
+              {aramaSonucu.map(def => <KagitKarti key={def.id} def={def} onSelect={handleSelectWorksheet} kategori />)}
+            </div>
+          )
+        ) : alan ? (
+          /* Alan içi: önce özel üreticiler, sonra kategori kategori kâğıtlar */
+          <>
+            {alan.ozel && alan.ozel.length > 0 && (
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {alan.ozel.map((k) => <OzelKart key={k} id={k} onAc={ozelAc} />)}
+              </div>
+            )}
+            {(alan.kategoriler || []).map((cat) => {
+              const items = WORKSHEET_REGISTRY.filter((w) => w.category === cat);
+              if (!items.length) return null;
+              return (
+                <section key={cat}>
+                  {(alan.kategoriler || []).length > 1 && (
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-base">{CATEGORY_META[cat]?.icon ?? '📋'}</span>
+                      <h2 className="font-black text-slate-700 text-sm">{cat}</h2>
+                      <span className="text-[10px] font-bold text-slate-400 bg-slate-200 rounded-full px-2 py-0.5">{items.length}</span>
+                    </div>
+                  )}
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {items.map(def => <KagitKarti key={def.id} def={def} onSelect={handleSelectWorksheet} />)}
+                  </div>
+                </section>
+              );
+            })}
+          </>
+        ) : (
+          /* Ana sayfa: alan kutuları */
+          <>
+            {onerilenler.length > 0 && (
+              <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3">
+                <h3 className="mb-2 text-sm font-black text-amber-900">⭐ Çocuğunuzun bu hafta çalıştığı konular ({onerilenler.length})</h3>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {onerilenler.map(def => <KagitKarti key={`o-${def.id}`} def={def} onSelect={handleSelectWorksheet} />)}
+                </div>
+              </div>
+            )}
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {ALANLAR.map((a) => {
+                const sayi = (a.ozel?.length || 0) + WORKSHEET_REGISTRY.filter((w) => a.kategoriler?.includes(w.category)).length;
+                return (
+                  <button key={a.id} onClick={() => (a.dogrudan ? ozelAc(a.dogrudan) : setAlanId(a.id))}
+                    className="flex flex-col items-start gap-1 rounded-3xl p-4 text-left text-white shadow-md transition active:scale-95"
+                    style={{ background: a.renk }}>
+                    <span className="text-3xl leading-none drop-shadow" aria-hidden="true">{a.icon}</span>
+                    <span className="mt-1 text-base font-black leading-tight">{a.ad}</span>
+                    <span className="text-[11px] font-semibold leading-snug text-white/85">{a.alt}</span>
+                    {!a.dogrudan && <span className="mt-1 rounded-full bg-white/25 px-2 py-0.5 text-[10px] font-black">{sayi} kâğıt</span>}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-start gap-3 rounded-2xl border border-indigo-100 bg-indigo-50 px-4 py-3">
+              <span className="text-xl flex-shrink-0">💻</span>
+              <p className="text-xs leading-relaxed text-indigo-800">
+                Bir kâğıt seçin, sorular kendiliğinden hazırlanır; <b>Yazdır / PDF</b> ile yazıcıya gönderin. Bilgisayardan yazdırmak daha kolay:{' '}
+                <button className="font-mono font-bold underline" onClick={() => { try { void navigator.clipboard?.writeText('https://ilksozum.ozarik.org'); alert('Bağlantı kopyalandı! Bilgisayarınıza gönderebilirsiniz.'); } catch { /* yok say */ } }}>ilksozum.ozarik.org</button>
               </p>
             </div>
-          )}
-          
-          <div className="flex items-start gap-3 bg-indigo-50 border border-indigo-100 rounded-2xl px-4 py-3 shadow-sm">
-            <span className="text-xl flex-shrink-0 mt-0.5">💻</span>
-            <div className="flex flex-col gap-2">
-              <p className="text-xs text-indigo-800 leading-relaxed">
-                <strong>Bilgisayardan Yazdırmak Daha Kolay!</strong><br />
-                Çalışma kağıtlarına bilgisayarınızdan erişmek ve çok daha rahat yazıcıdan çıktı almak için <span className="font-bold font-mono bg-indigo-200/50 px-1 py-0.5 rounded select-all">ilksozum.ozarik.org</span> adresine girebilirsiniz.
-              </p>
-              <button 
-                onClick={() => {
-                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                    navigator.clipboard.writeText('https://ilksozum.ozarik.org');
-                    alert('Bağlantı kopyalandı! Bilgisayarınıza gönderebilirsiniz.');
-                  }
-                }}
-                className="self-start text-[10px] font-bold bg-indigo-600 text-white px-3 py-1.5 rounded-lg active:scale-95 transition-transform"
-              >
-                🔗 Bağlantıyı Kopyala
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Empty state */}
-        {grouped.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-20 gap-3">
-            <span className="text-5xl">🔍</span>
-            <p className="text-slate-500 font-semibold text-sm">"{search}" için sonuç bulunamadı</p>
-            <button onClick={() => setSearch('')} className="text-indigo-500 text-sm font-bold">Temizle</button>
-          </div>
+          </>
         )}
 
-        {!search && onerilenler.length > 0 && (
-          <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-3">
-            <h3 className="mb-2 text-sm font-black text-amber-900">⭐ Çocuğunuzun bu hafta çalıştığı konular ({onerilenler.length})</h3>
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {onerilenler.map(def => <WorksheetCard key={`o-${def.id}`} def={def} onSelect={handleSelectWorksheet} />)}
-            </div>
-          </div>
-        )}
-
-        {/* Special Banner for Fine Motor */}
-        {!search && activeCategory === 'Tümü' && (
-          <div className="flex flex-col gap-3">
-            <button
-              onClick={() => setView({ mode: 'kart' })}
-              className="w-full relative overflow-hidden bg-gradient-to-r from-amber-500 to-rose-500 rounded-2xl p-4 shadow-md text-left transition-transform hover:scale-[1.02] active:scale-95"
-            >
-              <div className="absolute top-0 right-0 -mt-4 -mr-4 text-7xl opacity-20">🃏</div>
-              <div className="relative z-10 flex items-center justify-between">
-                <div>
-                  <h3 className="text-white font-black text-lg">Kart Atölyesi</h3>
-                  <p className="text-amber-50 text-xs font-semibold mt-1">Kesip kullanılan iletişim (PECS) ve kelime kartları · Tuvalet ve günlük rutin için görsel program</p>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                  <ArrowLeftIcon className="w-5 h-5 text-white rotate-180" />
-                </div>
-              </div>
-            </button>
-            <button
-              onClick={() => setView({ mode: 'kes' })}
-              className="w-full relative overflow-hidden bg-gradient-to-r from-rose-500 to-pink-600 rounded-2xl p-4 shadow-md text-left transition-transform hover:scale-[1.02] active:scale-95"
-            >
-              <div className="absolute top-0 right-0 -mt-4 -mr-4 text-7xl opacity-20">✂️</div>
-              <div className="relative z-10 flex items-center justify-between">
-                <div>
-                  <h3 className="text-white font-black text-lg">Kes, Yapıştır, Sırala</h3>
-                  <p className="text-rose-50 text-xs font-semibold mt-1">Kendine bakım ve öykü resimleri · kes, numaralı kutulara sırayla yapıştır</p>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                  <ArrowLeftIcon className="w-5 h-5 text-white rotate-180" />
-                </div>
-              </div>
-            </button>
-            <button
-              onClick={() => setView({ mode: 'saat' })}
-              className="w-full relative overflow-hidden bg-gradient-to-r from-cyan-500 to-sky-600 rounded-2xl p-4 shadow-md text-left transition-transform hover:scale-[1.02] active:scale-95"
-            >
-              <div className="absolute top-0 right-0 -mt-4 -mr-4 text-7xl opacity-20">🕒</div>
-              <div className="relative z-10 flex items-center justify-between">
-                <div>
-                  <h3 className="text-white font-black text-lg">Saat Kâğıtları</h3>
-                  <p className="text-cyan-50 text-xs font-semibold mt-1">Saat kaç? · İbreleri çiz · Eşleştir — tam, buçuk, çeyrek, 5 dakika</p>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                  <ArrowLeftIcon className="w-5 h-5 text-white rotate-180" />
-                </div>
-              </div>
-            </button>
-            <button
-              onClick={() => setView({ mode: 'fineMotor' })}
-              className="w-full relative overflow-hidden bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-4 shadow-md text-left transition-transform hover:scale-[1.02] active:scale-95"
-            >
-              <div className="absolute top-0 right-0 -mt-4 -mr-4 text-7xl opacity-20">✂️</div>
-              <div className="relative z-10 flex items-center justify-between">
-                <div>
-                  <h3 className="text-white font-black text-lg">İnce Motor & Makas Becerileri</h3>
-                  <p className="text-emerald-100 text-xs font-semibold mt-1">Özel Üretici: Çizgi, Makas Eğitimi ve Boyama Sayfaları</p>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                  <ArrowLeftIcon className="w-5 h-5 text-white rotate-180" />
-                </div>
-              </div>
-            </button>
-            <button
-              onClick={() => setView({ mode: 'matching' })}
-              className="w-full relative overflow-hidden bg-gradient-to-r from-blue-500 to-indigo-600 rounded-2xl p-4 shadow-md text-left transition-transform hover:scale-[1.02] active:scale-95"
-            >
-              <div className="absolute top-0 right-0 -mt-4 -mr-4 text-7xl opacity-20">👤</div>
-              <div className="relative z-10 flex items-center justify-between">
-                <div>
-                  <h3 className="text-white font-black text-lg">Eşleştirme Çalışmaları</h3>
-                  <p className="text-blue-100 text-xs font-semibold mt-1">Gölge, Parça-Bütün ve Anne-Yavru Eşleştirme PDF'leri</p>
-                </div>
-                <div className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                  <ArrowLeftIcon className="w-5 h-5 text-white rotate-180" />
-                </div>
-              </div>
-            </button>
-          </div>
-        )}
-
-        {/* Category sections */}
-        {grouped.map(([catName, items]) => (
-          <section key={catName}>
-            {/* Section header */}
-            <div className="flex items-center gap-2 mb-3">
-              <span className="text-base">{CATEGORY_META[catName as WorksheetCategory]?.icon ?? '📋'}</span>
-              <h2 className="font-black text-slate-700 text-sm">{catName}</h2>
-              <span className="text-[10px] font-bold text-slate-400 bg-slate-200 rounded-full px-2 py-0.5">
-                {items.length} kağıt
-              </span>
-            </div>
-
-            {/* Cards grid */}
-            <div className="grid grid-cols-2 gap-3">
-              {items.map(def => (
-                <WorksheetCard key={def.id} def={def} onSelect={handleSelectWorksheet} />
-              ))}
-            </div>
-          </section>
-        ))}
-
-        {/* Footer spacer */}
         <div className="h-6" />
       </main>
     </div>
   );
 };
 
-/* ── WorksheetCard ────────────── */
-const WorksheetCard: React.FC<{ def: WorksheetDef; onSelect: (d: WorksheetDef) => void }> = ({ def, onSelect }) => {
+/* ── Kâğıt kartı (sıkı satır; eskisi büyük kutuydu, 80+ kâğıtta liste çok uzuyordu) ── */
+const KagitKarti: React.FC<{ def: WorksheetDef; onSelect: (d: WorksheetDef) => void; kategori?: boolean }> = ({ def, onSelect, kategori }) => (
+  <button
+    onClick={() => onSelect(def)}
+    className="flex w-full items-center gap-3 rounded-2xl border border-slate-200 bg-white p-2.5 text-left shadow-sm transition active:scale-[0.98] hover:shadow-md"
+  >
+    <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl text-2xl" style={{ backgroundColor: def.color + '22', border: `2px solid ${def.color}55` }} aria-hidden="true">
+      {ilkEmoji(def.emoji)}
+    </span>
+    <span className="min-w-0 flex-1">
+      <span className="block truncate text-sm font-extrabold text-slate-800">{def.title}</span>
+      <span className="block truncate text-[11px] font-semibold text-slate-500">{kategori ? `${def.category} · ` : ''}{def.subtitle === 'Karışık yönler' ? 'İki yönden sorular' : def.subtitle}</span>
+    </span>
+    <PrintIcon className="h-4 w-4 flex-shrink-0 text-slate-300" />
+  </button>
+);
+
+/* ── Özel üretici kartı (kendi ayarları olan kâğıtlar) ── */
+const OzelKart: React.FC<{ id: OzelId; onAc: (k: OzelId) => void }> = ({ id, onAc }) => {
+  const o = OZEL[id];
   return (
-    <button
-      onClick={() => onSelect(def)}
-      className="group flex flex-col text-left rounded-3xl overflow-hidden shadow-sm border border-slate-200/60 active:scale-95 transition-all hover:shadow-xl hover:-translate-y-1 w-full bg-white relative"
-    >
-      {/* Premium subtle shine overlay */}
-      <div className="absolute inset-0 bg-gradient-to-br from-white/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity z-10 pointer-events-none" />
-
-      {/* Color stripe top */}
-      <div
-        className="w-full pt-5 pb-4 px-4 flex items-start justify-between relative overflow-hidden"
-        style={{
-          background: `linear-gradient(135deg, ${def.color}dd 0%, ${def.color} 100%)`,
-        }}
-      >
-        {/* Decorative background emoji */}
-        <span className="absolute -right-2 -bottom-4 text-6xl opacity-20 pointer-events-none rotate-12 drop-shadow-lg filter blur-[1px]">
-          {ilkEmoji(def.emoji)}
-        </span>
-        
-        <div className="relative z-10 flex items-center justify-center w-10 h-10 rounded-2xl bg-white/20 shadow-inner border border-white/20 backdrop-blur-sm">
-          <span className="text-2xl leading-none drop-shadow-md">{ilkEmoji(def.emoji)}</span>
-        </div>
-        
-        <div
-          className="relative z-10 w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 shadow-sm border border-white/30 backdrop-blur-md"
-          style={{ backgroundColor: 'rgba(255,255,255,0.25)' }}
-        >
-          <PrintIcon className="w-4 h-4 text-white drop-shadow" />
-        </div>
-      </div>
-
-      {/* Content bottom */}
-      <div className="flex-1 px-4 pt-3 pb-4 flex flex-col gap-1 relative z-10">
-        <span className="font-extrabold text-slate-800 text-sm leading-tight line-clamp-2 pr-1">{def.title}</span>
-        <span className="text-[11px] text-slate-500 font-semibold leading-relaxed line-clamp-2">{def.subtitle}</span>
-        <div className="mt-3 flex items-center">
-          <span
-            className="text-[9px] font-black px-2.5 py-1 rounded-lg text-white shadow-sm tracking-wide"
-            style={{ backgroundColor: def.color, textShadow: '0 1px 2px rgba(0,0,0,0.2)' }}
-          >
-            {def.category}
-          </span>
-        </div>
-      </div>
+    <button onClick={() => onAc(id)} className="flex w-full items-center gap-3 rounded-2xl p-3 text-left text-white shadow-md transition active:scale-[0.98]" style={{ background: o.renk }}>
+      <span className="text-3xl leading-none" aria-hidden="true">{o.icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-black">{o.baslik}</span>
+        <span className="block text-[11px] font-semibold leading-snug text-white/85">{o.alt}</span>
+      </span>
+      <ArrowLeftIcon className="h-5 w-5 flex-shrink-0 rotate-180 text-white/80" />
     </button>
   );
 };

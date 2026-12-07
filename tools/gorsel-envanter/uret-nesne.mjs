@@ -63,6 +63,9 @@ for (const [eskiId, deger] of Object.entries(esleme)) {
   if (!id) { console.log('eşleme kaynağı kayıtlı değil:', eskiId, kaynak); continue; }
   harita[eskiId] = `/images/${id}.webp`;
 }
+// Elle düzeltmeler (kendi yeni görselinin önüne geçer)
+// 603 "gece": kendi görseli gündüz gökyüzü çıkmıştı, 604 "gündüz" ile aynı görünüyordu (öğretmen 2026-12-07) → gece gökyüzünde ay
+Object.assign(harita, { 603: '/images/8619.webp' });
 
 liste.gorseller = [...liste.gorseller.filter(g => !g.kaynak.startsWith('nesne/') && !g.kaynak.startsWith('nesne-yeni/')), ...yeni].sort((a, b) => a.id - b.id);
 fs.writeFileSync(LIST, JSON.stringify(liste, null, 2) + '\n');

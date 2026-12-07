@@ -59,7 +59,10 @@ const ContinueButton: React.FC<{ onClick: () => void; label?: string }> = ({ onC
 );
 
 const SyllableButton: React.FC<{ text: string; size?: 'lg' | 'md' | 'sm' }> = ({ text, size = 'md' }) => {
-  const cls = size === 'lg'
+  // uzun görme kelimesi (Atatürk) kutuya sığsın: sabit genişlik yerine en az genişlik
+  const cls = text.length > 4
+    ? 'min-w-[8rem] h-24 px-5 text-4xl sm:text-5xl'
+    : size === 'lg'
     ? 'w-32 h-32 text-6xl'
     : size === 'sm'
     ? 'w-16 h-16 text-2xl'

@@ -18,15 +18,15 @@ export const DUZEYLER: Record<string, Duzey> = {
   // Düşünme ve Hafıza
   'Aynısını Bul': B, 'Hangisi Farklı?': O, 'Hangisi Kayıp?': O, 'Hafıza Kartları': O, 'Hafıza Çiftleri': O, 'Renk Sırası': O,
   'Bekle ve Bas': B, 'Kediyi Yakala': B, 'Olay Sıralama': I, 'Örüntü Tamamlama': O, 'Görsel Sudoku': I, 'Farkları Bul': I,
-  'Kediyi Bul': B, 'Gölge Eşleştirme': B, 'Nereye Ait?': O, 'Nesneyi Yerleştir': O,
+  'Kediyi Bul': B, 'Gölge Eşleştirme': B, 'Nereye Ait?': O, 'Nesneyi Yerleştir': O, 'Sonra Ne Olur?': O, 'Ne Yapmalıyım?': O, 'Ne Lazım?': B,
   // El Becerisi
   'Çizgi Takip': B, 'Noktaları Birleştir': O, 'Şekil Boyama': B, 'Kurallı Boyama': O, 'Serbest Çizim': B, 'Sepetle Yakala': B, 'Yoldan Taşı': O,
   'Labirent': O, 'Tren Yolu': O, 'Baloncuk Patlat': B, 'Koyun Kırkma': B, 'Yapboz': O, 'Şekil Eşleştirme': B,
   'Boyut Sıralama': O, 'Otobüs Durağı': I,
   // Konuşma ve Anlama
-  'Ağzımı İzle': B, '5N1K': I, 'Yönerge Takibi': O, 'Ne Yapıyor?': B, 'Ben, Sen, O': O, 'Mevsimler': O,
+  'Ağzımı İzle': B, '5N1K': I, 'Yönerge Takibi': O, 'Ne Yapıyor?': B, 'Ben, Sen, O': O, 'Mevsimler': O, 'Evet mi, Hayır mı?': B, 'Söyle Bakalım': B,
   // Duygular
-  'Duygular': B, 'Nasıl Hisseder?': O, 'Bugün Nasılım?': O, 'Nefes Al': B, 'Onun Aklından Ne Geçiyor?': I,
+  'Duygular': B, 'Nasıl Hisseder?': O, 'Bugün Nasılım?': O, 'Nefes Al': B, 'Onun Aklından Ne Geçiyor?': I, 'Ne Hisseder, Ne Düşünür?': O,
   // Sosyal Beceriler
   'Arkadaşımla Oynarım': B, 'Oyuncağımı Paylaşırım': B, 'Alabilir miyim?': O, 'Yardım İsterim': B, 'Hayır Derim': O,
   'Kaybetsem de Devam Ederim': I, 'Lütfen ve Teşekkür Ederim': B, 'Sıra Beklerim': O,

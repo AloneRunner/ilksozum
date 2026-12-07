@@ -16,6 +16,7 @@ const KediyiBul = lazy(() => import('./KediyiBul.tsx'));
 const KediyiYakala = lazy(() => import('./KediyiYakala.tsx'));
 const SesinYeri = lazy(() => import('./SesinYeri.tsx'));
 const IslevselOkuma = lazy(() => import('./IslevselOkuma.tsx'));
+const OkumaYontemiEkrani = lazy(() => import('../okuma/OkumaYontemiEkrani.tsx')); // ELAKİN / ANETİL (Gökhan Hoca 2026-12-07)
 const YonergeTakibi = lazy(() => import('./YonergeTakibi.tsx'));
 const Toplama = lazy(() => import('./Toplama.tsx'));
 const GunlerAylar = lazy(() => import('./GunlerAylar.tsx'));
@@ -41,12 +42,14 @@ const RitimTaklit = lazy(() => import('./Duygusal.tsx').then(m => ({ default: m.
 const NefesAl = lazy(() => import('./Duygusal.tsx').then(m => ({ default: m.NefesAl })));
 const BugunNasilim = lazy(() => import('./Duygusal.tsx').then(m => ({ default: m.BugunNasilim })));
 const ZihinKurami = lazy(() => import('./ZihinKurami.tsx'));
+const SoruSetiEkrani = lazy(() => import('./SoruSetiEkrani.tsx'));
+const SoyleBakalim = lazy(() => import('./SoyleBakalim.tsx'));
 const KesYapistir = lazy(() => import('../worksheets/KesYapistir.tsx'));
 const SakinSesler = lazy(() => import('./Mola.tsx').then(m => ({ default: m.SakinSesler })));
 const DuygumaGoreMola = lazy(() => import('./Mola.tsx').then(m => ({ default: m.DuygumaGoreMola })));
 
-export type OzelEkranId = 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'sesinYeri' | 'islevselOkuma'
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | `oyku:${string}`; // oyku:<id> tek öyküyü açar (Sosyal Beceriler)
+export type OzelEkranId = 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'sesinYeri' | 'islevselOkuma' | 'okumaElakin' | 'okumaAnetil'
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | 'soyleBakalim' | `soru:${string}` | `oyku:${string}`; // soru:<set> Şenda Hoca soru setleri; oyku:<id> tek öyküyü açar (Sosyal Beceriler)
 
 // --- Ne yapıyor? Eylem fotoğrafları: Tanı (dokun, dinle) + Soru ("Kim uyuyor?") ---
 const NeYapiyor: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -204,6 +207,8 @@ const OzelEkran: React.FC<{ ekran: OzelEkranId; onBack: () => void; onAc?: (anah
     {ekran === 'mevsimler' && <Mevsimler onBack={onBack} />}
     {ekran === 'sesinYeri' && <SesinYeri onBack={onBack} />}
     {ekran === 'islevselOkuma' && <IslevselOkuma onBack={onBack} />}
+    {ekran === 'okumaElakin' && <OkumaYontemiEkrani yontemId="elakin" onBack={onBack} />}
+    {ekran === 'okumaAnetil' && <OkumaYontemiEkrani yontemId="anetil" onBack={onBack} />}
     {ekran === 'cumleOku' && <CumleOku onBack={onBack} />}
     {ekran === 'okuduguAnla' && <OkuduguAnla onBack={onBack} />}
     {ekran === 'calgiTani' && <CalgilariTani onBack={onBack} />}
@@ -233,6 +238,8 @@ const OzelEkran: React.FC<{ ekran: OzelEkranId; onBack: () => void; onAc?: (anah
     {ekran === 'sakinSesler' && <SakinSesler onBack={onBack} />}
     {ekran === 'kesYapistir' && <KesYapistir onBack={onBack} />}
     {ekran === 'zihinKurami' && <ZihinKurami onBack={onBack} />}
+    {ekran === 'soyleBakalim' && <SoyleBakalim onBack={onBack} />}
+    {ekran.startsWith('soru:') && <SoruSetiEkrani setId={ekran.slice(5)} onBack={onBack} />}
     {ekran === 'molaDuygu' && <DuygumaGoreMola onBack={onBack} onAc={onAc} />}
   </Suspense>
 );

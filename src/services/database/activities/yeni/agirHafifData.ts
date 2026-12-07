@@ -230,7 +230,7 @@ export const heavyLightDataYeni: ConceptRound[] = [
         },
         options: [
             { id: 6217, word: "tuğla", imageUrl: "/images/6217.webp", isCorrect: true, audioKey: "tuğla", spokenText: "tuğla" },
-            { id: 6218, word: "sünger", imageUrl: "/images/6218.webp", isCorrect: false, audioKey: "sünger", spokenText: "sünger" }
+            { id: 6816, word: "sünger", imageUrl: "/images/6816.webp", isCorrect: false, audioKey: "sünger", spokenText: "sünger" }
         ]
     },
     {
@@ -242,7 +242,7 @@ export const heavyLightDataYeni: ConceptRound[] = [
             tr: { question: 'Hafif olan hangisi?', correct: 'Evet! Sünger hafiftir.', wrong: 'Hayır, tuğla ağırdır.', wrongOlumsuz: 'Hayır, tuğla hafif değil.' }
         },
         options: [
-            { id: 6218, word: "sünger", imageUrl: "/images/6218.webp", isCorrect: true, audioKey: "sünger", spokenText: "sünger" },
+            { id: 6816, word: "sünger", imageUrl: "/images/6816.webp", isCorrect: true, audioKey: "sünger", spokenText: "sünger" },
             { id: 6217, word: "tuğla", imageUrl: "/images/6217.webp", isCorrect: false, audioKey: "tuğla", spokenText: "tuğla" }
         ]
     },

@@ -495,6 +495,7 @@ export interface CommunicationCard {
   emoji?: string;   // Hızlı kelimeler (istiyorum, ver, daha...) için
   fiil?: boolean;   // Cümlede sona gider: "İstiyorum" + "Elma" → "Elma istiyorum"
   resim?: string;   // Doğrudan fotoğraf yolu (Hoca 2026-11-14: mola, bekle, bitti, istemiyorum, acıyor)
+  ses?: 'erkek';    // Neresi ağrıyor'da erkek çocuk seçiliyken erkek sesi (kayıt anahtarı "erkek:<metin>"; yoksa Gökçe)
 }
 
 export interface CommunicationSubCategory {

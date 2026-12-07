@@ -3,11 +3,12 @@ import { OyunCercevesi, OyunSonu } from '../oyunKiti/OyunKiti.tsx';
 import { speak, playEffect } from '../../services/speechService.ts';
 import { etkinlikSay } from '../../services/sayac.ts';
 import { oturumYaz } from '../../utils/raporKayit.ts';
-import { ZIHIN_OYKULERI, ZIHIN_TEKRAR, ozelUrl, zihinHazir, type ZihinSecenek } from '../../data/hocaIcerik2.ts';
+import { ZIHIN_OYKULERI, ZIHIN_TEKRAR, ozelUrl, zihinHazir, type ZihinSecenek, type ZihinSoru } from '../../data/hocaIcerik2.ts';
 import { konus, bekle, karistir } from './ozelOrtak.tsx';
 
 // Onun Aklından Ne Geçiyor? (zihin kuramı). Her öykü: sayfalar Gökçe'yle okunur (İleri), sonra tek soru.
 // Soru ekranında öykünün resimleri küçük şerit olarak durur (çocuk ne olduğunu hatırlasın).
+// Bazı öykülerde ana sorudan önce/sonra kısa sorular var (Şenda Hoca kitabı: gerçekte nerede, gördü mü…); hepsi sırayla.
 // Yanlışta ceza sesi yok: "Tekrar düşün." + öyküye özgü ipucu sorusu. Öyküler kolaydan zora sırayla.
 const AD = 'Onun Aklından Ne Geçiyor?';
 
@@ -15,6 +16,7 @@ const ZihinKurami: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   const oykuler = useMemo(() => ZIHIN_OYKULERI.filter(zihinHazir), []);
   const [no, setNo] = useState(0);
   const [sayfa, setSayfa] = useState(0); // sayfalar.length → soru
+  const [sn, setSn] = useState(0); // öykünün kaçıncı sorusu
   const [yanlis, setYanlis] = useState<string | null>(null);
   const [dogru, setDogru] = useState(false);
   const [mesgul, setMesgul] = useState(false);
@@ -24,15 +26,17 @@ const ZihinKurami: React.FC<{ onBack: () => void }> = ({ onBack }) => {
 
   const z = oykuler[no];
   const soruda = !!z && sayfa >= z.sayfalar.length;
-  const secenekler = useMemo(() => (z ? karistir(z.secenekler) : []), [z, oyun]); // eslint-disable-line react-hooks/exhaustive-deps
+  const sorular: ZihinSoru[] = useMemo(() => (z ? [...(z.once ?? []), z, ...(z.sonra ?? [])] : []), [z]);
+  const q = sorular[Math.min(sn, sorular.length - 1)];
+  const secenekler = useMemo(() => (q ? karistir(q.secenekler) : []), [q, oyun]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { etkinlikSay(AD, 'acildi'); }, []);
   // Sayfa ya da soru değişince okunur
   useEffect(() => {
     if (!z || bitti) return;
-    const t = setTimeout(() => speak(soruda ? z.soru : z.sayfalar[sayfa].yazi), 400);
+    const t = setTimeout(() => speak(soruda ? q.soru : z.sayfalar[sayfa].yazi), 400);
     return () => clearTimeout(t);
-  }, [z, sayfa, soruda, bitti]);
+  }, [z, sayfa, soruda, bitti, q]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!z) return (
     <OyunCercevesi baslik={AD} emoji="💭" onBack={onBack}>
@@ -44,32 +48,33 @@ const ZihinKurami: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     if (mesgul || dogru) return;
     setMesgul(true);
     const k = kayit.current;
-    if (s.id === z.dogruId) {
+    if (s.id === q.dogruId) {
       setDogru(true);
       if (!k.buYanlis) k.dogru++;
       void playEffect('correct', { volume: 0.6 }); await bekle(450);
-      await konus(z.dogru); await bekle(600);
+      await konus(q.dogru); await bekle(600);
       k.buYanlis = false;
+      if (sn + 1 < sorular.length) { setSn(sn + 1); setDogru(false); setMesgul(false); return; }
       if (no + 1 >= oykuler.length) {
         etkinlikSay(AD, 'bitti');
-        oturumYaz({ ad: AD, id: 'zihinKurami', sure: Math.round((Date.now() - k.bas) / 1000), dogru: k.dogru, toplam: oykuler.length, ipucu: k.ipucu, yanlis: k.yanlis, hatalar: k.hatalar });
+        oturumYaz({ ad: AD, id: 'zihinKurami', sure: Math.round((Date.now() - k.bas) / 1000), dogru: k.dogru, toplam: oykuler.reduce((t, o) => t + 1 + (o.once?.length ?? 0) + (o.sonra?.length ?? 0), 0), ipucu: k.ipucu, yanlis: k.yanlis, hatalar: k.hatalar });
         setBitti(true);
-      } else { setNo(no + 1); setSayfa(0); }
+      } else { setNo(no + 1); setSayfa(0); setSn(0); }
       setDogru(false);
     } else {
-      k.yanlis++; k.ipucu++; k.hatalar.push(`${z.id}:${s.id}`); k.buYanlis = true;
-      setYanlis(s.id); await konus(ZIHIN_TEKRAR); await konus(z.ipucu); setYanlis(null);
+      k.yanlis++; k.ipucu++; k.hatalar.push(`${z.id}${sn ? `#${sn + 1}` : ''}:${s.id}`); k.buYanlis = true;
+      setYanlis(s.id); await konus(ZIHIN_TEKRAR); await konus(q.ipucu); setYanlis(null);
     }
     setMesgul(false);
   };
 
   const ileri = () => { if (!mesgul) setSayfa(sayfa + 1); };
-  const tekrarOku = () => speak(soruda ? z.soru : z.sayfalar[sayfa].yazi);
+  const tekrarOku = () => speak(soruda ? q.soru : z.sayfalar[sayfa].yazi);
 
   return (
-    <OyunCercevesi baslik={AD} emoji="💭" onBack={onBack} adim={no} toplamAdim={oykuler.length} yonerge={soruda ? z.soru : undefined}>
+    <OyunCercevesi baslik={AD} emoji="💭" onBack={onBack} adim={no} toplamAdim={oykuler.length} yonerge={soruda ? q.soru : undefined}>
       <div className="absolute inset-0 flex flex-col items-center gap-2 overflow-y-auto px-3 pb-3 pt-1">
-        <div className="text-sm font-black text-slate-500">{z.emoji} {z.ad}</div>
+        <div className="text-sm font-black text-slate-500">{z.emoji} {z.ad}{soruda && sorular.length > 1 ? ` · Soru ${sn + 1} / ${sorular.length}` : ''}</div>
         {!soruda ? (
           <>
             <div className="relative flex min-h-0 w-full max-w-[min(100%,62vh)] flex-1 items-center justify-center">
@@ -93,12 +98,12 @@ const ZihinKurami: React.FC<{ onBack: () => void }> = ({ onBack }) => {
                 </button>
               ))}
             </div>
-            <button onClick={tekrarOku} className="flex items-center gap-2 rounded-2xl bg-white px-4 py-2 text-xl font-black text-slate-800 shadow">🔊 {z.soru}</button>
+            <button onClick={tekrarOku} className="flex items-center gap-2 rounded-2xl bg-white px-4 py-2 text-xl font-black text-slate-800 shadow">🔊 {q.soru}</button>
             <div className="flex min-h-0 w-full flex-1 items-center justify-center pb-[8vh] landscape:pb-0">
             <div className="grid w-full max-w-[min(42rem,calc((100dvh-15rem)*2))] grid-cols-2 gap-3">
               {secenekler.map((s) => (
                 <button key={s.id} onClick={() => sec(s)}
-                  className={`flex aspect-square min-h-0 flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white p-2 shadow-lg transition ${dogru && s.id === z.dogruId ? 'border-emerald-500 bg-emerald-50' : yanlis === s.id ? 'border-slate-300 opacity-50' : 'border-transparent'}`}>
+                  className={`flex aspect-square min-h-0 flex-col items-center justify-center gap-1 rounded-3xl border-4 bg-white p-2 shadow-lg transition ${dogru && s.id === q.dogruId ? 'border-emerald-500 bg-emerald-50' : yanlis === s.id ? 'border-slate-300 opacity-50' : 'border-transparent'}`}>
                   {s.gorsel
                     ? <img src={ozelUrl(s.gorsel)} alt="" draggable={false} className="min-h-0 w-full flex-1 rounded-2xl object-contain" />
                     : <span className="text-[min(22vw,22vh)] leading-none">{s.emoji}</span>}
@@ -110,7 +115,7 @@ const ZihinKurami: React.FC<{ onBack: () => void }> = ({ onBack }) => {
           </>
         )}
       </div>
-      {bitti && <OyunSonu onTekrar={() => { kayit.current = { bas: Date.now(), dogru: 0, yanlis: 0, ipucu: 0, hatalar: [], buYanlis: false }; setNo(0); setSayfa(0); setBitti(false); setOyun((o) => o + 1); }} onBack={onBack} />}
+      {bitti && <OyunSonu onTekrar={() => { kayit.current = { bas: Date.now(), dogru: 0, yanlis: 0, ipucu: 0, hatalar: [], buYanlis: false }; setNo(0); setSayfa(0); setSn(0); setBitti(false); setOyun((o) => o + 1); }} onBack={onBack} />}
     </OyunCercevesi>
   );
 };

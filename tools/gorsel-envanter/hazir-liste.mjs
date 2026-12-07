@@ -6,7 +6,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const KLASORLER = ['oz-bakim', 'oz-bakim2', 'guvenlik', 'taklit', 'sosyal-oyku', 'zihin'];
+const KLASORLER = ['oz-bakim', 'oz-bakim2', 'guvenlik', 'taklit', 'sosyal-oyku', 'zihin', 'dusunme'];
 const liste = [];
 for (const k of KLASORLER) {
   const d = path.join(ROOT, 'public/images/ozel', k);

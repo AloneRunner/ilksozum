@@ -9,6 +9,18 @@ const yeniYaDaEski = async (ad: string, eski: () => Promise<any[]>): Promise<any
   return eski();
 };
 
+// 5N1K: uygulamadaki ayırıcıyla aynı (soru ses anahtarı: q_who_… → Kim). Eskiden soru metninde kelime aranıyordu;
+// "Geceleri … kim uyutur?" sorusu "gece" geçtiği için Ne Zaman kâğıdına düşüyordu (2026-12-07).
+const besNBirK = async (kat: 'Kim' | 'Ne' | 'Nerede' | 'Ne Zaman' | 'Neden' | 'Nasıl'): Promise<any[]> => {
+  const [{ fiveWOneHData }, { filterFiveWOneHByCategory }] = await Promise.all([
+    import('../../services/database/activities/reasoning/fiveWOneHData.ts'),
+    import('../../services/database/activities/reasoning/fiveWOneHBatch50.ts'),
+  ]);
+  return filterFiveWOneHByCategory(fiveWOneHData as any, kat);
+};
+
+import { ciftKagidi } from './ciftKagit.ts';
+
 export type WorksheetCategory =
   | 'Zıt Kavramlar'
   | 'Mekan & Konum'
@@ -63,28 +75,28 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
     loadData: () => yeniYaDaEski('wideNarrowData', () => import('../../services/database/activities/qualities/wideNarrowData.ts').then(m => m.wideNarrowData)) },
 
   { id: 'old-new',      emoji: '🕰️✨', title: 'Eski - Yeni',           subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#f97316',
-    loadData: () => yeniYaDaEski('oldNewData', () => import('../../services/database/activities/qualities/oldNewData.ts').then(m => m.oldNewData)) },
+    loadData: ciftKagidi('ESKI_YENI') },
 
   { id: 'young-old',    emoji: '👶🧓', title: 'Genç - Yaşlı',          subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#ec4899',
-    loadData: () => yeniYaDaEski('youngOldData', () => import('../../services/database/activities/qualities/youngOldData.ts').then(m => m.youngOldData)) },
+    loadData: ciftKagidi('GENC_YASLI') },
 
   { id: 'hard-soft',    emoji: '🪨🧸', title: 'Sert - Yumuşak',        subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#78716c',
     loadData: () => yeniYaDaEski('hardSoftData', () => import('../../services/database/activities/qualities/hardSoftData.ts').then(m => m.hardSoftData)) },
 
   { id: 'clean-dirty',  emoji: '🧹🪣', title: 'Temiz - Kirli',         subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#38bdf8',
-    loadData: () => yeniYaDaEski('cleanDirtyData', () => import('../../services/database/activities/qualities/cleanDirtyData.ts').then(m => m.cleanDirtyData)) },
+    loadData: ciftKagidi('TEMIZ_KIRLI') },
 
   { id: 'wet-dry',      emoji: '💧☀️', title: 'Islak - Kuru',           subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#3b82f6',
-    loadData: () => yeniYaDaEski('wetDryData', () => import('../../services/database/activities/qualities/wetDryData.ts').then(m => m.wetDryData)) },
+    loadData: ciftKagidi('ISLAK_KURU') },
 
   { id: 'open-closed',  emoji: '🚪🔒', title: 'Açık - Kapalı',         subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#84cc16',
-    loadData: () => yeniYaDaEski('openClosedData', () => import('../../services/database/activities/qualities/openClosedData.ts').then(m => m.openClosedData)) },
+    loadData: ciftKagidi('ACIK_KAPALI') },
 
   { id: 'straight-curved', emoji: '➖〰️', title: 'Düz - Eğri',        subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#a78bfa',
-    loadData: () => yeniYaDaEski('straightCurvedData', () => import('../../services/database/activities/qualities/straightCurvedData.ts').then(m => m.straightCurvedData)) },
+    loadData: ciftKagidi('DUZ_EGRI') },
 
   { id: 'alive-lifeless', emoji: '🌱🪨', title: 'Canlı - Cansız',     subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#16a34a',
-    loadData: () => yeniYaDaEski('aliveLifelessData', () => import('../../services/database/activities/qualities/aliveLifelessData.ts').then(m => m.aliveLifelessData)) },
+    loadData: ciftKagidi('CANLI_CANSIZ', 'CANLI_CANSIZ_ILERI') },
 
   { id: 'bitter-sweet', emoji: '🍋🍯', title: 'Acı - Tatlı',           subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#ca8a04',
     loadData: () => yeniYaDaEski('bitterSweetData', () => import('../../services/database/activities/qualities/bitterSweetData.ts').then(m => m.bitterSweetData)) },
@@ -93,49 +105,55 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
     loadData: () => yeniYaDaEski('heavyLightData', () => import('../../services/database/activities/qualities/heavyLightData.ts').then(m => m.heavyLightData)) },
 
   { id: 'hot-cold',     emoji: '🔥❄️', title: 'Sıcak - Soğuk',         subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#ef4444',
-    loadData: () => yeniYaDaEski('hotColdData', () => import('../../services/database/activities/qualities/hotColdData.ts').then(m => m.hotColdData)) },
+    loadData: ciftKagidi('SICAK_SOGUK', 'HAVA_SICAK_SOGUK') },
 
   { id: 'rough-smooth', emoji: '🪵🪞', title: 'Pürüzlü - Pürüzsüz',    subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#92400e',
-    loadData: () => yeniYaDaEski('roughSmoothData', () => import('../../services/database/activities/qualities/roughSmoothData.ts').then(m => m.roughSmoothData)) },
+    loadData: ciftKagidi('PURUZLU') },
 
   { id: 'broken-intact', emoji: '🔧💎', title: 'Kırık - Sağlam',       subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#dc2626',
-    loadData: () => yeniYaDaEski('brokenIntactData', () => import('../../services/database/activities/qualities/brokenIntactData.ts').then(m => m.brokenIntactData)) },
+    loadData: ciftKagidi('SAGLAM_KIRIK') },
 
   { id: 'messy-clean',  emoji: '🧹📦', title: 'Dağınık - Düzenli',     subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#0891b2',
-    loadData: () => yeniYaDaEski('messyCleanData', () => import('../../services/database/activities/qualities/messyCleanData.ts').then(m => m.messyCleanData)) },
+    loadData: ciftKagidi('DAGINIK_DUZENLI') },
 
-  { id: 'fresh-stale',  emoji: '🥖🍞', title: 'Taze - Bayat',          subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#b45309',
-    loadData: () => yeniYaDaEski('tazeBayatData', () => import('../../services/database/activities/qualities/tazeBayatData.ts').then(m => m.tazeBayatData)) },
+  { id: 'fresh-stale',  emoji: '🥖🍞', title: 'Taze - Çürük - Bayat',          subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#b45309',
+    loadData: ciftKagidi('TAZE_CURUK', 'TAZE_BAYAT') },
 
-  { id: 'wrinkled-smooth', emoji: '👕✨', title: 'Kırışık - Düzgün',   subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#9333ea',
-    loadData: () => yeniYaDaEski('kirisikDuzgunData', () => import('../../services/database/activities/qualities/kirisikDuzgunData.ts').then(m => m.kirisikDuzgunData)) },
+  { id: 'wrinkled-smooth', emoji: '👕✨', title: 'Kırışık - Düz',   subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#9333ea',
+    loadData: ciftKagidi('KIRISIK_DUZ') },
 
   { id: 'sharp-blunt',  emoji: '🔪🏏', title: 'Sivri - Küt',           subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#64748b',
-    loadData: () => yeniYaDaEski('sivriKutData', () => import('../../services/database/activities/qualities/sivriKutData.ts').then(m => m.sivriKutData)) },
+    loadData: ciftKagidi('SIVRI_KUT') },
 
   { id: 'shiny-dull',   emoji: '💡🌑', title: 'Parlak - Mat',           subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#eab308',
     loadData: () => yeniYaDaEski('parlakMatData', () => import('../../services/database/activities/qualities/parlakMatData.ts').then(m => m.parlakMatData)) },
 
-  { id: 'lazy-hardworking', emoji: '😴💪', title: 'Tembel - Çalışkan', subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#6d28d9',
-    loadData: () => yeniYaDaEski('tembelCaliskanData', () => import('../../services/database/activities/qualities/tembelCaliskanData.ts').then(m => m.tembelCaliskanData)) },
+  { id: 'lazy-hardworking', emoji: '😴💪', title: 'Çalışıyor - Dinleniyor', subtitle: 'Aynı kişi, aynı yer', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#6d28d9',
+    loadData: ciftKagidi('CALISIYOR_DINLENIYOR') },
 
   { id: 'transparent-opaque', emoji: '🔍🧱', title: 'Şeffaf - Opak',  subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#0e7490',
     loadData: () => yeniYaDaEski('seffafOpakData', () => import('../../services/database/activities/qualities/seffafOpakData.ts').then(m => m.seffafOpakData)) },
 
-  { id: 'spiky-smooth', emoji: '🌵🧸', title: 'Dikenli - Pürüzsüz',   subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#15803d',
-    loadData: () => yeniYaDaEski('dikenliPuruzsuzData', () => import('../../services/database/activities/qualities/dikenliPuruzsuzData.ts').then(m => m.dikenliPuruzsuzData)) },
+  { id: 'edible',       emoji: '🍎✏️', title: 'Yenir - Yenmez',        subtitle: 'Benzer görünenler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#16a34a',
+    loadData: ciftKagidi('YENIR_BENZER') },
+
+  { id: 'danger-safe',  emoji: '⚠️✅', title: 'Tehlikeli - Güvenli',   subtitle: 'Güvenlik', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#dc2626',
+    loadData: ciftKagidi('TEHLIKELI_GUVENLI') },
+
+  { id: 'spiky-smooth', emoji: '🌵🧸', title: 'Dikenli - Dikensiz',   subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#15803d',
+    loadData: ciftKagidi('DIKENLI') },
 
   { id: 'knotted-untied', emoji: '🪢🧵', title: 'Düğümlü - Çözük',    subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#c2410c',
-    loadData: () => yeniYaDaEski('dugumCozukData', () => import('../../services/database/activities/qualities/dugumCozukData.ts').then(m => m.dugumCozukData)) },
+    loadData: ciftKagidi('COZUK_DUGUMLU') },
 
   { id: 'hungry-full',  emoji: '🍽️😋', title: 'Aç - Tok',              subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#d97706',
-    loadData: () => yeniYaDaEski('hungryFullData', () => import('../../services/database/activities/qualities/hungryFullData.ts').then(m => m.hungryFullData)) },
+    loadData: ciftKagidi('AC_TOK', 'AC_TOK_HAYVAN') },
 
   { id: 'deep-shallow', emoji: '🌊🏊', title: 'Derin - Sığ',            subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#1d4ed8',
     loadData: () => yeniYaDaEski('derinSigData', () => import('../../services/database/activities/qualities/derinSigData.ts').then(m => m.derinSigData)) },
 
   { id: 'crowded-empty', emoji: '👥🏙️', title: 'Kalabalık - Tenha',   subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#475569',
-    loadData: () => yeniYaDaEski('kalabalikTenhaData', () => import('../../services/database/activities/qualities/kalabalikTenhaData.ts').then(m => m.kalabalikTenhaData)) },
+    loadData: ciftKagidi('KALABALIK_TENHA') },
 
   { id: 'upside-down',  emoji: '🔄✅', title: 'Ters - Düz',             subtitle: 'Karışık yönler', category: 'Zıt Kavramlar', answerLabel: 'DOĞRU', color: '#7c3aed',
     loadData: () => yeniYaDaEski('tersDuzData', () => import('../../services/database/activities/qualities/tersDuzData.ts').then(m => m.tersDuzData)) },
@@ -147,17 +165,17 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
   { id: 'on-under',     emoji: '⬆️⬇️', title: 'Üstünde - Altında',     subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#0891b2',
     loadData: () => yeniYaDaEski('onUnderData', () => import('../../services/database/activities/spatial/onUnderData.ts').then(m => m.onUnderData)) },
 
-  { id: 'inside-outside', emoji: '📦🌿', title: 'İçeride - Dışarıda', subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#059669',
-    loadData: () => yeniYaDaEski('insideOutsideData', () => import('../../services/database/activities/spatial/insideOutsideData.ts').then(m => m.insideOutsideData)) },
+  { id: 'inside-outside', emoji: '📦🌿', title: 'İçinde - Dışında', subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#059669',
+    loadData: ciftKagidi('IC_DIS') },
 
   { id: 'in-front-behind', emoji: '🚗🚶', title: 'Önde - Arkada',     subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#7c3aed',
     loadData: () => yeniYaDaEski('inFrontOfBehindData', () => import('../../services/database/activities/spatial/inFrontOfBehindData.ts').then(m => m.inFrontOfBehindData)) },
 
   { id: 'left-right',   emoji: '⬅️➡️', title: 'Sol - Sağ',             subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#db2777',
-    loadData: () => yeniYaDaEski('leftRightData', () => import('../../services/database/activities/spatial/leftRightData.ts').then(m => m.leftRightData)) },
+    loadData: ciftKagidi('SAG_SOL') },
 
   { id: 'near-far',     emoji: '📍🗺️', title: 'Yakın - Uzak',           subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#0284c7',
-    loadData: () => yeniYaDaEski('nearFarData', () => import('../../services/database/activities/spatial/nearFarData.ts').then(m => m.nearFarData)) },
+    loadData: ciftKagidi('BIZE_YAKIN') },
 
   { id: 'high-low',     emoji: '🏔️🏕️', title: 'Yüksek - Alçak',       subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#16a34a',
     loadData: () => yeniYaDaEski('highLowData', () => import('../../services/database/activities/spatial/highLowData.ts').then(m => m.highLowData)) },
@@ -166,7 +184,7 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
     loadData: () => yeniYaDaEski('belowAboveData', () => import('../../services/database/activities/spatial/belowAboveData.ts').then(m => m.belowAboveData)) },
 
   { id: 'beside-opposite', emoji: '↔️👥', title: 'Yan Yana - Karşı Karşıya', subtitle: 'Karışık yönler', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#b45309',
-    loadData: () => yeniYaDaEski('besideOppositeData', () => import('../../services/database/activities/spatial/besideOppositeData.ts').then(m => m.besideOppositeData)) },
+    loadData: ciftKagidi('YAN_YANA') },
 
   { id: 'between',      emoji: '↔️📍', title: 'Arasında',               subtitle: 'Konum tespiti', category: 'Mekan & Konum', answerLabel: 'DOĞRU', color: '#0f766e',
     loadData: () => yeniYaDaEski('betweenData', () => import('../../services/database/activities/spatial/betweenData.ts').then(m => m.betweenData)) },
@@ -176,13 +194,13 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
   // ═══════════════════════════════════════════════════════
 
   { id: 'full-empty',   emoji: '🥤🫙', title: 'Dolu - Boş',             subtitle: 'Karışık yönler', category: 'Miktar & Sayı', answerLabel: 'DOĞRU', color: '#e11d48',
-    loadData: () => yeniYaDaEski('fullEmptyData', () => import('../../services/database/activities/quantities/fullEmptyData.ts').then(m => m.fullEmptyData)) },
+    loadData: ciftKagidi('DOLU_BOS') },
 
   { id: 'few-much',     emoji: '🫘🌾', title: 'Az - Çok',               subtitle: 'Karışık yönler', category: 'Miktar & Sayı', answerLabel: 'DOĞRU', color: '#d97706',
     loadData: () => yeniYaDaEski('fewMuchData', () => import('../../services/database/activities/quantities/fewMuchData.ts').then(m => m.fewMuchData)) },
 
-  { id: 'odd-even',     emoji: '🔢🔣', title: 'Tek - Çift',             subtitle: 'Hangi sayı?', category: 'Miktar & Sayı', answerLabel: 'DOĞRU', color: '#7c3aed',
-    loadData: () => yeniYaDaEski('oddEvenData', () => import('../../services/database/activities/quantities/oddEvenData.ts').then(m => m.oddEvenData)) },
+  { id: 'odd-even',     emoji: '🔢🔣', title: 'Tek - Bir Çift',          subtitle: 'Tek mi, bir çift mi?', category: 'Miktar & Sayı', answerLabel: 'DOĞRU', color: '#7c3aed',
+    loadData: ciftKagidi('TEK_CIFT') },
 
   { id: 'how-many',     emoji: '🔢👁️', title: 'Kaç Tane Var?',          subtitle: 'Sayma', category: 'Miktar & Sayı', answerLabel: 'DOĞRU', color: '#0e7490',
     loadData: () => yeniYaDaEski('countMatchData', () => import('../../services/database/activities/quantities/countMatchData.ts').then(m => m.countMatchData)) },
@@ -203,32 +221,26 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
   { id: 'color-recognition', emoji: '🎨🔍', title: 'Rengi Ne?', subtitle: 'Nesnenin rengini bul', category: 'Akıl Yürütme', answerLabel: 'DOĞRU RENK', color: '#f97316', component: 'color-recognition',
     loadData: () => yeniYaDaEski('colorRecognitionData', () => import('../../services/database/activities/reasoning/colorRecognitionData.ts').then(m => m.colorRecognitionData)) },
 
-  { id: 'whats-missing', emoji: '❓🔍', title: 'Hangisi Kayıp?', subtitle: 'Nesneleri ezberle, kayıp olanı bul', category: 'Akıl Yürütme', answerLabel: 'KAYIP NESNE', color: '#0891b2', component: 'whats-missing',
+  { id: 'whats-missing', emoji: '❓🔍', title: 'Hangisi Eksik?', subtitle: 'Kutuda olmayanı bul', category: 'Akıl Yürütme', answerLabel: 'EKSİK NESNE', color: '#0891b2', component: 'whats-missing',
     loadData: () => yeniYaDaEski('whatsMissingData', () => import('../../services/database/activities/reasoning/whatsMissingData.ts').then(m => m.whatsMissingData)) },
 
   { id: 'fivew-kim',    emoji: '🧑‍⚕️👩‍🏫', title: '5N1K — Kim?',        subtitle: 'Kim yapar / kimdir?', category: 'Akıl Yürütme', answerLabel: 'DOĞRU KİŞİ', color: '#be185d',
-    loadData: () => import('../../services/database/activities/reasoning/fiveWOneHData.ts')
-      .then(m => m.fiveWOneHData.filter((r: any) => r.question.toLowerCase().includes('kim'))) },
+    loadData: () => besNBirK('Kim') },
 
   { id: 'fivew-ne',     emoji: '🔍❓', title: '5N1K — Ne?',             subtitle: 'Ne kullanılır / nedir?', category: 'Akıl Yürütme', answerLabel: 'DOĞRU NESNE', color: '#1d4ed8',
-    loadData: () => import('../../services/database/activities/reasoning/fiveWOneHData.ts')
-      .then(m => m.fiveWOneHData.filter((r: any) => { const q = r.question.toLowerCase(); return q.includes(' ne ') || q.startsWith('ne ') || q.includes('nedir') || q.includes(' neye ') || q.includes('neyi'); })) },
+    loadData: () => besNBirK('Ne') },
 
   { id: 'fivew-nerede', emoji: '📍🏥', title: '5N1K — Nerede?',         subtitle: 'Nerede yapar / yaşar?', category: 'Akıl Yürütme', answerLabel: 'DOĞRU YER', color: '#0f766e',
-    loadData: () => import('../../services/database/activities/reasoning/fiveWOneHData.ts')
-      .then(m => m.fiveWOneHData.filter((r: any) => r.question.toLowerCase().includes('nerede'))) },
+    loadData: () => besNBirK('Nerede') },
 
   { id: 'fivew-nezaman', emoji: '🕐📅', title: '5N1K — Ne Zaman?',     subtitle: 'Hangi zaman / durum?', category: 'Akıl Yürütme', answerLabel: 'DOĞRU ZAMAN', color: '#6d28d9',
-    loadData: () => import('../../services/database/activities/reasoning/fiveWOneHData.ts')
-      .then(m => m.fiveWOneHData.filter((r: any) => { const q = r.question.toLowerCase(); return q.includes('ne zaman') || q.includes('hangi zaman') || q.includes('gündüz') || q.includes('sabah') || q.includes('gece'); })) },
+    loadData: () => besNBirK('Ne Zaman') },
 
   { id: 'fivew-neden',  emoji: '🤔💬', title: '5N1K — Neden?',         subtitle: 'Neden / niçin?', category: 'Akıl Yürütme', answerLabel: 'DOĞRU NEDEN', color: '#b45309',
-    loadData: () => import('../../services/database/activities/reasoning/fiveWOneHData.ts')
-      .then(m => m.fiveWOneHData.filter((r: any) => { const q = r.question.toLowerCase(); return q.includes('neden') || q.includes('niçin') || q.includes('niye'); })) },
+    loadData: () => besNBirK('Neden') },
 
   { id: 'fivew-nasil',  emoji: '⚙️🛠️', title: '5N1K — Nasıl?',        subtitle: 'Nasıl yapılır?', category: 'Akıl Yürütme', answerLabel: 'DOĞRU YÖNTEM', color: '#0891b2',
-    loadData: () => import('../../services/database/activities/reasoning/fiveWOneHData.ts')
-      .then(m => m.fiveWOneHData.filter((r: any) => r.question.toLowerCase().includes('nasıl'))) },
+    loadData: () => besNBirK('Nasıl') },
 
   { id: 'fivew-karisik', emoji: '🔀❓', title: '5N1K — Karışık',      subtitle: 'Tüm soru türleri', category: 'Akıl Yürütme', answerLabel: 'DOĞRU CEVAP', color: '#6d28d9',
     loadData: () => import('../../services/database/activities/reasoning/fiveWOneHData.ts')
@@ -255,7 +267,7 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
     loadData: () => yeniYaDaEski('sensesData', () => import('../../services/database/activities/sensesData.ts').then(m => m.sensesData)) },
 
   { id: 'noisy-quiet',  emoji: '🔊🤫', title: 'Gürültülü - Sessiz',    subtitle: 'Karışık yönler', category: 'Zaman & Duyular', answerLabel: 'DOĞRU', color: '#92400e',
-    loadData: () => yeniYaDaEski('noisyQuietData', () => import('../../services/database/activities/qualities/noisyQuietData.ts').then(m => m.noisyQuietData)) },
+    loadData: ciftKagidi('GURULTULU_SESSIZ') },
 
   // ═══════════════════════════════════════════════════════
   //  NESNE TANIMA  (Türkçe sorular otomatik üretilir)
@@ -276,7 +288,7 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
   { id: 'obj-vegetables',    emoji: '🥕🥦', title: 'Sebzeler',          subtitle: 'Hangi sebze?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU SEBZE', color: '#15803d',
     loadData: () => import('../../services/database/activities/objects/enVegetablesData.ts').then(m => m.enVegetablesData.map((r: any) => ({ ...r, question: tq(r) }))) },
 
-  { id: 'obj-drinks',        emoji: '🥤🧃', title: 'Diğer Yiyecekler',  subtitle: 'Hangi yiyecek?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU YİYECEK', color: '#0891b2',
+  { id: 'obj-drinks',        emoji: '🪁🎲', title: 'Eğlence & Oyun',  subtitle: 'Hangisi?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU NESNE', color: '#0891b2',
     loadData: () => import('../../services/database/activities/objects/enEntertainmentData.ts').then(m => m.enEntertainmentData.map((r: any) => ({ ...r, question: tq(r) }))) },
 
   { id: 'obj-household',     emoji: '🛋️🍳', title: 'Ev Eşyaları',      subtitle: 'Hangi eşya?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU EŞYA', color: '#b45309',
@@ -294,7 +306,7 @@ export const WORKSHEET_REGISTRY: WorksheetDef[] = [
   { id: 'obj-school',        emoji: '📚✏️', title: 'Okul & Ofis Eşyaları', subtitle: 'Hangi eşya?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU EŞYA', color: '#0891b2',
     loadData: () => import('../../services/database/activities/objects/enSchoolItemsData.ts').then(m => m.enSchoolItemsData.map((r: any) => ({ ...r, question: tq(r) }))) },
 
-  { id: 'obj-family',        emoji: '👪❤️', title: 'Aile Üyeleri',      subtitle: 'Kim?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU KİŞİ', color: '#be185d',
+  { id: 'obj-family',        emoji: '👪❤️', title: 'İnsanlar',          subtitle: 'Kim?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU KİŞİ', color: '#be185d',
     loadData: () => import('../../services/database/activities/objects/enPeopleData.ts').then(m => m.enPeopleData.map((r: any) => ({ ...r, question: tq(r) }))) },
 
   { id: 'obj-plants',        emoji: '🌸🌳', title: 'Bitkiler',          subtitle: 'Hangi bitki?', category: 'Nesne Tanıma', answerLabel: 'DOĞRU BİTKİ', color: '#16a34a',

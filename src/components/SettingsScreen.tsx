@@ -370,6 +370,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [yanlisOlumsuz, setYanlisOlumsuz] = useLocalStorage<boolean>('yanlisOlumsuz_v1', false);
   const [rastgeleGoster, setRastgeleGoster] = useLocalStorage<boolean>('rastgeleGoster_v2', false); // Hoca 2026-11-14: Rastgele varsayılan kapalı
   const [odakModu, setOdakModu] = useLocalStorage<boolean>(ODAK_ANAHTAR, false);
+  const [sorunDugmesi, setSorunDugmesi] = useLocalStorage<boolean>('sorunDugmesi_v1', true); // components/ui/SorunBildir.tsx
   // Somut destek ürünleri (Play'de varsa görünür, tekrar alınabilir)
   const [destekFiyat, setDestekFiyat] = useState<Record<string, string>>({});
   const [destekMesaj, setDestekMesaj] = useState<string | null>(null);
@@ -1129,6 +1130,13 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
             isThemed={isThemed} themeVariant={themeVariant}
           >
             <ToggleSwitch isEnabled={kayitliSes} onToggle={() => setKayitliSesAyar(v => !v)} themeVariant={themeVariant} />
+          </SettingsRow>
+          <SettingsRow
+            title="Sorun bildir düğmesi (⚠️)"
+            subtitle="Etkinliklerde sol altta küçük düğme. Yanlış resim, ses ya da soru görürseniz basın; ekrandaki soru ve resimler geliştiriciye gider (öğrenci bilgisi gönderilmez)."
+            isThemed={isThemed} themeVariant={themeVariant}
+          >
+            <ToggleSwitch isEnabled={sorunDugmesi} onToggle={() => setSorunDugmesi(v => !v)} themeVariant={themeVariant} />
           </SettingsRow>
           <SettingsRow
             title="Ana menüde Rastgele Oyna"

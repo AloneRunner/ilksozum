@@ -7,6 +7,9 @@ import { getCurrentLanguage } from '../i18n/index.ts';
 import { translateLabel } from '../utils/translate.ts';
 import { communicationCategories } from '../services/communicationData.ts';
 
+// Erkek sesli kart (Neresi ağrıyor, erkek çocuk): erkek kaydı varsa onun anahtarı, yoksa metnin kendisi (Gökçe/cihaz)
+const kartSesi = (c: CommunicationCard, metin: string) => (c.ses === 'erkek' && kayitVarMi(`erkek:${metin}`) ? `erkek:${metin}` : metin);
+
 export const useCommunication = () => {
     const [selectedCommCategory, setSelectedCommCategory] = useState<CommunicationCategory | null>(null);
     const [selectedCommSubCategory, setSelectedCommSubCategory] = useState<CommunicationSubCategory | null>(null);
@@ -21,7 +24,7 @@ export const useCommunication = () => {
         });
         const lang = getCurrentLanguage();
         const spoken = lang === 'tr' ? card.text : translateLabel(card.text, lang);
-        speak(spoken);
+        speak(lang === 'tr' ? kartSesi(card, spoken) : spoken);
     }, []);
 
     const handleSpeakSentence = useCallback(() => {
@@ -29,7 +32,7 @@ export const useCommunication = () => {
         const lang = getCurrentLanguage();
         const parcalar = sentence.map(card => (lang === 'tr' ? card.text : translateLabel(card.text, lang)));
         // Her kartın Gökçe kaydı varsa kartları sırayla kayıttan oku (kart ile cümle aynı sesle duyulsun)
-        if (lang === 'tr' && parcalar.length > 1 && parcalar.every(kayitVarMi)) { speak(parcalar.join('. ') + '.'); return; }
+        if (lang === 'tr' && parcalar.length > 1 && parcalar.every(kayitVarMi)) { speak(sentence.map((c, i) => kartSesi(c, parcalar[i])).join('. ') + '.'); return; }
         const textToSpeak = parcalar.join(' ');
         if (textToSpeak) speak(textToSpeak);
     }, [sentence]);

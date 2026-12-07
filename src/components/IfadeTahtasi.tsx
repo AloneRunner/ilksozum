@@ -198,7 +198,7 @@ const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSp
       {/* Kartlar */}
       <div className="flex-1 overflow-y-auto pb-24">
         {yazdirma && <p className="text-center text-sm font-bold text-rose-600 mb-2">Yazdırmak istediğin kartlara dokun.</p>}
-        {katId === 'agri' && <VucutHaritasi onSec={(b) => kartaBas({ id: `agri_${b.id}`, text: b.cumle, audioKey: b.cumle, emoji: b.emoji })} />}
+        {katId === 'agri' && <VucutHaritasi onSec={(b, cocuk) => kartaBas({ id: `agri_${b.id}`, text: b.cumle, audioKey: b.cumle, emoji: b.emoji, ...(cocuk === 'erkek' ? { ses: 'erkek' as const } : {}) })} />}
         <div className={`grid gap-3 ${BOYUT[boyut]} ${katId === 'agri' ? 'hidden' : ''}`}>
           {kartlar.map((c) => (
             <button key={c.id} onClick={() => kartaBas(c)}

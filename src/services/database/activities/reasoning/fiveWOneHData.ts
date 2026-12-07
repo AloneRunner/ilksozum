@@ -1712,7 +1712,7 @@ export const fiveWOneHData: ConceptRound[] = [
                         options: [
                           { id: 464, word: 'akıllı telefon', spokenText: 'akıllı telefon', imageUrl: '/images/464.png', isCorrect: true, audioKey: 'akilli_telefon' },
                           { id: 37, word: 'kitap', spokenText: 'kitap', imageUrl: '/images/37.png', isCorrect: false, audioKey: 'kitap' },
-                          { id: 600, word: 'mektup', spokenText: 'mektup', imageUrl: '/images/600.png', isCorrect: false, audioKey: 'mektup' },
+                          { id: 156, word: 'top', spokenText: 'top', imageUrl: '/images/156.png', isCorrect: false, audioKey: 'top' }, // mektup da doğru sayılabiliyordu (2026-12-07)
                         ],
                       },
                       {

@@ -6,18 +6,16 @@ import { etkinlikSay } from '../services/sayac.ts';
 // Açılışta "Bu sürümde yeni" penceresi (Kaan, 2026-10-28): her yeni sürümde bir kez kendiliğinden açılır.
 // 2. sayfa bağış ricası; bağış Google Play ile alındığı için yalnız Android'de.
 // Yeni sürümde: SURUM'ü değiştir, YENILIKLER'i yeniden yaz.
-const SURUM = '2026-12-a';
+export const SURUM = '2026-12-b';
 const ANAHTAR = 'yenilikGoruldu_v1';
 
 const YENILIKLER: { emoji: string; baslik: string; metin: string }[] = [
-  { emoji: '👩‍🏫', baslik: 'Öğrenci Profili', metin: 'Gökhan Hoca’nın isteğiyle her öğrenciye: hedefler, gelişim grafikleri, ödül yıldızları (öğretmen verir) ve günlük program (Bugünün Programı). Ayarlar öğretmen kilidiyle korunur.' },
-  { emoji: '🧼', baslik: 'Kendine Bakım: 19 rutin', metin: 'Adım adım: el ve yüz yıkama, diş, banyo, saç, burun; tişört, pantolon, çorap, ayakkabı, mont, düğme, fermuar, bağcık; kaşık, çatal, sofra kurma, yatak toplama.' },
-  { emoji: '🛡️', baslik: 'Güvenlik ve öyküler', metin: 'Kaybolursam, Yoldan Geçerim, Tanımadığım Biri, Yardım İstesem, Vücudum Benim; Bu Tehlikeli mi?; Doğum Günü ve Otobüse Biniyorum. Kendi Öykülerim: kendi fotoğrafınızla, kendi sesinizle öykü yapın.' },
-  { emoji: '💭', baslik: 'Onun Aklından Ne Geçiyor?', metin: 'Duygular’da zihin kuramı: başkası ne görüyor, ne biliyor, ne istiyor, ne sanıyor? 9 kısa resimli öykü. Ayrıca Beni Taklit Et ve sakinleşme yolları.' },
-  { emoji: '🛋️', baslik: 'Mola Köşesi', metin: 'Mola süresini seçin, sayaç ekranda kalır, bitince haber verir. Duyguma Göre Mola, 4 çeşit nefes (balon, mum, çiçek, kare) ve yağmur, deniz gibi Sakin Sesler.' },
-  { emoji: '🔢', baslik: 'Matematik ve Okuma', metin: 'Rakam ve Sayı Eşleştirme, Örüntü; Cümleyi Oku Resmi Bul, Okudum Anladım. Öyküden sonra resimleri sıralama. Harf çizgisi daha dikkatli denetleniyor.' },
-  { emoji: '🎵', baslik: 'Müzik ve El Becerisi', metin: 'Çalgıları Tanı, Çalgı Çal, Şarkılar; Ritim Taklit’te çalgı seçimi. Dinle, Bul’da gerçek hayvan ve araç sesleri. Serbest Çizim, Sepetle Yakala, Yoldan Taşı ve yazdırmalık Kes, Yapıştır, Sırala.' },
-  { emoji: '⚙️', baslik: 'Her çocuğa göre', metin: 'Öğrenci Profili’nde duyusal hassasiyet: efekt sesi kısık/kapalı, kutlama sade, ekran hareketi az. Sürükle ya da dokun seçimi. Yan çevrilmiş telefonda resimler artık daha büyük.' },
+  { emoji: '📘', baslik: 'Üç okuma yöntemi', metin: 'Harfler ve Okuma › Hece Oluşturma: ELAKİN, ANETİL ve Hece Okuma (artık kitaptaki sırayla) yan yana; istediğinizi seçin. Her derste sesleri birleştirme, hece tablosu, kelimeler, cümleler, cümle piramidi, okuma metni, labirent ve hece çarkı.' },
+  { emoji: '🖨️', baslik: 'Okuma ders kâğıtları', metin: 'Çalışma Kâğıtları › Okuma: her dersin okuma ve yazma sayfası. "Kitapçık" ile bütün dersler tek seferde basılır, kitaba gerek kalmaz. Çalışma Kâğıtları menüsü de yenilendi: alanlar ve arama.' },
+  { emoji: '🗣️', baslik: 'Söyle Bakalım ve Evet mi Hayır mı?', metin: 'Ekolaliyi azaltmak için: önce tam model, sonra yarım, sonra yalnız ilk ses. Evet–hayır soruları; Onun Aklından Ne Geçiyor?’a yeni öyküler.' },
+  { emoji: '▶️', baslik: 'Kendine Bakım: İzle', metin: 'Rutinin resimleri sırayla akar, Gökçe anlatır, hareketler resmin üstünde canlanır (köpük, su). Sonunda "Şimdi sen yap" ile adım adım uygulama.' },
+  { emoji: '☁️', baslik: 'Kurum Hesabı ve cihaz değiştirme', metin: 'İsteğe bağlı: e-posta ve şifreyle öğrenci bilgileriniz buluta eşitlenir, başka cihazda aynı hesapla açılır (Ana ekran › Ebeveyn Köşesi). Hesap istemezseniz Öğrenci Profilleri › Başka cihaza aktar ile dosyaya kaydedin.' },
+  { emoji: '⚠️', baslik: 'Sorun bildir', metin: 'Yanlış bir resim, ses ya da soru görürseniz ekrandaki ⚠️ düğmesiyle tek dokunuşla bize bildirin. Öğrenci adları gönderilmez.' },
 ];
 
 // Daha önce kullanılmış cihaz mı? (yeni kuruluma "yenilikler" gösterilmez)

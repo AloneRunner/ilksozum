@@ -1,340 +1,272 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import ArrowLeftIcon from '../icons/ArrowLeftIcon.tsx';
-import PrintIcon from '../icons/PrintIcon.tsx';
+import { pdfAdiAyarla } from '../../services/sayac.ts';
 
-interface FineMotorWorksheetScreenProps {
-  onBack: () => void;
-}
+// İnce motor kâğıtları: Çizgi, Makas, Boyama (baştan yazıldı 2026-12-07; Kaan: "makas etkinliği çok kötü olmuş").
+// Eski hâli: kapalı şekiller sayfanın ortasındaydı (makasla kenardan girilemiyordu), kare ile yıldız üst üste biniyordu,
+// çıktı 2 sayfaydı (ilki boş), boyamada kaydırma çubuğu basılıyordu.
+// Şimdi sayfanın tamamı tek SVG (birim mm, 194 × 280: A4 eksi 8 mm kenar) → ekranda görülen neyse kâğıtta o, hep tek sayfa.
+// Makas, makas becerisinin öğretim sırasıyla 6 basamak: kırpma → düz → zikzak → dalga → şekil → sarmal.
+// Her kesme çizgisi kâğıdın kenarından başlar (makas işareti); kalın çizgi seçeneği yeni başlayan için geniş yol verir.
 
-type WorksheetType = 'tracing' | 'cutting' | 'coloring';
-type Difficulty = 'easy' | 'medium' | 'hard';
+type Tur = 'cizgi' | 'makas' | 'boyama';
+const G = 194, Y = 280;
+const KOYU = '#334155', ORTA = '#64748b', ACIK = '#cbd5e1';
 
-// Some emojis for line tracing (start -> end)
-const TRACING_PAIRS = [
-  { left: '🐝', right: '🌻' },
-  { left: '🐁', right: '🧀' },
-  { left: '🐕', right: '🦴' },
-  { left: '🚙', right: '🏠' },
-  { left: '🐒', right: '🍌' },
-  { left: '🚀', right: '🌕' },
-  { left: '🐰', right: '🥕' },
+const karistir = <T,>(a: T[], tohum: number): T[] => { // tohumlu: aynı tohum aynı sıra (her çizimde yeniden karışmasın)
+  const b = [...a]; let s = (tohum + 1) * 9301 + 49297;
+  for (let i = b.length - 1; i > 0; i--) { s = (s * 233280 + 12345) % 2147483647; const j = s % (i + 1); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
+};
+
+const CIFTLER: [string, string][] = [['🐝', '🌻'], ['🐭', '🧀'], ['🐶', '🦴'], ['🚗', '🏠'], ['🐵', '🍌'], ['🚀', '🌙'], ['🐰', '🥕'], ['🐱', '🥛'], ['🐦', '🌳'], ['🐸', '🪷']];
+const HEDEFLER = ['🌼', '🍎', '⭐', '🎈', '🍓', '🐞', '🌻', '🍒', '🐟'];
+
+/** Makas işareti (uçları yukarı bakar; aci ile döner). Emoji yerine çizim: siyah-beyaz yazıcıda da net. */
+const Makas: React.FC<{ x: number; y: number; aci?: number; b?: number }> = ({ x, y, aci = 0, b = 1 }) => (
+  <g transform={`translate(${x} ${y}) rotate(${aci}) scale(${b})`} stroke={KOYU} strokeLinecap="round" fill="none">
+    <line x1="-1.2" y1="1" x2="2.4" y2="-7.5" strokeWidth="1.2" /><line x1="1.2" y1="1" x2="-2.4" y2="-7.5" strokeWidth="1.2" />
+    <circle cx="-2.4" cy="3" r="2" strokeWidth="1.1" fill="white" /><circle cx="2.4" cy="3" r="2" strokeWidth="1.1" fill="white" />
+  </g>
+);
+
+/** Kesme çizgisi: kalın = açık gri geniş yol + ortasında kesik çizgi; ince = yalnız kesik çizgi */
+const Kes: React.FC<{ d: string; kalin: boolean }> = ({ d, kalin }) => (
+  <>
+    {kalin && <path d={d} fill="none" stroke={ACIK} strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" />}
+    <path d={d} fill="none" stroke={KOYU} strokeWidth={kalin ? 0.9 : 0.7} strokeDasharray="3.5 2.5" strokeLinecap="round" strokeLinejoin="round" />
+  </>
+);
+const Emoji: React.FC<{ x: number; y: number; b?: number; children: string }> = ({ x, y, b = 10, children }) => (
+  <text x={x} y={y} fontSize={b} textAnchor="middle" dominantBaseline="central">{children}</text>
+);
+
+// ───────── MAKAS ─────────
+const MAKAS_BASAMAK = [
+  { ad: 'Kırp', yonerge: 'Kısa çizgileri resme kadar kes. Her çizgi tek kırpma.' },
+  { ad: 'Düz', yonerge: 'Makas işaretinden başla. Çizginin üstünden resme kadar kes.' },
+  { ad: 'Zikzak', yonerge: 'Köşeye gelince dur. Kâğıdı çevir, kesmeye devam et.' },
+  { ad: 'Dalga', yonerge: 'Eğri çizgiyi yavaş yavaş kes. Kâğıdı öbür elinle çevir.' },
+  { ad: 'Şekil', yonerge: 'Makas işaretinden gir. Şeklin çevresini dolaşarak kes.' },
+  { ad: 'Sarmal', yonerge: 'Dıştan başla. Çizgiyi izleyerek ortadaki resme kadar kes.' },
 ];
 
-const FineMotorWorksheetScreen: React.FC<FineMotorWorksheetScreenProps> = ({ onBack }) => {
-  const [worksheetType, setWorksheetType] = useState<WorksheetType>('tracing');
-  const [difficulty, setDifficulty] = useState<Difficulty>('easy');
-  const [seed, setSeed] = useState(0);
+const makasCiz = (basamak: number, tohum: number, kalin: boolean): React.ReactNode => {
+  const hedef = karistir(HEDEFLER, tohum);
+  if (basamak === 0) {
+    // Kırpma: 4 şerit; yetişkin şeritleri ayırır, çocuk alt kenardan kısa çizgileri kırpar (çizgi boyu 15 → 25 → 38 → 50 mm)
+    return [0, 1, 2, 3].map((s) => {
+      const alt = [68, 124, 192, 272][s], boy = [15, 25, 38, 50][s], n = 9;
+      return (
+        <g key={s}>
+          <line x1="0" y1={alt} x2={G} y2={alt} stroke={ORTA} strokeWidth="0.5" />
+          <text x={G - 3} y={alt + 3.4} fontSize="2.5" textAnchor="end" fill={ORTA} fontWeight="700">Yetişkin bu çizgiden keser, çocuk kısa çizgileri kırpar</text>
+          {Array.from({ length: n }, (_, i) => {
+            const x = 17 + i * 20;
+            return (
+              <g key={i}>
+                <Kes d={`M ${x} ${alt} V ${alt - boy}`} kalin={kalin} />
+                <circle cx={x} cy={alt - boy} r="1.3" fill={KOYU} />
+                <Emoji x={x} y={alt - boy - 7} b={8}>{hedef[(i + s * 2) % hedef.length]}</Emoji>
+              </g>
+            );
+          })}
+          <Makas x={8} y={alt - 5} b={0.8} />
+        </g>
+      );
+    });
+  }
+  const alt = Y; // kesme çizgisi sayfanın alt kenarına kadar iner: makas kâğıdın kenarından girer
+  if (basamak === 1) {
+    // Düz: alt kenardan yukarı 5 çizgi (çeşit 2: hafif eğik)
+    return [0, 1, 2, 3, 4].map((i) => {
+      const x = 22 + i * 37.5, kay = tohum % 2 === 1 ? (i % 2 ? 11 : -11) : 0;
+      return (
+        <g key={i}>
+          <Kes d={`M ${x} ${alt} L ${x + kay} 50`} kalin={kalin} />
+          <Makas x={x - 7} y={alt - 6} b={0.9} />
+          <Emoji x={x + kay} y={40} b={11}>{hedef[i]}</Emoji>
+        </g>
+      );
+    });
+  }
+  if (basamak === 2) {
+    // Zikzak (çeşit 2: merdiven, dik köşeler)
+    return [0, 1, 2, 3].map((i) => {
+      const x = 28 + i * 46; let d = `M ${x} ${alt} V ${alt - 14}`;
+      if (tohum % 2 === 0) { for (let k = 0, y = alt - 14; k < 7; k++) { y -= 28; d += ` L ${x + (k % 2 ? -11 : 11)} ${y}`; } d += ` L ${x} 50`; }
+      else { for (let k = 0, y = alt - 14; k < 4; k++) { const yon = k % 2 ? -1 : 1; d += ` H ${x + yon * 11} V ${y - 25} H ${x} V ${y - 50}`; y -= 50; } d += ' V 50'; }
+      return <g key={i}><Kes d={d} kalin={kalin} /><Makas x={x - 7} y={alt - 6} b={0.9} /><Emoji x={x} y={40} b={11}>{hedef[i]}</Emoji></g>;
+    });
+  }
+  if (basamak === 3) {
+    // Dalga (çeşit 2: daha geniş, 3 yol)
+    const genis = tohum % 2 === 1, n = genis ? 3 : 4, a = genis ? 20 : 13, yarim = genis ? 50 : 34;
+    return Array.from({ length: n }, (_, i) => {
+      const x = genis ? 36 + i * 61 : 28 + i * 46; let d = `M ${x} ${alt} V ${alt - 10}`, y = alt - 10, k = 0;
+      for (; y - yarim >= 52; k++) { d += ` Q ${x + (k % 2 ? -a : a)} ${y - yarim / 2} ${x} ${y - yarim}`; y -= yarim; }
+      d += ` V 50`;
+      return <g key={i}><Kes d={d} kalin={kalin} /><Makas x={x - 7} y={alt - 6} b={0.9} /><Emoji x={x} y={40} b={11}>{hedef[i]}</Emoji></g>;
+    });
+  }
+  if (basamak === 4) {
+    // Şekil: 4 büyük şekil; her birine kâğıdın yan kenarından giriş çizgisi (makas oradan başlar)
+    type Sekil = (cx: number, cy: number) => { d: string; sol: [number, number]; sag: [number, number] };
+    const yildiz = (cx: number, cy: number, R: number, r: number) => Array.from({ length: 10 }, (_, k) => { const t = (-90 + k * 36) * Math.PI / 180, q = k % 2 ? r : R; return `${k ? 'L' : 'M'} ${(cx + q * Math.cos(t)).toFixed(1)} ${(cy + q * Math.sin(t)).toFixed(1)}`; }).join(' ') + ' Z';
+    const S: Record<string, Sekil> = {
+      kare: (x, y) => ({ d: `M ${x - 34} ${y - 34} h 68 v 68 h -68 Z`, sol: [x - 34, y], sag: [x + 34, y] }),
+      daire: (x, y) => ({ d: `M ${x - 36} ${y} a 36 36 0 1 0 72 0 a 36 36 0 1 0 -72 0 Z`, sol: [x - 36, y], sag: [x + 36, y] }),
+      ucgen: (x, y) => ({ d: `M ${x} ${y - 36} L ${x + 38} ${y + 30} L ${x - 38} ${y + 30} Z`, sol: [x - 38, y + 30], sag: [x + 38, y + 30] }),
+      dikdortgen: (x, y) => ({ d: `M ${x - 38} ${y - 25} h 76 v 50 h -76 Z`, sol: [x - 38, y], sag: [x + 38, y] }),
+      oval: (x, y) => ({ d: `M ${x - 38} ${y} a 38 27 0 1 0 76 0 a 38 27 0 1 0 -76 0 Z`, sol: [x - 38, y], sag: [x + 38, y] }),
+      ev: (x, y) => ({ d: `M ${x - 32} ${y + 34} V ${y - 6} L ${x} ${y - 36} L ${x + 32} ${y - 6} V ${y + 34} Z`, sol: [x - 32, y + 14], sag: [x + 32, y + 14] }),
+      kalp: (x, y) => ({ d: `M ${x} ${y + 37} C ${x - 58} ${y - 2} ${x - 35} ${y - 48} ${x} ${y - 18} C ${x + 35} ${y - 48} ${x + 58} ${y - 2} ${x} ${y + 37} Z`, sol: [x - 35, y - 12.6], sag: [x + 35, y - 12.6] }),
+      yildiz: (x, y) => ({ d: yildiz(x, y, 39, 17), sol: [x - 37.1, y - 12.1], sag: [x + 37.1, y - 12.1] }),
+    };
+    const takim = tohum % 2 === 0 ? ['kare', 'ucgen', 'daire', 'dikdortgen'] : ['oval', 'ev', 'kalp', 'yildiz'];
+    return takim.map((ad, i) => {
+      const solda = i % 2 === 0, cx = solda ? 55 : 139, cy = i < 2 ? 92 : 205;
+      const s = S[ad](cx, cy), [gx, gy] = solda ? s.sol : s.sag, kenar = solda ? 0 : G;
+      return (
+        <g key={ad}>
+          <Kes d={`M ${kenar} ${gy} H ${gx}`} kalin={kalin} />
+          <Kes d={s.d} kalin={kalin} />
+          <Makas x={solda ? 7 : G - 7} y={gy - 7} aci={solda ? 90 : -90} b={0.9} />
+        </g>
+      );
+    });
+  }
+  // Sarmal: alt kenardan girer, dıştan içe döner (çeşit 2: ters yön); turlar arası 26 mm
+  const cx = 97, cy = 148, yon = tohum % 2 === 0 ? 1 : -1, R = 82, adim = 26, tur = 2.6;
+  let d = `M ${cx} ${alt} V ${cy + R}`;
+  for (let k = 1; k <= 160; k++) { const t = (k / 160) * tur * 2 * Math.PI, r = R - adim * t / (2 * Math.PI), a = Math.PI / 2 + yon * t; d += ` L ${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`; }
+  return <g><Kes d={d} kalin={kalin} /><Makas x={cx - 7} y={alt - 6} b={0.9} /><Emoji x={cx} y={cy} b={16}>{['🐌', '🍭', '🌀', '🐍'][tohum % 4 === 2 ? 1 : tohum % 4 === 3 ? 3 : 0]}</Emoji></g>;
+};
 
-  // Trigger re-render with new random stuff
-  const regenerate = () => setSeed(s => s + 1);
-
-  const getRandomPairs = (count: number) => {
-    const shuffled = [...TRACING_PAIRS].sort(() => 0.5 - Math.random());
-    return shuffled.slice(0, count);
-  };
-
-  /* ───── TRACING (ÇİZGİ) ───── */
-  const renderTracing = () => {
-    const pairs = getRandomPairs(5);
-
+// ───────── ÇİZGİ ─────────
+const CIZGI_YONERGE = 'Yeşil noktadan başla. Kesik çizginin üstünden kalemle git.';
+const cizgiYol = (zorluk: number, i: number, tohum: number, y: number): string => {
+  const x0 = 30, x1 = 164, w = x1 - x0;
+  if (zorluk === 0) return `M ${x0} ${y} H ${x1}`;
+  const tip = zorluk === 1 ? (i + tohum) % 2 : 2 + ((i + tohum) % 3);
+  if (tip === 0) { let d = `M ${x0} ${y}`; for (let k = 1; k <= 8; k++) d += ` L ${x0 + (w * k) / 8} ${k === 8 ? y : y + (k % 2 ? -10 : 10)}`; return d; } // zikzak
+  if (tip === 1) { let d = `M ${x0} ${y}`; for (let k = 0; k < 4; k++) d += ` Q ${x0 + (w * (k + 0.5)) / 4} ${y + (k % 2 ? 22 : -22)} ${x0 + (w * (k + 1)) / 4} ${y}`; return d; } // geniş dalga
+  if (tip === 2) { let d = `M ${x0} ${y}`; for (let k = 0; k < 8; k++) d += ` Q ${x0 + (w * (k + 0.5)) / 8} ${y + (k % 2 ? 20 : -20)} ${x0 + (w * (k + 1)) / 8} ${y}`; return d; } // sık dalga
+  if (tip === 3) { let d = `M ${x0} ${y + 9}`; const a = w / 9; for (let k = 0; k < 9; k++) d += k % 2 ? ` V ${y + 9} H ${x0 + a * (k + 1)}` : ` V ${y - 9} H ${x0 + a * (k + 1)}`; return d + ` V ${y + 9}`; } // kale
+  let d = `M ${x0} ${y + 6}`; const a = w / 5; // düğüm (ilmek)
+  for (let k = 0; k < 5; k++) { const bx = x0 + a * k; d += ` C ${bx + a * 0.9} ${y + 6} ${bx + a * 0.9} ${y - 14} ${bx + a * 0.5} ${y - 14} C ${bx + a * 0.1} ${y - 14} ${bx + a * 0.1} ${y + 6} ${bx + a} ${y + 6}`; }
+  return d;
+};
+const cizgiCiz = (zorluk: number, tohum: number, kalin: boolean): React.ReactNode => {
+  const ciftler = karistir(CIFTLER, tohum).slice(0, 6);
+  return ciftler.map(([a, b], i) => {
+    const y = 48 + i * 40.5, d = cizgiYol(zorluk, i, tohum, y), basY = zorluk === 2 && d.startsWith(`M 30 ${y + 9}`) ? y + 9 : zorluk === 2 && d.startsWith(`M 30 ${y + 6}`) ? y + 6 : y;
     return (
-      <div className="flex flex-col gap-10 w-full mt-4">
-        {pairs.map((pair, index) => {
-          let svgPath = '';
-          if (difficulty === 'easy') {
-            // Düz Çizgi
-            svgPath = 'M 20,50 L 580,50';
-          } else if (difficulty === 'medium') {
-            // Zigzag
-            svgPath = 'M 20,50 L 100,20 L 180,80 L 260,20 L 340,80 L 420,20 L 500,80 L 580,50';
-          } else {
-            // Dalgalı (Sinüs benzeri) / Döngülü
-            svgPath = 'M 20,50 Q 80,-20 150,50 T 280,50 T 410,50 T 540,50 L 580,50';
-            if (index % 2 === 1) {
-              // Kale suru / Kare dalga (yaklaşık)
-              svgPath = 'M 20,80 L 80,80 L 80,20 L 140,20 L 140,80 L 200,80 L 200,20 L 260,20 L 260,80 L 320,80 L 320,20 L 380,20 L 380,80 L 440,80 L 440,20 L 500,20 L 500,80 L 580,80';
-            }
-          }
-
-          return (
-            <div key={index} className="flex items-center w-full px-8 relative h-24">
-              <span className="text-5xl z-10">{pair.left}</span>
-              <div className="flex-1 h-full mx-4">
-                <svg width="100%" height="100%" viewBox="0 0 600 100" preserveAspectRatio="none">
-                  {/* Kılavuz çizgiler (çok hafif) */}
-                  <line x1="0" y1="20" x2="600" y2="20" stroke="#e2e8f0" strokeWidth="1" />
-                  <line x1="0" y1="50" x2="600" y2="50" stroke="#e2e8f0" strokeWidth="2" strokeDasharray="5,5" />
-                  <line x1="0" y1="80" x2="600" y2="80" stroke="#e2e8f0" strokeWidth="1" />
-                  
-                  {/* Kesik ana çizgi */}
-                  <path 
-                    d={svgPath} 
-                    fill="none" 
-                    stroke="#475569" 
-                    strokeWidth="3" 
-                    strokeDasharray="10, 10" 
-                    strokeLinecap="round" 
-                  />
-                </svg>
-              </div>
-              <span className="text-5xl z-10">{pair.right}</span>
-            </div>
-          );
-        })}
-      </div>
+      <g key={i}>
+        <Emoji x={15} y={y} b={12}>{a}</Emoji>
+        {kalin && <path d={d} fill="none" stroke="#e2e8f0" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />}
+        <path d={d} fill="none" stroke={ORTA} strokeWidth={kalin ? 1.3 : 0.9} strokeDasharray="3 2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx={30} cy={basY} r="2" fill="#16a34a" />
+        <Emoji x={179} y={y} b={12}>{b}</Emoji>
+      </g>
     );
-  };
+  });
+};
 
-  /* ───── CUTTING (MAKAS) ───── */
-  const renderCutting = () => {
-    let shapes = [];
-    if (difficulty === 'easy') {
-      // Büyük basit şekiller (Kare, Üçgen, Daire)
-      shapes = [
-        <rect x="50" y="50" width="200" height="200" />,
-        <circle cx="450" cy="150" r="100" />,
-        <polygon points="250,550 150,850 350,850" />,
-      ];
-    } else if (difficulty === 'medium') {
-      // Kalp, Yıldız, Oval
-      shapes = [
-        <path d="M 150,150 L 450,150 L 450,450 L 150,450 Z" />, // Kare (ama döndürülmüş vb yapılabilir)
-        <path d="M 300,100 L 360,250 L 500,250 L 380,330 L 420,480 L 300,380 L 180,480 L 220,330 L 100,250 L 240,250 Z" />, // Yıldız
-        <path d="M 150,800 C 150,700 250,600 300,700 C 350,600 450,700 450,800 C 450,900 300,1050 300,1050 C 300,1050 150,900 150,800 Z" />, // Kalp
-      ];
-    } else {
-      // Zor: Sarmal (Spiral) veya Karmaşık Yol
-      shapes = [
-        <path d="M 300,300 C 400,300 400,400 300,400 C 150,400 150,200 300,200 C 500,200 500,500 300,500 C 50,500 50,100 300,100 C 600,100 600,600 300,600" />
-      ];
-    }
-
+// ───────── BOYAMA ───────── (180 × 200 kutuda, kalın dış çizgili büyük şekiller: sınırın içini boyama)
+const yildizNokta = (cx: number, cy: number, R: number, r: number) => Array.from({ length: 10 }, (_, k) => { const t = (-90 + k * 36) * Math.PI / 180, q = k % 2 ? r : R; return `${(cx + q * Math.cos(t)).toFixed(1)},${(cy + q * Math.sin(t)).toFixed(1)}`; }).join(' ');
+const BOYAMA: { ad: string; ciz: React.ReactNode }[] = [
+  { ad: 'Elma', ciz: <><path d="M90 62 C 60 34 20 54 22 104 C 24 158 60 192 90 176 C 120 192 156 158 158 104 C 160 54 120 34 90 62 Z" /><path d="M90 62 C 90 42 96 30 104 22" fill="none" /><path d="M100 36 C 116 16 142 20 148 28 C 138 48 114 50 100 36 Z" /></> },
+  { ad: 'Balon', ciz: <><ellipse cx="90" cy="76" rx="54" ry="66" /><path d="M90 142 l -8 11 h 16 Z" /><path d="M90 153 C 68 170 112 182 88 198" fill="none" /></> },
+  { ad: 'Ev', ciz: <><rect x="116" y="38" width="16" height="36" /><rect x="38" y="96" width="104" height="94" /><polygon points="24,98 90,30 156,98" /><rect x="76" y="136" width="28" height="54" /><circle cx="98" cy="164" r="1.6" /><rect x="48" y="112" width="20" height="20" /><rect x="112" y="112" width="20" height="20" /></> },
+  { ad: 'Araba', ciz: <><path d="M10 138 V 104 H 42 L 64 70 H 122 L 144 104 H 170 V 138 Z" /><path d="M70 80 H 88 V 104 H 54 Z" /><path d="M98 80 H 116 L 132 104 H 98 Z" /><circle cx="50" cy="138" r="19" /><circle cx="50" cy="138" r="7" /><circle cx="132" cy="138" r="19" /><circle cx="132" cy="138" r="7" /></> },
+  { ad: 'Balık', ciz: <><polygon points="128,100 174,62 174,138" /><path d="M62 64 C 76 30 104 34 110 66" /><ellipse cx="78" cy="100" rx="62" ry="40" /><circle cx="48" cy="88" r="5" /><path d="M22 108 q 9 7 16 0" fill="none" /><path d="M96 70 C 86 90 86 110 96 130" fill="none" /></> },
+  { ad: 'Çiçek', ciz: <><path d="M90 104 V 196" fill="none" /><path d="M90 166 C 62 142 42 152 36 164 C 54 182 76 180 90 166 Z" /><path d="M90 150 C 118 126 138 136 144 148 C 126 166 104 164 90 150 Z" />{[0, 60, 120, 180, 240, 300].map((a) => <circle key={a} cx={90 + 36 * Math.cos(a * Math.PI / 180)} cy={66 + 36 * Math.sin(a * Math.PI / 180)} r="22" />)}<circle cx="90" cy="66" r="20" /></> },
+  { ad: 'Güneş', ciz: <>{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const t = a * Math.PI / 180, n = t + Math.PI / 2, p = (r: number, k: number) => `${(90 + r * Math.cos(t) + k * Math.cos(n)).toFixed(1)},${(100 + r * Math.sin(t) + k * Math.sin(n)).toFixed(1)}`; return <polygon key={a} points={`${p(50, -11)} ${p(50, 11)} ${p(84, 0)}`} />; })}<circle cx="90" cy="100" r="42" /></> },
+  { ad: 'Kelebek', ciz: <><ellipse cx="50" cy="72" rx="40" ry="36" /><ellipse cx="130" cy="72" rx="40" ry="36" /><ellipse cx="56" cy="136" rx="32" ry="28" /><ellipse cx="124" cy="136" rx="32" ry="28" /><ellipse cx="90" cy="104" rx="8" ry="46" /><path d="M86 60 C 80 40 72 32 64 28" fill="none" /><path d="M94 60 C 100 40 108 32 116 28" fill="none" /></> },
+  { ad: 'Dondurma', ciz: <><polygon points="52,100 128,100 90,196" /><path d="M48 100 C 40 50 70 22 90 22 C 110 22 140 50 132 100 Z" /><path d="M70 122 L 103 150 M 110 122 L 77 150" fill="none" /></> },
+  { ad: 'Top', ciz: <><circle cx="90" cy="100" r="68" /><path d="M90 32 C 54 62 54 138 90 168" fill="none" /><path d="M90 32 C 126 62 126 138 90 168" fill="none" /><path d="M24 86 C 60 70 120 70 156 86" fill="none" /></> },
+  { ad: 'Yıldız', ciz: <polygon points={yildizNokta(90, 104, 84, 36)} /> },
+  { ad: 'Kalp', ciz: <path d="M90 184 C -10 110 30 14 90 62 C 150 14 190 110 90 184 Z" /> },
+];
+const boyamaCiz = (zorluk: number, tohum: number): React.ReactNode => {
+  const n = [1, 2, 4][zorluk], secilen = Array.from({ length: n }, (_, i) => BOYAMA[(tohum * n + i) % BOYAMA.length]);
+  // kutular: 1 → tek büyük; 2 → alt alta; 4 → 2 × 2
+  const yer = n === 1 ? [[7, 34, 1]] : n === 2 ? [[47.5, 25, 0.55], [47.5, 151, 0.55]] : [[6, 32, 0.5], [98, 32, 0.5], [6, 152, 0.5], [98, 152, 0.5]];
+  return secilen.map((s, i) => {
+    const [x, y, k] = yer[i];
     return (
-      <div className="flex flex-col items-center justify-center w-full h-full relative">
-        <svg width="600" height="900" viewBox="0 0 600 1100">
-          {shapes.map((shape, idx) => (
-            <g key={idx}>
-              {/* Kopya path sırf kılavuz (açık gri) için koyulabilirdi, şimdilik kesik çizgi yeterli */}
-              {React.cloneElement(shape, {
-                fill: 'none',
-                stroke: '#475569',
-                strokeWidth: '4',
-                strokeDasharray: '12, 12',
-                strokeLinecap: 'round'
-              })}
-            </g>
-          ))}
-          {/* Makas İkonları Ekleme (Dinamik yerleştirme SVG path hesaplamasıyla yapılır ama basitçe manuel koyalım) */}
-          {difficulty === 'easy' && (
-            <g fontSize="40">
-              <text x="30" y="60">✂️</text>
-              <text x="330" y="160">✂️</text>
-              <text x="210" y="520">✂️</text>
-            </g>
-          )}
-          {difficulty === 'medium' && (
-            <g fontSize="40">
-              <text x="280" y="80">✂️</text>
-              <text x="130" y="700">✂️</text>
-            </g>
-          )}
-          {difficulty === 'hard' && (
-            <g fontSize="40 transform-rotate-45">
-              <text x="320" y="310">✂️</text>
-            </g>
-          )}
-        </svg>
-      </div>
+      <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+        <g fill="white" stroke="#111827" strokeWidth={2.4 / Math.sqrt(k)} strokeLinejoin="round" strokeLinecap="round">{s.ciz}</g>
+        <text x="90" y="222" fontSize={n === 1 ? 11 : 14} fontWeight="900" textAnchor="middle" fill="none" stroke={ORTA} strokeWidth="0.45">{s.ad.toLocaleUpperCase('tr-TR')}</text>
+      </g>
     );
-  };
+  });
+};
 
-  /* ───── COLORING (BOYAMA) ───── */
-  const renderColoring = () => {
-    // Klasik dış hat çizimlerinden oluşan SVG (Araba, Ev, Ağaç basit çizimleri)
-    let coloringPath = '';
-    if (seed % 3 === 0) {
-      // EV ve AĞAÇ
-      coloringPath = `
-        <!-- Ev -->
-        <path d="M 100,500 L 100,800 L 400,800 L 400,500 Z" fill="white" stroke="black" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M 50,500 L 250,250 L 450,500 Z" fill="white" stroke="black" stroke-width="6" stroke-linejoin="round"/>
-        <rect x="200" y="600" width="100" height="200" fill="white" stroke="black" stroke-width="6"/>
-        <circle cx="280" cy="700" r="8" fill="black" />
-        <rect x="130" y="550" width="60" height="60" fill="white" stroke="black" stroke-width="6"/>
-        <!-- Ağaç -->
-        <path d="M 500,800 L 500,600 C 450,600 450,500 500,450 C 480,400 550,300 600,400 C 650,300 700,400 680,450 C 750,500 700,600 650,600 L 650,800 Z" fill="white" stroke="black" stroke-width="6" stroke-linejoin="round"/>
-      `;
-    } else if (seed % 3 === 1) {
-      // ARABA
-      coloringPath = `
-        <path d="M 100,600 L 100,500 L 200,500 L 300,400 L 500,400 L 600,500 L 700,500 L 700,600 Z" fill="white" stroke="black" stroke-width="6" stroke-linejoin="round"/>
-        <circle cx="200" cy="650" r="60" fill="white" stroke="black" stroke-width="6"/>
-        <circle cx="200" cy="650" r="20" fill="white" stroke="black" stroke-width="6"/>
-        <circle cx="600" cy="650" r="60" fill="white" stroke="black" stroke-width="6"/>
-        <circle cx="600" cy="650" r="20" fill="white" stroke="black" stroke-width="6"/>
-        <path d="M 230,500 L 310,420 L 400,420 L 400,500 Z" fill="white" stroke="black" stroke-width="6" stroke-linejoin="round"/>
-        <path d="M 420,420 L 480,420 L 550,500 L 420,500 Z" fill="white" stroke="black" stroke-width="6" stroke-linejoin="round"/>
-      `;
-    } else {
-      // BALIK ve DENİZALTI
-      coloringPath = `
-        <!-- Balık -->
-        <path d="M 300,300 C 400,200 600,300 550,400 C 600,500 400,600 300,500 C 200,600 100,500 150,400 C 100,300 200,200 300,300 Z" fill="white" stroke="black" stroke-width="6" stroke-linejoin="round"/>
-        <circle cx="450" cy="350" r="10" fill="black" />
-        <path d="M 500,400 C 480,420 480,440 500,450" fill="none" stroke="black" stroke-width="6" stroke-linecap="round"/>
-        <path d="M 350,300 C 350,250 400,250 400,300" fill="none" stroke="black" stroke-width="6" stroke-linecap="round"/>
-        <!-- Kabarcıklar -->
-        <circle cx="550" cy="250" r="15" fill="white" stroke="black" stroke-width="4"/>
-        <circle cx="580" cy="180" r="25" fill="white" stroke="black" stroke-width="4"/>
-        <!-- Yosun -->
-        <path d="M 100,900 C 120,800 80,750 150,650 C 120,750 160,800 100,900 Z" fill="white" stroke="black" stroke-width="4" stroke-linejoin="round"/>
-        <path d="M 200,900 C 180,850 220,800 180,700 C 240,800 200,850 200,900 Z" fill="white" stroke="black" stroke-width="4" stroke-linejoin="round"/>
-      `;
-    }
+const ZORLUK = ['Kolay', 'Orta', 'Zor'];
+const Dugme: React.FC<{ aktif: boolean; onClick: () => void; children: React.ReactNode }> = ({ aktif, onClick, children }) => (
+  <button onClick={onClick} className={`rounded-xl px-3 py-1.5 text-sm font-black ${aktif ? 'bg-emerald-600 text-white shadow' : 'border border-slate-200 bg-white text-slate-600'}`}>{children}</button>
+);
 
-    return (
-      <div className="flex flex-col items-center justify-center w-full h-[800px] relative">
-        <svg width="800" height="900" viewBox="0 0 800 900" dangerouslySetInnerHTML={{ __html: coloringPath }} />
-      </div>
-    );
-  };
+const FineMotorWorksheetScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [tur, setTur] = useState<Tur>('makas');
+  const [zorluk, setZorluk] = useState(0);
+  const [basamak, setBasamak] = useState(0);
+  const [kalin, setKalin] = useState(true);
+  const [tohum, setTohum] = useState(0);
 
-  const getTitle = () => {
-    if (worksheetType === 'tracing') return 'Çizgi Çalışması';
-    if (worksheetType === 'cutting') return 'Makasla Kesme Pratiği';
-    return 'Boyama Sayfası';
-  };
-
-  const getSubtitle = () => {
-    if (worksheetType === 'tracing') return 'Kesik çizgileri takip ederek şekilleri/resimleri birleştirin.';
-    if (worksheetType === 'cutting') return 'Makas işareti olan yerden başlayarak kesik çizgileri takip edin.';
-    return 'Resimlerin içini dilediğiniz renklerle boyayın.';
-  };
+  const baslik = tur === 'makas' ? `Makasla Kesme ${basamak + 1}: ${MAKAS_BASAMAK[basamak].ad}` : tur === 'cizgi' ? 'Çizgi Çalışması' : 'Boyama';
+  const yonerge = tur === 'makas' ? MAKAS_BASAMAK[basamak].yonerge : tur === 'cizgi' ? CIZGI_YONERGE : 'Çizginin dışına taşmadan boya.';
+  useEffect(() => { pdfAdiAyarla(`İnce motor · ${baslik}`); }, [baslik]);
+  const icerik = useMemo(() => (tur === 'makas' ? makasCiz(basamak, tohum, kalin) : tur === 'cizgi' ? cizgiCiz(zorluk, tohum, kalin) : boyamaCiz(zorluk, tohum)), [tur, basamak, zorluk, tohum, kalin]);
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-300">
-      {/* Toolbar */}
-      <header className="flex-shrink-0 flex items-center justify-between px-4 py-2.5 bg-white shadow-sm print:hidden gap-2 flex-wrap">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-slate-600 hover:text-slate-800 font-bold text-sm flex-shrink-0"
-        >
-          <ArrowLeftIcon className="w-5 h-5" /> Geri
-        </button>
+    <div className="flex h-full w-full flex-col bg-slate-100">
+      <style>{`
+        @page { size: A4; margin: 8mm; }
+        @media print {
+          body * { visibility: hidden !important; }
+          .im-yazdir, .im-yazdir * { visibility: visible !important; }
+          .im-yazdir { position: absolute; left: 0; top: 0; width: 100%; }
+          .im-sayfa { box-shadow: none !important; margin: 0 !important; width: 194mm !important; height: 280mm !important; }
+        }
+      `}</style>
 
-        <div className="flex items-center gap-2 flex-wrap justify-center">
-          {/* Worksheet Type */}
-          <div className="flex items-center bg-slate-100 rounded-lg p-1 text-sm font-semibold text-slate-700 h-[34px]">
-            <button
-              onClick={() => setWorksheetType('tracing')}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${worksheetType === 'tracing' ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-indigo-50'}`}
-            >
-              〽️ Çizgi
-            </button>
-            <button
-              onClick={() => setWorksheetType('cutting')}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${worksheetType === 'cutting' ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-indigo-50'}`}
-            >
-              ✂️ Makas
-            </button>
-            <button
-              onClick={() => setWorksheetType('coloring')}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${worksheetType === 'coloring' ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-indigo-50'}`}
-            >
-              🖍️ Boyama
-            </button>
-          </div>
-
-          {/* Difficulty (only for tracing and cutting) */}
-          {(worksheetType === 'tracing' || worksheetType === 'cutting') && (
-            <div className="flex items-center bg-slate-100 rounded-lg p-1 text-sm font-semibold text-slate-700 h-[34px] ml-2">
-              <button
-                onClick={() => setDifficulty('easy')}
-                className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${difficulty === 'easy' ? 'bg-emerald-500 text-white shadow-sm' : 'hover:bg-emerald-50'}`}
-              >
-                Kolay
-              </button>
-              <button
-                onClick={() => setDifficulty('medium')}
-                className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${difficulty === 'medium' ? 'bg-amber-500 text-white shadow-sm' : 'hover:bg-amber-50'}`}
-              >
-                Orta
-              </button>
-              <button
-                onClick={() => setDifficulty('hard')}
-                className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${difficulty === 'hard' ? 'bg-rose-500 text-white shadow-sm' : 'hover:bg-rose-50'}`}
-              >
-                Zor
-              </button>
-            </div>
-          )}
-
-          {/* Regenerate */}
-          <button
-            onClick={regenerate}
-            className="flex items-center gap-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 px-3 rounded-lg text-sm transition-colors ml-2"
-          >
-            🔀 Yeni Şablon
-          </button>
-        </div>
-
+      <div className="shrink-0 space-y-2 bg-white px-3 pb-3 pt-3 shadow print:hidden">
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-1.5 bg-slate-600 hover:bg-slate-700 active:scale-95 transition-all text-white font-bold py-2 px-3 rounded-xl shadow text-sm flex-shrink-0"
-            title="Sadece Yazdır"
-          >
-            <PrintIcon className="w-4 h-4" /> Yazdır
-          </button>
-          
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all text-white font-bold py-2 px-3 rounded-xl shadow text-sm flex-shrink-0"
-            title="PDF Olarak Kaydetmek İçin Tıklayın (Yazdırırken 'PDF Kaydet' seçin)"
-          >
-            <span className="text-base flex-shrink-0">📄</span> PDF Kaydet
-          </button>
+          <button onClick={onBack} className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100" aria-label="Geri"><ArrowLeftIcon className="h-6 w-6 text-slate-700" /></button>
+          <h1 className="flex-1 text-lg font-black text-slate-800">✂️ İnce Motor Kâğıtları</h1>
+          <button onClick={() => window.print()} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white shadow">🖨️ Yazdır / PDF</button>
         </div>
-      </header>
-
-      {/* A4 Preview */}
-      <main className="flex-1 overflow-y-auto py-6 flex justify-center print:p-0 print:block">
-        <div
-          id="worksheet-print-area"
-          className="bg-white w-full max-w-[21cm] shadow-2xl print:shadow-none"
-          style={{ minHeight: '29.7cm', padding: '1cm 1.2cm', position: 'relative' }}
-        >
-          {/* Paper header */}
-          <div className="flex items-start justify-between border-b-2 border-slate-300 pb-2 mb-8">
-            <div>
-              <div className="text-xl font-black text-slate-800">{getTitle()}</div>
-              <div className="text-sm text-slate-500 font-semibold mt-1">
-                {getSubtitle()}
-              </div>
-            </div>
-            <div className="flex flex-col gap-2 text-right mt-1">
-              {[['Adı Soyadı:', 'w-44'], ['Tarih:', 'w-24']].map(([label, w]) => (
-                <div key={label} className="flex items-center gap-2 justify-end">
-                  <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">{label}</span>
-                  <span className={`border-b border-dashed border-slate-400 ${w} inline-block h-3`}></span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Worksheet Content */}
-          <div className="w-full flex-1 min-h-[800px]">
-            {worksheetType === 'tracing' && renderTracing()}
-            {worksheetType === 'cutting' && renderCutting()}
-            {worksheetType === 'coloring' && renderColoring()}
-          </div>
-
-          {/* Footer watermark */}
-          <div className="absolute bottom-4 left-0 right-0 text-center print:block">
-            <span className="text-[10px] font-bold text-slate-300">İlk Sözüm Otizm · motor beceriler ve etkinlik merkezi</span>
-          </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Dugme aktif={tur === 'makas'} onClick={() => setTur('makas')}>✂️ Makas</Dugme>
+          <Dugme aktif={tur === 'cizgi'} onClick={() => setTur('cizgi')}>〰️ Çizgi</Dugme>
+          <Dugme aktif={tur === 'boyama'} onClick={() => setTur('boyama')}>🖍️ Boyama</Dugme>
         </div>
-      </main>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-600">
+          {tur === 'makas'
+            ? MAKAS_BASAMAK.map((b, i) => <Dugme key={b.ad} aktif={basamak === i} onClick={() => setBasamak(i)}>{i + 1} {b.ad}</Dugme>)
+            : ZORLUK.map((z, i) => <Dugme key={z} aktif={zorluk === i} onClick={() => setZorluk(i)}>{tur === 'boyama' ? `${[1, 2, 4][i]} resim` : z}</Dugme>)}
+          {tur !== 'boyama' && <Dugme aktif={kalin} onClick={() => setKalin(!kalin)}>Kalın çizgi</Dugme>}
+          <button onClick={() => setTohum(tohum + 1)} className="rounded-lg bg-slate-100 px-2 py-1.5">🔀 Başka sayfa</button>
+        </div>
+        {tur === 'makas' && <p className="text-[11px] font-semibold text-slate-500">Sıra kolaydan zora: kırpma, düz, zikzak, dalga, şekil, sarmal. Kalın kâğıda yazdırmak kesmeyi kolaylaştırır; yeni başlayan için "Kalın çizgi" açık kalsın.</p>}
+      </div>
+
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        <div className="im-yazdir mx-auto max-w-[640px]">
+          <svg className="im-sayfa block w-full bg-white shadow-lg" viewBox={`0 0 ${G} ${Y}`} style={{ aspectRatio: `${G} / ${Y}` }} fontFamily="inherit">
+            <text x="4" y="10" fontSize="6.4" fontWeight="900" fill="#1e293b">{baslik}</text>
+            <text x="4" y="16.5" fontSize="3.5" fontWeight="600" fill={ORTA}>{yonerge}</text>
+            <text x="138" y="8" fontSize="2.8" fontWeight="600" fill={ORTA}>Adı:</text><line x1="146" y1="8.4" x2="190" y2="8.4" stroke="#94a3b8" strokeWidth="0.3" strokeDasharray="1 0.8" />
+            <text x="138" y="15" fontSize="2.8" fontWeight="600" fill={ORTA}>Tarih:</text><line x1="148" y1="15.4" x2="176" y2="15.4" stroke="#94a3b8" strokeWidth="0.3" strokeDasharray="1 0.8" />
+            <line x1="4" y1="20.5" x2="190" y2="20.5" stroke={ACIK} strokeWidth="0.6" />
+            {icerik}
+            <text x="190" y="19.2" fontSize="2.2" fill="#94a3b8" textAnchor="end">İlk Sözüm · ilksozum.ozarik.org</text>
+          </svg>
+        </div>
+      </div>
     </div>
   );
 };

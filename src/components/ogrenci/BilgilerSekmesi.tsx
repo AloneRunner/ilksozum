@@ -7,6 +7,7 @@ import { odulOku } from '../../utils/oduller.ts';
 import { etkinHedefler } from '../../utils/hedefler.ts';
 import { oyunSeviyeleri, seviyeKilitle } from '../../utils/seviyeKilit.ts';
 import { bilgileriOku, bilgileriYaz, telefonRakam, type Bilgiler } from '../../utils/bilgilerim.ts';
+import YedekPenceresi from './YedekPenceresi.tsx';
 
 const CIZIM = { kolay: 'Kolay (ince motor güçlüğü)', normal: 'Normal', titiz: 'Titiz (düzgün çizmeli)' } as const;
 const YARDIM: [NonNullable<Profile['yardimKaydi']>, string, string][] = [
@@ -92,6 +93,7 @@ const BilgilerSekmesi: React.FC<{ ogr: Profile; onDuzenle: () => void; onGuncell
   const son = sonCalismaOku(ogr.id);
   const oturumlar = oturumlariOku(ogr.id);
   const yardim = ogr.yardimKaydi || 'kapali';
+  const [aktar, setAktar] = React.useState(false);
   return (
     <>
       <Kart baslik="Öğrenci bilgileri" sag={<button onClick={onDuzenle} className="rounded-full bg-sky-500 px-3 py-1.5 text-sm font-black text-white shadow active:scale-95">✏️ Düzenle</button>}>
@@ -150,7 +152,12 @@ const BilgilerSekmesi: React.FC<{ ogr: Profile; onDuzenle: () => void; onGuncell
       </Kart>
       <OyunZorluklari profil={ogr.id} />
       <BilgilerimKarti ogr={ogr} />
-      <p className="px-1 text-center text-xs font-semibold text-slate-400">🔒 Bu bilgiler yalnız bu cihazda durur, hiçbir yere gönderilmez.</p>
+      <Kart baslik="📦 Başka cihaza aktar">
+        <p className="mb-2 text-xs font-semibold text-slate-500">Telefon değişince ya da öğretmen ile veli aynı öğrenciyle çalışınca: bu öğrencinin bütün kayıtları tek dosya olur, öbür cihazda Öğrenci Profilleri › Yedekten Yükle ile açılır.</p>
+        <button onClick={() => setAktar(true)} className="rounded-full bg-sky-500 px-4 py-2 text-sm font-black text-white shadow active:scale-95">Bu öğrenciyi dosyaya aktar</button>
+      </Kart>
+      {aktar && <YedekPenceresi kip="disa" profiller={[ogr]} seciliIdler={[ogr.id]} onKapat={() => setAktar(false)} />}
+      <p className="px-1 text-center text-xs font-semibold text-slate-400">🔒 Bu bilgiler yalnız bu cihazda durur, hiçbir yere gönderilmez. Başka cihaza yalnız siz dosyayla aktarabilirsiniz.</p>
     </>
   );
 };

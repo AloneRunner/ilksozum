@@ -15,7 +15,7 @@ const cift = (a: Nesne, h: Nesne): Cift => ({ agir: a, hafif: h, agirCumle: `${i
 const CIFTLER: Cift[] = [
   cift(n('karpuz', 6209), n('çilek', 6210)), cift(n('taş', 6211), n('tüy', 6212)), cift(n('balkabağı', 6201), n('mandalina', 6202)),
   cift(n('bowling topu', 6203), n('plaj topu', 6204)), cift(n('dambıl', 6205), n('balon', 6206)), cift(n('kitaplar', 6213), n('kâğıt', 6214)),
-  cift(n('su dolu kova', 6215), n('boş kova', 6216)), cift(n('tuğla', 6217), n('sünger', 6218)), cift(n('valiz', 6219), n('çanta', 6220)),
+  cift(n('su dolu kova', 6215), n('boş kova', 6216)), cift(n('tuğla', 6217), n('sünger', 6816)), cift(n('valiz', 6219), n('çanta', 6220)),
 ];
 
 // Soru ipucu: düğmeye basılınca iki nesne (şıklarla aynı sırada) teraziye konur

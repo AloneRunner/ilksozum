@@ -5,6 +5,7 @@ import { etkinlikSay, basariSay } from '../../services/sayac.ts';
 import { oturumYaz } from '../../utils/raporKayit.ts';
 import { RUTINLER, type Rutin } from './ozelVeri.ts';
 import { SecimKarti, Sekmeler, karistir, konus, bekle } from './ozelOrtak.tsx';
+import RutinIzle from './RutinIzle.tsx';
 import { BECERI_RUTINLERI, RUTIN_GRUP_ADLARI, rutinHazir, ozelUrl, type RutinGrup } from '../../data/hocaIcerik2.ts';
 
 // Gökhan Hoca 2026-12-05: ayrıntılı beceri basamakları (hocaIcerik2.ts). Bir rutinin bütün görselleri gelince ayrıntılı
@@ -33,7 +34,9 @@ const bolumler = <T,>(l: T[]): T[][] => {
 // "Adım Adım": görsel çizelge, gerçek işi yaparken kart kart ilerlenir (Tuvalet Zamanı gibi).
 // "Sırala": kartları sıraya koy; hatasız (yanlış kart sallanır, 2 yanlıştan sonra doğru kart parlar).
 // Kolay seviyede ilk adımlar yerinde gelir, son 3 kart dizilir; iki kez hatasız olunca hepsi dizilir.
-type Sekme = 'adim' | 'sirala';
+type Sekme = 'izle' | 'adim' | 'sirala';
+// ▶ İzle (RutinIzle.tsx) 2026-12-07 denendi; Gökhan Hoca beklediği gibi bulmadı, "sonra yapalım" → şimdilik kapalı
+const IZLE_ACIK = false;
 
 const Adimlar: React.FC<{ rutin: Rutin }> = ({ rutin }) => {
   const [adim, setAdim] = useState(0);
@@ -153,8 +156,8 @@ const OzBakim: React.FC<{ onBack: () => void }> = ({ onBack }) => {
   return (
     <OyunCercevesi baslik={rutin.ad} emoji={rutin.emoji} onBack={() => setRutin(null)}>
       <div className="absolute inset-0 flex flex-col gap-3 px-3 pb-3 overflow-y-auto">
-        <Sekmeler secili={sekme} sekmeler={[['adim', '👣 Adım Adım'], ['sirala', '🔢 Sırala']]} onSec={setSekme} />
-        {sekme === 'adim' ? <Adimlar key={rutin.id} rutin={rutin} /> : <Sirala key={rutin.id} rutin={rutin} onBack={() => setRutin(null)} />}
+        <Sekmeler secili={sekme} sekmeler={[...(IZLE_ACIK ? [['izle', '▶ İzle'] as [Sekme, string]] : []), ['adim', '👣 Adım Adım'], ['sirala', '🔢 Sırala']]} onSec={setSekme} />
+        {sekme === 'izle' ? <RutinIzle key={rutin.id} rutin={rutin} onSenYap={() => setSekme('adim')} /> : sekme === 'adim' ? <Adimlar key={rutin.id} rutin={rutin} /> : <Sirala key={rutin.id} rutin={rutin} onBack={() => setRutin(null)} />}
       </div>
     </OyunCercevesi>
   );

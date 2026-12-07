@@ -9,7 +9,7 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 // oz-bakim2, guvenlik, taklit: Gökhan Hoca 5 Aralık ikinci liste (HOCA-2-GORSEL-PROMPTLARI.md)
-const KLASORLER = ['sosyal-oyku', 'oz-bakim', 'durum-duygu', 'zamir', 'mevsim', 'saklanan', 'oz-bakim2', 'guvenlik', 'taklit', 'zihin'];
+const KLASORLER = ['sosyal-oyku', 'oz-bakim', 'durum-duygu', 'zamir', 'mevsim', 'saklanan', 'oz-bakim2', 'guvenlik', 'taklit', 'zihin', 'dusunme'];
 // Tam ekran dokunma sahneleri daha büyük kalır (tablette bulanık olmasın)
 const BUYUK = { 'guvenlik/kaybolma-sahne': '1280x1280', 'guvenlik/vucut-kiz': '1080x1080', 'guvenlik/vucut-erkek': '1080x1080' };
 let n = 0, kb = 0;

@@ -1,9 +1,15 @@
 import React, { useState, useCallback } from 'react';
 import { pdfAdiAyarla } from '../../services/sayac.ts';
 import { nesneUrl } from '../../services/nesneGorsel.ts';
-import { ConceptRound } from '../../types.ts';
+import { ConceptRound, ConceptOption } from '../../types.ts';
 import ArrowLeftIcon from '../icons/ArrowLeftIcon.tsx';
-import PrintIcon from '../icons/PrintIcon.tsx';
+import { useKagitOlcek, KAGIT_CSS, KagitBasligi } from './kagit.tsx';
+
+// Genel soru kâğıdı (kavram, nesne tanıma, 5N1K…): düzen baştan yazıldı 2026-12-07.
+// Eski hâli px ile diziliyordu: soru yazısı 9px, etiket 7px, resimler 60–90px; sayfanın yarısı boş kalıyordu.
+// Etiketler CSS "capitalize" ile büyütüldüğü için "Iki", "Itfaiyeci" çıkıyor, uzun etiketler "Neşeli…" diye kesiliyordu;
+// 3-4 seçenekli sorularda seçenekler her çizimde yeniden karışıyordu.
+// Şimdi sayfa mm ile (kagit.tsx): sorular sayfayı doldurur, yazı büyür, çıktı hep tek sayfa.
 
 interface GenericWorksheetPreviewProps {
   rounds: ConceptRound[];
@@ -15,26 +21,21 @@ interface GenericWorksheetPreviewProps {
 }
 
 function shuffle<T>(arr: T[]): T[] {
-  return [...arr].sort(() => 0.5 - Math.random());
+  const b = [...arr];
+  for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; }
+  return b;
 }
 
-function isAlreadyRealistic(url: string): boolean {
-  const m = /\/images\/(\d+)\.webp$/.exec(url);
-  return !!m && Number(m[1]) >= 2001;
-}
-
-function toRealisticPng(url: string): string {
-  // Yeni gerçekçi görseller (id 2001+ .webp) zaten gerçekçi
-  if (isAlreadyRealistic(url)) return url;
-  const fileName = url.split('/').pop() || '';
-  const fileStem = fileName.replace(/\.[^.]+$/, '');
-  return `/realistic/${fileStem}.png`;
-}
-
-function toMirroredRealistic(url: string): string {
-  if (isAlreadyRealistic(url)) return url;
-  return url.replace('/images/', '/realistic/');
-}
+const buyukBas = (s: string) => (s ? s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1) : s);
+const duz = (s: string) => (s || '').trim().toLocaleLowerCase('tr-TR');
+const BOS_SOZ = new Set(['hangi', 'hangisi', 'olan', 'resimde', 'var', 'bir', 'için', 'nedir', 'kimdir']);
+const sozler = (s: string) => duz(s).replace(/[^\p{L}\s]/gu, ' ').split(/\s+/).filter((w) => w.length >= 3 && !BOS_SOZ.has(w));
+/** Etiket gizlenmeli mi: hepsi aynı adla bitiyorsa bilgi vermez ("kısa ip / uzun ip"), soruda geçiyorsa cevabı söyler ("Kelebek hangisi?") */
+const etiketGizli = (round: ConceptRound, secenekler: ConceptOption[]): boolean => {
+  if (secenekler.length > 1 && secenekler.every((o) => duz(o.word).split(' ').pop() === duz(secenekler[0].word).split(' ').pop())) return true;
+  const soru = new Set(sozler(round.question));
+  return secenekler.some((o) => sozler(o.word).some((w) => soru.has(w)));
+};
 
 function getUniqueRounds(rounds: ConceptRound[], targetCount: number): ConceptRound[] {
   const shuffled = shuffle(rounds);
@@ -64,6 +65,13 @@ function getUniqueRounds(rounds: ConceptRound[], targetCount: number): ConceptRo
   return result.slice(0, targetCount);
 }
 
+/** Soru sayısı → sütun × satır (sayfa hep dolsun) */
+const DUZEN: Record<number, [number, number]> = { 4: [2, 2], 6: [2, 3], 9: [3, 3], 12: [3, 4] };
+
+type Secili = { round: ConceptRound; secenekler: ConceptOption[] };
+const sec = (rounds: ConceptRound[], n: number): Secili[] =>
+  getUniqueRounds(rounds, n).map((round) => ({ round, secenekler: shuffle(round.options || []) })); // seçenek sırası bir kez karışır
+
 const GenericWorksheetPreview: React.FC<GenericWorksheetPreviewProps> = ({
   rounds,
   worksheetTitle,
@@ -73,289 +81,137 @@ const GenericWorksheetPreview: React.FC<GenericWorksheetPreviewProps> = ({
 }) => {
   // Yazdırma/PDF sayacında bu kağıdın adı (kimliksiz toplam)
   React.useEffect(() => { pdfAdiAyarla(worksheetTitle || 'kavram'); }, [worksheetTitle]);
-  const [questionCount, setQuestionCount] = useState(Math.min(9, rounds.length));
-  const useRealistic = false; // çizgi film görselleri kaldırıldı; hep yeni fotoğraf
-  const [cols, setCols] = useState<2 | 3>(questionCount <= 6 ? 2 : 3);
+  const olcek = useKagitOlcek();
+  const countOptions = [4, 6, 9, 12].filter(n => n <= rounds.length);
+  if (countOptions.length === 0) countOptions.push(rounds.length);
+  const [questionCount, setQuestionCount] = useState(countOptions.includes(6) ? 6 : countOptions[countOptions.length - 1]);
   const [layoutMode, setLayoutMode] = useState<'standard' | 'cards'>('standard');
+  const [adGoster, setAdGoster] = useState(true);
+  const [picked, setPicked] = useState<Secili[]>(() => sec(rounds, questionCount));
 
-  const [picked, setPicked] = useState<ConceptRound[]>(() =>
-    getUniqueRounds(rounds, Math.min(9, rounds.length))
-  );
-  const [correctOnLeft, setCorrectOnLeft] = useState<boolean[]>(() =>
-    picked.map(() => Math.random() > 0.5)
-  );
-
-  const regenerate = useCallback((count: number) => {
-    const next = getUniqueRounds(rounds, count);
-    setPicked(next);
-    setCorrectOnLeft(next.map(() => Math.random() > 0.5));
-  }, [rounds]);
-
-  const handleCountChange = (n: number) => {
-    setQuestionCount(n);
-    regenerate(n);
-  };
-
-  const getImageUrl = (opt: any) => {
-    if (useRealistic && opt.imageUrl) {
-      return toRealisticPng(nesneUrl(opt.imageUrl));
-    }
-    return nesneUrl(opt.imageUrl);
-  };
+  const regenerate = useCallback((count: number) => setPicked(sec(rounds, count)), [rounds]);
+  const handleCountChange = (n: number) => { setQuestionCount(n); regenerate(n); };
 
   const handleImageError = (event: React.SyntheticEvent<HTMLImageElement>, originalUrl: string) => {
     const img = event.currentTarget;
-
-    if (!useRealistic) {
-      if (img.dataset.fallbackStage !== 'original') {
-        img.dataset.fallbackStage = 'original';
-        img.src = originalUrl;
-      }
-      return;
-    }
-
-    const stage = img.dataset.fallbackStage || 'png';
-    if (stage === 'png') {
-      img.dataset.fallbackStage = 'mirrored';
-      img.src = toMirroredRealistic(originalUrl);
-      return;
-    }
-
-    if (stage === 'mirrored') {
-      img.dataset.fallbackStage = 'original';
-      img.src = originalUrl;
-    }
+    if (img.dataset.yedek !== '1') { img.dataset.yedek = '1'; img.src = originalUrl; }
   };
 
-  const maxCount = Math.min(12, rounds.length);
-  const countOptions = [6, 9, 12].filter(n => n <= maxCount);
-  if (countOptions.length === 0) countOptions.push(rounds.length);
+  const [cols, rows] = DUZEN[questionCount] ?? [2, Math.max(1, Math.ceil(picked.length / 2))];
+  const genis = cols === 2;                                    // 2 sütun: büyük yazı ve resim
+  const kart = layoutMode === 'cards';
+  const yazi = { soru: genis ? '4.6mm' : '3.7mm', etiket: genis ? '3.7mm' : '3.1mm', daire: genis ? '5.5mm' : '4.5mm', rozet: genis ? '6.5mm' : '5.5mm' };
+
+  const resim = (opt: ConceptOption) => {
+    const k = opt.imageScale ?? 1;                             // büyük-küçük gibi kavramlarda resim ölçeği anlam taşır: alttan hizalı küçülür
+    return (
+      <div className="relative w-full" style={{ aspectRatio: '1', maxHeight: '100%', minHeight: 0, flex: '0 1 auto' }}>
+        <img src={nesneUrl(opt.imageUrl)} alt={opt.word} draggable={false} onError={(e) => handleImageError(e, opt.imageUrl)}
+          className="absolute" style={{ left: '50%', bottom: 0, transform: 'translateX(-50%)', width: `${k * 100}%`, height: `${k * 100}%`, objectFit: 'contain', objectPosition: 'center bottom' }} />
+      </div>
+    );
+  };
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-300 print:h-auto print:block print:bg-white print:overflow-visible">
+    <div className="flex h-full w-full flex-col bg-slate-200">
+      <style>{KAGIT_CSS}</style>
 
       {/* Toolbar */}
       <header className="flex-shrink-0 flex items-center justify-between px-4 py-2.5 bg-white shadow-sm print:hidden gap-2 flex-wrap">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-slate-600 hover:text-slate-800 font-bold text-sm flex-shrink-0"
-        >
+        <button onClick={onBack} className="flex items-center gap-1.5 text-slate-600 hover:text-slate-800 font-bold text-sm flex-shrink-0">
           <ArrowLeftIcon className="w-5 h-5" /> Geri
         </button>
 
         <div className="flex items-center gap-2 flex-wrap justify-center">
-          {/* Question count */}
           {countOptions.length > 1 && (
             <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-700">
-              <span>📝</span>
+              <span className="text-xs font-black text-slate-500">Soru</span>
               {countOptions.map(n => (
-                <button
-                  key={n}
-                  onClick={() => handleCountChange(n)}
-                  className={`w-7 h-7 rounded-md text-xs font-black transition-colors ${questionCount === n ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 hover:bg-indigo-50'}`}
-                >
+                <button key={n} onClick={() => handleCountChange(n)}
+                  className={`w-8 h-7 rounded-md text-xs font-black transition-colors ${questionCount === n ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 hover:bg-indigo-50'}`}>
                   {n}
                 </button>
               ))}
             </div>
           )}
 
-          {/* Columns toggle */}
-          <div className="flex items-center gap-1.5 bg-slate-100 rounded-lg px-2 py-1.5 text-sm font-semibold text-slate-700">
-            <span>📐</span>
-            {[2, 3].map(c => (
-              <button
-                key={c}
-                onClick={() => setCols(c as 2 | 3)}
-                className={`w-7 h-7 rounded-md text-xs font-black transition-colors ${cols === c ? 'bg-indigo-600 text-white' : 'bg-white text-slate-600 hover:bg-indigo-50'}`}
-                title={`${c} Sütun`}
-              >
-                {c}
-              </button>
-            ))}
-          </div>
-
-          {/* "Çizgifilm / Gerçekçi" düğmesi kaldırıldı (Kaan, 2026-10-21): çizgi film görselleri artık yok, her zaman yeni fotoğraflar */}
-
-          {/* Layout Mode */}
           <div className="flex items-center bg-slate-100 rounded-lg p-1 text-sm font-semibold text-slate-700 h-[34px]">
-            <button
-              onClick={() => setLayoutMode('standard')}
-              className={`px-2 py-1 rounded-md text-xs font-black transition-colors h-full ${layoutMode === 'standard' ? 'bg-indigo-600 text-white' : 'hover:bg-indigo-50'}`}
-              title="Test Formatı"
-            >
+            <button onClick={() => setLayoutMode('standard')} title="Soru ve işaretleme dairesiyle"
+              className={`px-2 py-1 rounded-md text-xs font-black transition-colors h-full ${!kart ? 'bg-indigo-600 text-white' : 'hover:bg-indigo-50'}`}>
               📝 Test
             </button>
-            <button
-              onClick={() => setLayoutMode('cards')}
-              className={`px-2 py-1 rounded-md text-xs font-black transition-colors h-full ${layoutMode === 'cards' ? 'bg-indigo-600 text-white' : 'hover:bg-indigo-50'}`}
-              title="Sadece görseller (Makasla kesmek için)"
-            >
+            <button onClick={() => setLayoutMode('cards')} title="Sadece görseller (makasla kesmek için)"
+              className={`px-2 py-1 rounded-md text-xs font-black transition-colors h-full ${kart ? 'bg-indigo-600 text-white' : 'hover:bg-indigo-50'}`}>
               ✂️ Kart
             </button>
           </div>
 
-          {/* Regenerate */}
-          <button
-            onClick={() => regenerate(questionCount)}
-            className="flex items-center gap-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 px-3 rounded-lg text-sm transition-colors"
-          >
+          {!kart && (
+            <button onClick={() => setAdGoster(!adGoster)} title="Cevabı söyleyen adlar zaten gizlenir"
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-black ${adGoster ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'}`}>
+              Resim adları
+            </button>
+          )}
+
+          <button onClick={() => regenerate(questionCount)}
+            className="flex items-center gap-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 px-3 rounded-lg text-sm transition-colors">
             🔀 Yeni Karıştır
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-1.5 bg-slate-600 hover:bg-slate-700 active:scale-95 transition-all text-white font-bold py-2 px-3 rounded-xl shadow text-sm flex-shrink-0"
-            title="Sadece Yazdır"
-          >
-            <PrintIcon className="w-4 h-4" /> Yazdır
-          </button>
-          
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all text-white font-bold py-2 px-3 rounded-xl shadow text-sm flex-shrink-0"
-            title="PDF Olarak Kaydetmek İçin Tıklayın (Yazdırırken 'PDF Kaydet' seçin)"
-          >
-            <span className="text-base flex-shrink-0">📄</span> PDF Kaydet
-          </button>
-        </div>
+        <button onClick={() => window.print()}
+          className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all text-white font-black py-2 px-4 rounded-xl shadow text-sm flex-shrink-0">
+          🖨️ Yazdır / PDF
+        </button>
       </header>
 
-      {/* A4 Preview */}
-      <main className="flex-1 overflow-y-auto print:overflow-visible print:h-auto py-6 flex justify-center print:p-0 print:block print:flex-none">
-        <div
-          id="worksheet-print-area"
-          className="bg-white w-full max-w-[21cm] shadow-2xl print:shadow-none print:max-w-none print:w-full print:h-auto"
-          style={{ minHeight: '29.7cm', padding: '1cm 1.2cm' }}
-        >
-          {/* Paper header */}
-          <div className="flex items-start justify-between border-b-2 border-slate-300 pb-2 mb-4">
-            <div>
-              <div className="text-base font-black text-slate-800">{worksheetTitle}</div>
-              <div className="text-xs text-slate-500 font-semibold mt-0.5">{worksheetSubtitle}</div>
-              {layoutMode === 'standard' && (
-                <div className="text-[10px] text-slate-400 mt-0.5">
-                  Her soruyu okuyun ve doğru seçeneğin altındaki daireyi işaretleyin.
-                </div>
-              )}
-            </div>
-            <div className="flex flex-col gap-1.5 text-right">
-              {[['Adı Soyadı:', 'w-44'], ['Tarih:', 'w-24'], ['Sınıf:', 'w-16']].map(([label, w]) => (
-                <div key={label} className="flex items-center gap-1 justify-end">
-                  <span className="text-[10px] font-semibold text-slate-500 whitespace-nowrap">{label}</span>
-                  <span className={`border-b border-dashed border-slate-400 ${w} inline-block h-3`}></span>
-                </div>
-              ))}
-            </div>
-          </div>
+      {/* A4 önizleme */}
+      <main className="min-h-0 flex-1 overflow-auto p-3">
+        <div className="kagit-yazdir mx-auto" style={{ width: 'fit-content' }}>
+          <div className="kagit-sayfa flex flex-col bg-white shadow-2xl" style={{ padding: '2mm 3mm 0', zoom: olcek }}>
+            <KagitBasligi baslik={worksheetTitle} yonerge={kart ? 'Kartları kesin.' : 'Soruyu okuyun; çocuk doğru resmin altındaki daireyi işaretlesin.'} />
 
-          {/* Questions grid */}
-          <div className={`ws-grid grid gap-3 ${cols === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>
-            {picked.map((round, index) => {
-              return (
-                <div
-                  key={`${round.id}-${index}`}
-                  className={`ws-card border border-slate-200 rounded-xl ${cols === 2 ? 'p-4' : 'p-3'} flex flex-col items-center justify-center`}
-                  style={{ minHeight: cols === 2 ? '240px' : '150px' }}
-                >
-                  {/* # and question text */}
-                  {layoutMode === 'standard' && (
-                    <div className="flex items-center gap-1.5 mb-2">
-                      <span className="w-5 h-5 rounded-full bg-slate-800 text-white text-[9px] font-black flex items-center justify-center flex-shrink-0">
-                        {index + 1}
-                      </span>
-                      <span className="text-[9px] font-bold text-slate-700 leading-tight">
-                        {round.question}
-                      </span>
-                    </div>
-                  )}
+            <div className="grid" style={{ flex: '1 1 0', minHeight: 0, marginTop: '3mm', gap: '3mm', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0, 1fr))` }}>
+              {picked.map(({ round, secenekler }, index) => {
+                const n = secenekler.length;
+                // Etiket gizlenir: bütün seçeneklerin adı aynıysa (bilgi vermez) ya da sayma sorusunda ("iki ördek" cevabı söyler)
+                const sayma = round.questionItem?.tags?.count != null;
+                const etiketVar = kart || (adGoster && !sayma && !etiketGizli(round, secenekler));
+                return (
+                  <div key={`${round.id}-${index}`} className="flex flex-col" style={{ minHeight: 0, minWidth: 0, border: kart ? '0.4mm dashed #94a3b8' : '0.4mm solid #cbd5e1', borderRadius: '3mm', padding: genis ? '2.5mm' : '2mm' }}>
+                    {!kart && (
+                      <div className="flex shrink-0 items-center" style={{ gap: '2mm', marginBottom: '1.5mm' }}>
+                        <span className="flex shrink-0 items-center justify-center rounded-full bg-slate-800 font-black text-white" style={{ width: yazi.rozet, height: yazi.rozet, fontSize: genis ? '3.6mm' : '3mm' }}>{index + 1}</span>
+                        <span className="min-w-0 flex-1 font-black text-slate-800" style={{ fontSize: yazi.soru, lineHeight: 1.2 }}>{round.question}</span>
+                        {round.questionItem?.imageUrl && (
+                          <img src={nesneUrl(round.questionItem.imageUrl)} alt={round.questionItem.word} draggable={false} onError={(e) => handleImageError(e, round.questionItem!.imageUrl)}
+                            className="shrink-0" style={{ height: genis ? '20mm' : '15mm', width: genis ? '20mm' : '15mm', objectFit: 'contain', border: '0.3mm solid #cbd5e1', borderRadius: '2mm' }} />
+                        )}
+                      </div>
+                    )}
 
-                  {/* Options — adaptive to count */}
-                  {round.options.length <= 2 ? (
-                    // 2-option: big side-by-side (concept activities)
-                    (() => {
-                      const leftIsCorrect = correctOnLeft[index];
-                      const correctOpt2 = round.options.find(o => o.isCorrect);
-                      const wrongOpt2 = round.options.find(o => !o.isCorrect);
-                      if (!correctOpt2 || !wrongOpt2) return null;
-                      const leftOpt = leftIsCorrect ? correctOpt2 : wrongOpt2;
-                      const rightOpt = leftIsCorrect ? wrongOpt2 : correctOpt2;
-                      return (
-                        <div className="flex items-end justify-evenly gap-2 flex-1">
-                          {[leftOpt, rightOpt].map((opt, side) => (
-                            <div key={`${opt.id}-${side}`} className="flex flex-col items-center justify-center gap-2 flex-1 w-1/2">
-                              <div className="flex items-end justify-center w-full" style={{ height: layoutMode === 'cards' ? (cols === 2 ? '180px' : '110px') : (cols === 2 ? '140px' : '90px') }}>
-                                <img src={getImageUrl(opt)} alt={opt.word}
-                                  data-fallback-stage={useRealistic ? 'png' : 'original'}
-                                  className={`object-contain transition-none ${(opt as any).imageScale && (opt as any).imageScale < 1 ? 'self-end' : ''}`}
-                                  style={{
-                                    maxHeight: `${Math.round(((layoutMode === 'cards' ? (cols === 2 ? 180 : 110) : (cols === 2 ? 140 : 90))) * ((opt as any).imageScale ?? 1))}px`,
-                                    maxWidth: `${Math.round(100 * ((opt as any).imageScale ?? 1))}%`
-                                  }}
-                                  onError={(e) => handleImageError(e, opt.imageUrl)} />
-                              </div>
-                              {layoutMode === 'standard' && (
-                                <div className={`rounded-full border-[1.5px] border-slate-400 flex-shrink-0 mt-1 ${cols === 2 ? 'w-5 h-5' : 'w-4 h-4'}`} />
-                              )}
-                              <span className={`text-[9px] text-slate-400 font-medium capitalize text-center leading-tight ${cols === 2 ? 'text-[12px]' : ''}`}>{opt.word}</span>
+                    <div className="grid" style={{ flex: '1 1 0', minHeight: 0, gap: genis ? '2.5mm' : '1.5mm', gridTemplateColumns: `repeat(${n === 4 ? 2 : Math.max(1, n)}, minmax(0, 1fr))`, gridTemplateRows: `repeat(${n === 4 ? 2 : 1}, minmax(0, 1fr))` }}>
+                      {secenekler.map((opt, si) => (
+                        <div key={`${opt.id}-${si}`} className="flex flex-col items-center justify-center" style={{ minHeight: 0, minWidth: 0, gap: '1mm' }}>
+                          {resim(opt)}
+                          {(!kart || etiketVar) && (
+                            <div className="flex shrink-0 items-center justify-center" style={{ gap: '1.2mm', minHeight: yazi.daire }}>
+                              {!kart && <span className="shrink-0 rounded-full" style={{ width: yazi.daire, height: yazi.daire, border: '0.45mm solid #475569' }} />}
+                              {etiketVar && <span className="text-center font-bold text-slate-600" style={{ fontSize: yazi.etiket, lineHeight: 1.1 }}>{buyukBas(opt.word)}</span>}
                             </div>
-                          ))}
-                        </div>
-                      );
-                    })()
-                  ) : (
-                    // 3-4 options: compact grid (ObjectRecognition, 5N1K)
-                    <div
-                      className="grid gap-1.5 mt-1"
-                      style={{ gridTemplateColumns: `repeat(${round.options.length === 4 ? 2 : round.options.length}, 1fr)` }}
-                    >
-                      {[...round.options].sort(() => Math.random() - 0.5).map((opt, si) => (
-                        <div key={`${opt.id}-${si}`} className={`flex flex-col items-center ${layoutMode === 'cards' ? 'justify-center' : ''} gap-1 p-1 rounded-lg bg-slate-50`}>
-                          <div className="flex items-center justify-center w-full" style={{ height: layoutMode === 'cards' ? (cols === 2 ? '100px' : '80px') : (cols === 2 ? '80px' : '60px') }}>
-                            <img src={getImageUrl(opt)} alt={opt.word} className="object-contain"
-                              data-fallback-stage={useRealistic ? 'png' : 'original'}
-                              style={{ maxHeight: layoutMode === 'cards' ? (cols === 2 ? '100px' : '80px') : (cols === 2 ? '80px' : '60px'), maxWidth: cols === 2 ? '85px' : '65px', ...(opt.imageScale && { transform: `scale(${opt.imageScale})` }) }}
-                              onError={(e) => handleImageError(e, opt.imageUrl)} />
-                          </div>
-                          <div className="flex items-center gap-1">
-                            {layoutMode === 'standard' && (
-                              <div className={`w-3.5 h-3.5 rounded-full border border-slate-400 flex-shrink-0 ${cols === 2 ? 'w-4 h-4' : ''}`} />
-                            )}
-                            <span className={`text-[7px] text-slate-500 font-medium capitalize leading-tight line-clamp-1 ${cols === 2 ? 'text-[9px]' : ''}`}>{opt.word}</span>
-                          </div>
+                          )}
                         </div>
                       ))}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                  </div>
+                );
+              })}
+            </div>
 
-          {/* Footer */}
-          <div className="mt-6 pt-3 border-t border-slate-200 flex items-center justify-between text-[8px] text-slate-400">
-            <span>İlkSözüm — Erken Çocukluk Eğitim Uygulaması</span>
-            <span>{worksheetSubtitle}</span>
-            <span>Tüm Hakları Saklıdır.</span>
+            <div className="shrink-0 text-right text-slate-400" style={{ fontSize: '2.2mm', height: '4mm', lineHeight: '4mm' }}>{worksheetSubtitle}</div>
           </div>
         </div>
       </main>
-
-      <style>{`
-        @media print {
-          body * { visibility: hidden; }
-          #worksheet-print-area, #worksheet-print-area * { visibility: visible; }
-          #worksheet-print-area {
-            position: fixed !important;
-            left: 0; top: 0; width: 100% !important;
-            padding: 1cm 1.2cm !important;
-            box-shadow: none !important;
-          }
-          @page { size: A4 portrait; margin: 0; }
-        }
-      `}</style>
     </div>
   );
 };

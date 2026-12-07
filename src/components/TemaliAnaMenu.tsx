@@ -59,7 +59,7 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
 
     <div className="w-full mt-6">
       <p className={`text-sm font-black mb-2 ${tas.bolumBaslik}`}>👨‍👩‍👧 Ebeveyn Köşesi</p>
-      <div className="grid grid-cols-3 gap-3">
+      <div className={`grid ${ebeveyn.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-3`}>
         {ebeveyn.map((e) => (
           <button key={e.id} onClick={e.onClick} className={`flex flex-col items-center justify-center gap-1 py-3 px-1 transition active:scale-95 ${tas.kucukDugme}`}>
             <span className="text-2xl" aria-hidden="true">{e.emoji}</span>

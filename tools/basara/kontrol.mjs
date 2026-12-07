@@ -16,7 +16,7 @@ await build({ entryPoints: [path.join(ROOT, 'src/data/basaraLessons.ts')], bundl
 const { getBasaraLessons } = await import(pathToFileURL(path.join(tmp, 'b.mjs')).href);
 fs.rmSync(tmp, { recursive: true, force: true });
 
-const dersler = getBasaraLessons(1);
+const dersler = getBasaraLessons(1).filter((d) => d.phase === 1); // 2. kitap (tüm ünlüler) hece birimiyle denetlenmez
 const kucuk = s => s.toLocaleLowerCase('tr-TR');
 
 /** k. derse kadar öğrenilen birimler */
@@ -30,7 +30,7 @@ const bolunur = (kelime, u, bellek = new Map()) => {
   if (kelime === '') return true;
   if (bellek.has(kelime)) return bellek.get(kelime);
   let ok = false;
-  for (let n = Math.min(4, kelime.length); n >= 1 && !ok; n--) {
+  for (let n = Math.min(7, kelime.length); n >= 1 && !ok; n--) {
     if (u.has(kelime.slice(0, n)) && bolunur(kelime.slice(n), u, bellek)) ok = true;
   }
   bellek.set(kelime, ok);

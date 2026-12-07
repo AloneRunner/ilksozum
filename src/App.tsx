@@ -11,6 +11,7 @@ import { ScreenState, Tab } from './types.ts';
 import Spinner from './components/Spinner.tsx';
 import { duyusalUygula } from './utils/duyusal.ts';
 import { MolaRozeti } from './components/ui/MolaSayaci.tsx';
+import { SorunBildir, sorunDugmesiAcik } from './components/ui/SorunBildir.tsx';
 import Toast from './components/Toast.tsx';
 import { OgretmenKilidiPenceresi } from './ui/OgretmenKilidi.tsx';
 import YardimDuzeyi from './ui/YardimDuzeyi.tsx';
@@ -138,6 +139,8 @@ export default function App(): React.ReactNode {
         <YardimDuzeyi />
         <ProgramSuresi />
         <MolaRozeti />
+        {/* Sorun bildir: etkinlik ekranlarında (menü, ayar, rapor ekranlarında değil); Ayarlar'dan kapatılabilir */}
+        {sorunDugmesiAcik() && !/Menu|Selection|Settings|PrivacyPolicy|Achievements|BannedImages|Parent|ActivityManagement|Print|ProgramIntro|WorksheetCenter|Loading/.test(ScreenState[appCore.screenState] ?? '') && <SorunBildir ekranAdi={ScreenState[appCore.screenState] ?? ''} />}
         {showConsent && (
           <PrivacyConsentModal
             onAccept={() => {

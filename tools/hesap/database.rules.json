@@ -1,0 +1,35 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "kullanicilar": {
+      "$uid": {
+        ".read": "auth != null && auth.uid == $uid",
+        ".write": "auth != null && auth.uid == $uid",
+        "onay": {
+          ".validate": "newData.hasChildren(['t', 'metin'])",
+          "t": { ".validate": "newData.val() == now" },
+          "metin": { ".validate": "newData.isString() && newData.val().length <= 1000" },
+          "$diger": { ".validate": false }
+        },
+        "ogrenciler": {
+          "$id": {
+            ".validate": "$id.matches(/^[A-Za-z0-9_-]{4,40}$/) && newData.hasChildren(['v', 't'])",
+            "v": { ".validate": "newData.isString() && newData.val().length <= 4000000" },
+            "t": { ".validate": "newData.val() == now" },
+            "$diger": { ".validate": false }
+          }
+        },
+        "ozet": {
+          "$id": {
+            ".validate": "$id.matches(/^[A-Za-z0-9_-]{4,40}$/) && newData.hasChildren(['h', 't'])",
+            "h": { ".validate": "newData.isString() && newData.val().length <= 40" },
+            "t": { ".validate": "newData.val() == now" },
+            "$diger": { ".validate": false }
+          }
+        },
+        "$diger": { ".validate": false }
+      }
+    }
+  }
+}

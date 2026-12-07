@@ -12,6 +12,9 @@ import FoxIcon from './icons/avatars/FoxIcon.tsx';
 import PandaIcon from './icons/avatars/PandaIcon.tsx';
 import ArrowLeftIcon from './icons/ArrowLeftIcon.tsx';
 import { useAppContext } from '../contexts/AppContext.ts';
+import YedekPenceresi from './ogrenci/YedekPenceresi.tsx';
+import HesapPenceresi, { useHesap } from './ogrenci/HesapPenceresi.tsx';
+import { hesapAcik } from '../services/hesapAyar.ts';
 
 // Öğrenciler (Gökhan Hoca, 2026-11-14): adın yanında yaş ve seviye; var olan öğrenci de düzenlenir.
 export type ProfilEk = Pick<Profile, 'yas' | 'seviye' | 'cizim'>;
@@ -89,6 +92,9 @@ const ProfileSelectionScreen: React.FC<ProfileSelectionScreenProps> = ({ profile
     const [seviye, setSeviye] = useState('');
     const [cizim, setCizim] = useState<NonNullable<Profile['cizim']>>('normal');
     const [silinecek, setSilinecek] = useState<Profile | null>(null);
+    const [yedekKip, setYedekKip] = useState<null | 'disa' | 'ice'>(null);
+    const [hesapAcikPencere, setHesapAcikPencere] = useState(false);
+    const hesap = useHesap();
     const { settings } = useAppContext();
     const isThemed = settings.theme !== 'simple';
 
@@ -248,7 +254,16 @@ const ProfileSelectionScreen: React.FC<ProfileSelectionScreenProps> = ({ profile
                         <h3 className="text-xl font-bold">Öğrenci Ekle</h3>
                     </button>
                 </div>
+                {/* Başka cihaza aktarma (2026-12-07, öğretmenlerin en çok sorduğu): sunucusuz, dosyayla */}
+                <div className="mt-5 flex flex-wrap justify-center gap-2 pb-2">
+                    {profiles.length > 0 && <button onClick={() => setYedekKip('disa')} className="rounded-2xl bg-white/90 px-4 py-2.5 font-black text-sky-700 shadow active:scale-95">📦 Başka cihaza aktar / yedekle</button>}
+                    <button onClick={() => setYedekKip('ice')} className="rounded-2xl bg-white/90 px-4 py-2.5 font-black text-slate-700 shadow active:scale-95">📥 Yedekten yükle</button>
+                    {/* Kurum hesabı (isteğe bağlı, services/hesap.ts); Firebase ayarı girilmeden görünmez */}
+                    {hesapAcik() && <button onClick={() => setHesapAcikPencere(true)} className="rounded-2xl bg-white/90 px-4 py-2.5 font-black text-indigo-700 shadow active:scale-95">{hesap.oturum ? `☁️ ${hesap.oturum.email}` : '☁️ Kurum hesabı (isteğe bağlı)'}</button>}
+                </div>
             </div>
+            {hesapAcikPencere && <HesapPenceresi onKapat={() => setHesapAcikPencere(false)} />}
+            {yedekKip && <YedekPenceresi kip={yedekKip} profiller={profiles} onKapat={() => setYedekKip(null)} />}
         </div>
     );
 };

@@ -73,7 +73,7 @@ export const enHomeData: ConceptRound[] = [
       { id: 439, word: 'halı', imageUrl: '/images/439.png', isCorrect: true, audioKey: 'halı', spokenText: 'carpet' },
       { id: 341, word: 'paspas', imageUrl: '/images/341.png', isCorrect: false, audioKey: 'paspas', spokenText: 'doormat' },
       { id: 134, word: 'masa', imageUrl: '/images/134.png', isCorrect: false, audioKey: 'masa', spokenText: 'table' },
-      { id: 816, word: 'battaniye', imageUrl: '/images/816.png', isCorrect: false, audioKey: 'battaniye', spokenText: 'blanket' }
+      { id: 816, word: 'havlu', imageUrl: '/images/816.png', isCorrect: false, audioKey: 'havlu', spokenText: 'towel' }
     ]
   },
   {
@@ -102,13 +102,14 @@ export const enHomeData: ConceptRound[] = [
   },
   {
     id: 1889,
-    question: 'Which one is the blanket?',
-    questionAudioKey: 'q_which_is_blanket',
+    // 816'nın görseli havlu (eskiden "battaniye" yazıyordu; battaniye görseli yok). İkinci havlu seçeneği şişeyle değişti.
+    question: 'Which one is the towel?',
+    questionAudioKey: 'q_which_is_towel',
     activityType: ActivityType.ObjectRecognition,
     options: [
-      { id: 816, word: 'battaniye', imageUrl: '/images/816.png', isCorrect: true, audioKey: 'battaniye', spokenText: 'blanket' },
+      { id: 816, word: 'havlu', imageUrl: '/images/816.png', isCorrect: true, audioKey: 'havlu', spokenText: 'towel' },
       { id: 137, word: 'yastık', imageUrl: '/images/137.png', isCorrect: false, audioKey: 'yastık', spokenText: 'pillow' },
-      { id: 523, word: 'havlu', imageUrl: '/images/523.png', isCorrect: false, audioKey: 'havlu', spokenText: 'towel' },
+      { id: 814, word: 'şişe', imageUrl: '/images/814.png', isCorrect: false, audioKey: 'şişe', spokenText: 'bottle' },
       { id: 735, word: 'çarşaf', imageUrl: '/images/735.png', isCorrect: false, audioKey: 'çarşaf', spokenText: 'sheet' }
     ]
   },

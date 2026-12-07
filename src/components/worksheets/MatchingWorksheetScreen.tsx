@@ -1,193 +1,128 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import ArrowLeftIcon from '../icons/ArrowLeftIcon.tsx';
-import PrintIcon from '../icons/PrintIcon.tsx';
+import { imageData } from '../../services/database/imageData.ts';
+import { GOLGE_KESIMLERI } from '../../data/golgeListesi.ts';
+import { pdfAdiAyarla } from '../../services/sayac.ts';
+import { useKagitOlcek, KAGIT_CSS, KagitBasligi } from './kagit.tsx';
 
-interface MatchingWorksheetScreenProps {
-  onBack: () => void;
-}
+// Eşleştirme kâğıtları: Gölge, Parça-Bütün, Yavrusu (baştan yazıldı 2026-12-07).
+// Eski hâli emojiyleydi: gölgeler text-shadow ile yapıldığı için kâğıda hiç basılmıyordu (sağ sütun boş çıkıyordu),
+// "yavrular" hayvan yüzü emojisiydi (kuzu yerine koç), çıktı 2 sayfaydı ve her çizimde sıra yeniden karışıyordu.
+// Şimdi: uygulamadaki gerçek görseller. Gölge ve parça-bütün saydam kesimlerden (/images/golge), yavrular gerçek fotoğraflardan.
+// Sayfa 194 × 280 mm (A4 eksi 8 mm kenar) → hep tek sayfa.
 
-type MatchingMode = 'shadow' | 'half' | 'momBaby';
+type Kip = 'golge' | 'yarim' | 'yavru';
+type Oge = { url: string; ad: string; id?: number };
 
-// Sample animal data for mom-baby matching. Assuming we have some generic emoji or image paths.
-// We will use high quality Emojis or just generic representations for simplicity right now.
-const MOM_BABY_PAIRS = [
-  { left: '🐄', right: '🐮', leftWord: 'İnek', rightWord: 'Buzağı' },
-  { left: '🐕', right: '🐶', leftWord: 'Köpek', rightWord: 'Yavru Köpek' },
-  { left: '🐈', right: '🐱', leftWord: 'Kedi', rightWord: 'Yavru Kedi' },
-  { left: '🐎', right: '🐴', leftWord: 'At', rightWord: 'Tay' },
-  { left: '🐑', right: '🐏', leftWord: 'Koyun', rightWord: 'Kuzu' },
-  { left: '🐔', right: '🐣', leftWord: 'Tavuk', rightWord: 'Civciv' },
-  { left: '🐖', right: '🐽', leftWord: 'Domuz', rightWord: 'Yavru Domuz' },
-  { left: '🦆', right: '🐤', leftWord: 'Ördek', rightWord: 'Yavru Ördek' },
-];
+const buyukBas = (s: string) => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1);
+const karistir = <T,>(a: T[]): T[] => { const b = [...a]; for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
 
-const GENERIC_ITEMS = ['🍎', '🚗', '🧸', '🌳', '🏠', '🍕', '⚽', '🎸', '🐢', '🦀', '🦋', '🚁', '⛴️'];
+// Gölge oyunuyla aynı liste: saydam kesimi olan nesneler (aynı ada sahip ikinci görsel alınmaz)
+const NESNELER = [...GOLGE_KESIMLERI].map((id) => {
+  const i = imageData.find((x) => x.id === id);
+  return i ? { id, ad: buyukBas(i.word), url: `/images/golge/${id}.webp` } : null;
+}).filter((x): x is Oge & { id: number } => !!x).filter((x, i, a) => a.findIndex((y) => y.ad === x.ad) === i);
 
-const MatchingWorksheetScreen: React.FC<MatchingWorksheetScreenProps> = ({ onBack }) => {
-  const [mode, setMode] = useState<MatchingMode>('shadow');
-  const [, setSeed] = useState(0);
+// Kesimlerin biçimine göre seçim (Python ile ölçüldü 2026-12-07; alfa kutusu en/boy oranı ve doluluk):
+// gölgede düz dikdörtgenler (kâğıt, kitap…) ve çok ince nesneler tanınmaz; parça-bütünde ince/uzun nesnenin yarısı anlaşılmaz.
+const GOLGE_DISI = new Set([39, 57, 76, 116, 121, 125, 149, 262, 328, 600, 642]);
+const YARIM_UYGUN = new Set([5, 13, 16, 29, 32, 34, 36, 43, 54, 55, 72, 73, 75, 88, 92, 101, 103, 110, 111, 114, 115, 118, 128, 129, 130, 134, 135, 137, 153, 156, 170, 171, 180, 206, 208, 227, 255, 268, 276, 278, 281, 295, 311, 329, 333, 356, 383, 429, 916]);
+// Parça-bütünde aynı renk grubundan tek nesne (iki sarı yuvarlak meyvenin yarısı karışıyordu)
+const RENK_GRUBU: Record<number, string> = { 5: 'turuncu', 13: 'mavi', 16: 'notr', 29: 'notr', 32: 'turuncu', 34: 'mavi', 36: 'kirmizi', 43: 'kirmizi', 54: 'notr', 55: 'sari', 72: 'turuncu', 73: 'turuncu', 75: 'turuncu', 88: 'sari', 92: 'kirmizi', 101: 'turuncu', 103: 'turuncu', 110: 'notr', 111: 'turuncu', 114: 'sari', 115: 'turuncu', 118: 'beyaz', 128: 'kirmizi', 129: 'yesil', 130: 'kirmizi', 134: 'turuncu', 135: 'turuncu', 137: 'sari', 153: 'mavi', 156: 'kirmizi', 170: 'yesil', 171: 'kirmizi', 180: 'turuncu', 206: 'mavi', 208: 'turuncu', 227: 'kirmizi', 255: 'mavi', 268: 'mor', 276: 'turuncu', 278: 'kirmizi', 281: 'notr', 295: 'sari', 311: 'yesil', 329: 'turuncu', 333: 'turuncu', 356: 'kirmizi', 383: 'notr', 429: 'turuncu', 916: 'turuncu' };
+const nesneler = (kip: Kip) => NESNELER.filter((o) => (kip === 'yarim' ? YARIM_UYGUN.has(o.id) : !GOLGE_DISI.has(o.id)));
 
-  const regenerate = () => setSeed(s => s + 1);
+// Yetişkin → yavru (halKavramlar YAVRU_YETISKIN fotoğrafları). "Anne" denmez: aslan fotoğrafı erkek.
+const YAVRULAR: { buyuk: Oge; yavru: Oge }[] = ([
+  ['Kedi', 4414, 'Yavru kedi', 4413], ['Köpek', 4416, 'Yavru köpek', 4415], ['Aslan', 4404, 'Yavru aslan', 4403],
+  ['At', 4406, 'Tay', 4405], ['İnek', 4410, 'Buzağı', 4409], ['Koyun', 4418, 'Kuzu', 4417],
+] as const).map(([a, ai, y, yi]) => ({ buyuk: { ad: a, url: `/images/${ai}.webp` }, yavru: { ad: y, url: `/images/${yi}.webp` } }));
 
-  const getShuffledItems = () => {
-    let baseList = [...GENERIC_ITEMS];
-    if (mode === 'momBaby') {
-      // Return 5 random mom-baby pairs
-      const pairs = [...MOM_BABY_PAIRS].sort(() => 0.5 - Math.random()).slice(0, 5);
-      const leftCol = pairs.map(p => p.left);
-      const rightCol = pairs.map(p => p.right).sort(() => 0.5 - Math.random());
-      return { leftCol, rightCol, data: pairs }; // data not strictly needed for rendering, just info
-    }
+const KIPLER: Record<Kip, { dugme: string; baslik: string; yonerge: string }> = {
+  golge: { dugme: '👤 Gölge', baslik: 'Gölge Eşleştirme', yonerge: 'Her resmi gölgesiyle eşleştir. Noktadan noktaya çizgi çek.' },
+  yarim: { dugme: '🌗 Parça-Bütün', baslik: 'Parça - Bütün', yonerge: 'Resmin öbür yarısını bul. Noktadan noktaya çizgi çek.' },
+  yavru: { dugme: '🐑 Yavrusu', baslik: 'Yavrusunu Bul', yonerge: 'Her hayvanı yavrusuyla eşleştir. Noktadan noktaya çizgi çek.' },
+};
 
-    // For shadow and half, we use 5 generic items
-    const selected = baseList.sort(() => 0.5 - Math.random()).slice(0, 5);
-    const rightCol = [...selected].sort(() => 0.5 - Math.random());
-    return { leftCol: selected, rightCol };
-  };
+const Dugme: React.FC<{ aktif: boolean; onClick: () => void; children: React.ReactNode }> = ({ aktif, onClick, children }) => (
+  <button onClick={onClick} className={`rounded-xl px-3 py-1.5 text-sm font-black ${aktif ? 'bg-indigo-600 text-white shadow' : 'border border-slate-200 bg-white text-slate-600'}`}>{children}</button>
+);
 
-  const { leftCol, rightCol } = getShuffledItems(); // Runs on every render (dependent on state which triggers re-render via seed)
+const MatchingWorksheetScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
+  const [kip, setKip] = useState<Kip>('golge');
+  const [adet, setAdet] = useState(5);
+  const [yazi, setYazi] = useState(true);
+  const [tohum, setTohum] = useState(0);
 
-  const getTitleInfo = () => {
-    if (mode === 'shadow') return { title: 'Gölge Eşleştirme', sub: 'Her nesneyi doğru gölgesiyle eşleştir (Çizgi Çek).' };
-    if (mode === 'half') return { title: 'Parça - Bütün (Tamamlama)', sub: 'İkiye bölünmüş nesnelerin diğer yarısını bul.' };
-    return { title: 'Anne - Yavru Eşleştirme', sub: 'Yavru hayvanları anneleriyle eşleştir (Çizgi Çek).' };
-  };
+  const { sol, sag } = useMemo(() => {
+    // çiftler bir kez seçilir; sağ sütun, hiçbir çift karşı karşıya gelmeyecek biçimde karışır (dümdüz çizgi olmasın)
+    const ciftler = kip === 'yavru'
+      ? karistir(YAVRULAR).slice(0, adet).map((c, i) => ({ k: i, sol: c.buyuk, sag: c.yavru }))
+      : karistir(nesneler(kip)).filter((o, i, a) => kip !== 'yarim' || a.findIndex((x) => RENK_GRUBU[x.id] === RENK_GRUBU[o.id]) === i || RENK_GRUBU[o.id] === 'notr')
+          .slice(0, adet).map((o, i) => ({ k: i, sol: o, sag: o }));
+    let s = karistir(ciftler);
+    for (let d = 0; d < 20 && s.some((c, i) => c.k === i); d++) s = karistir(ciftler);
+    return { sol: ciftler, sag: s };
+  }, [kip, adet, tohum]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const { title, sub } = getTitleInfo();
+  const olcek = useKagitOlcek();
+  const { baslik, yonerge } = KIPLER[kip];
+  useEffect(() => { pdfAdiAyarla(`Eşleştirme · ${baslik}`); }, [baslik]);
 
-  /* ───── RENDER HELPERS ───── */
-  const renderItem = (item: string, side: 'left' | 'right') => {
-    if (mode === 'shadow' && side === 'right') {
-      // Gölge efekti: filtre ile kapkara yap
-      return (
-        <div className="text-6xl" style={{ textShadow: '0 0 0 black', color: 'transparent' }}>
-          {item}
+  const satir = 252 / adet;                        // mm
+  const kutu = Math.min(satir - (yazi && kip !== 'yarim' ? 9 : 4), 54);
+  const fotograf = kip === 'yavru';
+
+  const kutuCiz = (o: Oge, yan: 'sol' | 'sag', anahtar: string) => {
+    const golge = kip === 'golge' && yan === 'sag';
+    const kirp = kip === 'yarim' ? (yan === 'sol' ? 'inset(0 50% 0 0)' : 'inset(0 0 0 50%)') : undefined;
+    const etiket = yazi && kip !== 'yarim' && !golge;
+    return (
+      <div key={anahtar} className="flex items-center" style={{ height: `${satir}mm`, flexDirection: yan === 'sol' ? 'row' : 'row-reverse', gap: '3mm' }}>
+        <div className="flex flex-col items-center" style={{ width: `${kutu}mm` }}>
+          <div className="relative overflow-hidden bg-white" style={{ width: `${kutu}mm`, height: `${kutu}mm`, border: '0.5mm solid #94a3b8', borderRadius: '4mm' }}>
+            <img src={o.url} alt="" draggable={false} className="absolute"
+              style={fotograf ? { inset: 0, width: '100%', height: '100%', objectFit: 'cover' }
+                : { inset: '7%', width: '86%', height: '86%', objectFit: 'contain', clipPath: kirp, filter: golge ? 'brightness(0)' : undefined }} />
+            {kirp && <div className="absolute" style={{ left: '50%', top: '5%', bottom: '5%', borderLeft: '0.4mm dashed #94a3b8' }} />}
+          </div>
+          {yazi && kip !== 'yarim' && <div className="text-center font-black leading-none text-slate-700" style={{ fontSize: '4.2mm', height: '5mm', marginTop: '1.2mm', color: etiket ? undefined : 'transparent' }}>{o.ad}</div>}
         </div>
-      );
-    }
-    
-    if (mode === 'half') {
-      // Sol taraf için resmin sağını kes, sağ taraf için solunu kes
-      const clipPath = side === 'left' 
-        ? 'polygon(0 0, 50% 0, 50% 100%, 0 100%)' 
-        : 'polygon(50% 0, 100% 0, 100% 100%, 50% 100%)';
-      return (
-        <div className="text-6xl" style={{ clipPath }}>
-          {item}
-        </div>
-      );
-    }
-
-    // Normal veya anne-yavru
-    return <div className="text-6xl">{item}</div>;
+        <div className="shrink-0 rounded-full" style={{ width: '4mm', height: '4mm', background: '#334155', marginBottom: yazi && kip !== 'yarim' ? '6.2mm' : 0 }} />
+      </div>
+    );
   };
 
   return (
-    <div className="flex flex-col h-full w-full bg-slate-200">
-      <header className="flex-shrink-0 flex items-center justify-between px-4 py-2.5 bg-white shadow-sm print:hidden gap-2 flex-wrap">
-        <button
-          onClick={onBack}
-          className="flex items-center gap-1.5 text-slate-600 hover:text-slate-800 font-bold text-sm flex-shrink-0"
-        >
-          <ArrowLeftIcon className="w-5 h-5" /> Geri
-        </button>
+    <div className="flex h-full w-full flex-col bg-slate-100">
+      <style>{KAGIT_CSS}</style>
 
-        <div className="flex items-center gap-2 flex-wrap justify-center">
-          <div className="flex items-center bg-slate-100 rounded-lg p-1 text-sm font-semibold text-slate-700 h-[34px]">
-            <button
-              onClick={() => setMode('shadow')}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${mode === 'shadow' ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-indigo-50'}`}
-            >
-              👤 Gölge
-            </button>
-            <button
-              onClick={() => setMode('half')}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${mode === 'half' ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-indigo-50'}`}
-            >
-              🌗 Parça-Bütün
-            </button>
-            <button
-              onClick={() => setMode('momBaby')}
-              className={`px-3 py-1 rounded-md text-xs font-black transition-colors h-full ${mode === 'momBaby' ? 'bg-indigo-600 text-white shadow-sm' : 'hover:bg-indigo-50'}`}
-            >
-              🐄 Anne-Yavru
-            </button>
-          </div>
-
-          <button
-            onClick={regenerate}
-            className="flex items-center gap-1.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1.5 px-3 rounded-lg text-sm transition-colors ml-2"
-          >
-            🔀 Karıştır
-          </button>
-        </div>
-
+      <div className="shrink-0 space-y-2 bg-white px-3 pb-3 pt-3 shadow print:hidden">
         <div className="flex items-center gap-2">
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-1.5 bg-slate-600 hover:bg-slate-700 active:scale-95 transition-all text-white font-bold py-2 px-3 rounded-xl shadow text-sm flex-shrink-0"
-            title="Sadece Yazdır"
-          >
-            <PrintIcon className="w-4 h-4" /> Yazdır
-          </button>
-          
-          <button
-            onClick={() => window.print()}
-            className="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition-all text-white font-bold py-2 px-3 rounded-xl shadow text-sm flex-shrink-0"
-            title="PDF Olarak Kaydetmek İçin Tıklayın (Yazdırırken 'PDF Kaydet' seçin)"
-          >
-            <span className="text-base flex-shrink-0">📄</span> PDF Kaydet
-          </button>
+          <button onClick={onBack} className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100" aria-label="Geri"><ArrowLeftIcon className="h-6 w-6 text-slate-700" /></button>
+          <h1 className="flex-1 text-lg font-black text-slate-800">🔗 Eşleştirme Kâğıtları</h1>
+          <button onClick={() => window.print()} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white shadow">🖨️ Yazdır / PDF</button>
         </div>
-      </header>
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(Object.keys(KIPLER) as Kip[]).map((k) => <Dugme key={k} aktif={kip === k} onClick={() => setKip(k)}>{KIPLER[k].dugme}</Dugme>)}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-600">
+          {[3, 4, 5, 6].map((n) => <Dugme key={n} aktif={adet === n} onClick={() => setAdet(n)}>{n} çift</Dugme>)}
+          {kip !== 'yarim' && <Dugme aktif={yazi} onClick={() => setYazi(!yazi)}>Adı yazsın</Dugme>}
+          <button onClick={() => setTohum(tohum + 1)} className="rounded-lg bg-slate-100 px-2 py-1.5">🔀 Başka sayfa</button>
+        </div>
+      </div>
 
-      <main className="flex-1 overflow-y-auto py-6 flex justify-center print:p-0">
-        <div
-          className="bg-white w-full max-w-[21cm] shadow-2xl print:shadow-none"
-          style={{ minHeight: '29.7cm', padding: '1cm 1.5cm' }}
-        >
-          <div className="flex items-start justify-between border-b-2 border-slate-300 pb-2 mb-10">
-            <div>
-              <div className="text-xl font-black text-slate-800">{title}</div>
-              <div className="text-sm text-slate-500 font-semibold mt-1">{sub}</div>
-            </div>
-            <div className="flex flex-col gap-2 text-right mt-1">
-              <div className="flex items-center gap-2 justify-end">
-                <span className="text-xs font-semibold text-slate-500">Adı Soyadı:</span>
-                <span className="border-b border-dashed border-slate-400 w-44 h-3"></span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex w-full justify-between px-10 relative">
-            {/* L column */}
-            <div className="flex flex-col gap-12">
-              {leftCol.map((item, i) => (
-                <div key={`l-${i}`} className="flex items-center gap-4">
-                  <div className="w-24 h-24 border-2 border-slate-200 rounded-2xl flex items-center justify-center bg-slate-50 relative">
-                    {renderItem(item, 'left')}
-                    {/* Bağlantı noktası sağda */}
-                    <div className="absolute -right-3 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-slate-400 border-2 border-white"></div>
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* R column */}
-            <div className="flex flex-col gap-12">
-              {rightCol.map((item, i) => (
-                <div key={`r-${i}`} className="flex items-center gap-4 flex-row-reverse">
-                  <div className="w-24 h-24 border-2 border-slate-200 rounded-2xl flex items-center justify-center bg-slate-50 relative">
-                    {renderItem(item, 'right')}
-                    {/* Bağlantı noktası solda */}
-                    <div className="absolute -left-3 top-1/2 -translate-y-1/2 w-4 h-4 rounded-full bg-slate-400 border-2 border-white"></div>
-                  </div>
-                </div>
-              ))}
+      <div className="min-h-0 flex-1 overflow-auto p-3">
+        <div className="kagit-yazdir mx-auto" style={{ width: 'fit-content' }}>
+          <div className="kagit-sayfa flex flex-col bg-white shadow-lg" style={{ padding: '2mm 4mm 0', zoom: olcek }}>
+            <KagitBasligi baslik={baslik} yonerge={yonerge} />
+            <div className="flex flex-1 items-start justify-between" style={{ padding: '3mm 6mm 0' }}>
+              <div>{sol.map((c) => kutuCiz(c.sol, 'sol', `s${c.k}`))}</div>
+              <div>{sag.map((c) => kutuCiz(c.sag, 'sag', `g${c.k}`))}</div>
             </div>
           </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 };

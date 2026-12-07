@@ -52,11 +52,11 @@ export const CumleOku: React.FC<{ onBack: () => void }> = ({ onBack }) => (
 type Soru = [string, string, string, string];
 const SORULAR: Record<number, Soru[]> = {
   16: [['Sara ne arıyor?', 'kabak', 'araba', 'masa'], ['Kabak ne renk?', 'kara', 'kasa', 'masa']],
-  17: [['Sara ne alıyor?', 'makara', 'kabak', 'araba'], ['Araba ne renk?', 'kara', 'kasa', 'makara'], ['Kabağı kim alıyor?', 'Baba', 'Sara', 'İsa']],
+  17: [['Sara ne alıyor?', 'mama', 'masa', 'araba'], ['Baba ne alıyor?', 'araba', 'mama', 'masa'], ['İsa ne alıyor?', 'masa', 'mama', 'araba']], // metin 2026-12-07 kitap sırasıyla değişti (al, ka'dan önce)
   18: [['Sara nereye geliyor?', 'maça', 'saça', 'kasaba'], ['Baba ne alıyor?', 'makara', 'kabak', 'araba']],
   19: [['Ata ne alıyor?', 'matara', 'tabak', 'kabak'], ['Tabak ne renk?', 'kara', 'kasa', 'tasa']],
-  20: [['Ana ne veriyor?', 'mama', 'tabak', 'matara'], ['İsa ne alıyor?', 'matara', 'masa', 'araba']],
-  21: [['Kaya neye bakıyor?', 'arabaya', 'masaya', 'kasaya'], ['Ana kime mama veriyor?', "Oya'ya", "Kaya'ya", "Sara'ya"]],
+  20: [['Ana ne alıyor?', 'mama', 'tabak', 'matara'], ['İsa ne alıyor?', 'matara', 'masa', 'araba']],
+  21: [['Kaya neye bakıyor?', 'arabaya', 'masaya', 'kasaya'], ['Ana kime mama alıyor?', "Oya'ya", "Kaya'ya", "Sara'ya"]],
   22: [['Taha nereye geliyor?', 'sahaya', 'kasaba', 'masaya'], ['Kaya kime bakıyor?', "Taha'ya", "Oya'ya", "Ata'ya"]],
   23: [["Baba Taha'ya ne veriyor?", 'para', 'tabak', 'kabak'], ['Oya neye bakıyor?', 'arabaya', 'masaya', 'sahaya']],
   24: [['Oya ne alıyor?', 'maşa', 'para', 'masa'], ['Taha kime bakıyor?', "Paşa'ya", "Oya'ya", "Kaya'ya"]],

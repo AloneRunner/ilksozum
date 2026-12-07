@@ -195,6 +195,43 @@ const kayitCal = async (dosyalar: string[]): Promise<boolean> => {
     return true;
 };
 
+// Harf zamanları (tools/ses/hizalama-paketle.mjs): dosya → [harfler, başlangıçlar (santisaniye), son]
+type Hiza = [string, number[], number];
+let hizaSozu: Promise<Record<string, Hiza>> | null = null;
+const hizalamaGetir = () => (hizaSozu ??= fetch('/audio/ses/hizalama.json').then((r) => (r.ok ? r.json() : {})).catch(() => ({})) as Promise<Record<string, Hiza>>);
+
+/**
+ * İpucu silikleştirme (Şenda Hoca kitabı, ekolali): kaydın yalnız başını çalar ("Kalem istiyorum." → "Kalem is…").
+ * Yeni kayıt gerekmez; tam cümlenin kaydı harf zamanından kesilir. Kayıt ya da zaman verisi yoksa baş kısım cihaz sesiyle okunur.
+ */
+export const basiniSoyle = async (metin: string, bas: string): Promise<void> => {
+    if (isMuted || !metin || !bas) return;
+    const benim = ++konusmaNo;
+    await cancelSpeech();
+    stopCurrentEffect();
+    if (benim !== konusmaNo) return;
+    const d = kayitliSesAcik ? kayitBul(metin) : undefined;
+    const hiza = d ? (await hizalamaGetir())[d] : undefined;
+    if (benim !== konusmaNo) return;
+    if (!d || !hiza) { await cihazSoyle(telaffuzDuzelt(bas)); return; }
+    const [harfler, baslar, son] = hiza;
+    // kesim: baş kısmın son harfinin bittiği an (bir sonraki harfin başı); harfler metinle birebir değilse orantılı
+    const n = harfler.toLocaleLowerCase('tr-TR').startsWith(bas.toLocaleLowerCase('tr-TR')) ? bas.length : Math.round(harfler.length * bas.length / metin.length);
+    const kesCs = n < baslar.length ? baslar[n] : son;
+    const sira = ++kayitSayaci;
+    await new Promise<void>((resolve) => {
+        const audio = new Audio(`/audio/ses/${d}.mp3`);
+        kayitSesi = audio;
+        audio.playbackRate = kayitHizi;
+        let z = 0;
+        const bitir = () => { clearTimeout(z); if (!audio.paused) audio.pause(); if (sira === kayitSayaci) { kayitSesi = null; kayitBildir(null); } resolve(); };
+        audio.onplaying = () => { kayitBildir({ dosya: d, audio }); z = window.setTimeout(bitir, (kesCs * 10 + 40) / kayitHizi); };
+        audio.onended = bitir; audio.onerror = bitir;
+        audio.onpause = () => { if (!audio.ended) bitir(); };
+        audio.play().catch(bitir);
+    });
+};
+
 /** Ağzımı İzle: kayıt varsa (Kayıtlı ses ayarı kapalı olsa bile) kayıttan çalar; ağız ancak kayıtla senkron. */
 export const kayittanSoyle = async (metin: string): Promise<void> => {
     if (isMuted || !metin) return;

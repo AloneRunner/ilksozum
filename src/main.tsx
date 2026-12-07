@@ -7,6 +7,7 @@ import { Capacitor } from '@capacitor/core';
 import './index.css';
 import { eskiGorselYedeginiKur } from './services/nesneGorsel.ts';
 import { acilisSay } from './services/sayac.ts';
+import { hesapBaslat } from './services/hesap.ts';
 
 eskiGorselYedeginiKur();
 // Yeni kurulumda "Yanlışta kavramı olumsuzla" açık başlar (Gökhan Hoca); gizlilik onayı olan mevcut kullanıcının ayarı değişmez.
@@ -14,6 +15,8 @@ try { if (localStorage.getItem('yanlisOlumsuz_v1') === null && localStorage.getI
 // Kimliksiz kullanım sayacı: günde bir açılış (arka plandan dönünce yeni günse yine sayılır)
 acilisSay();
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') acilisSay(); });
+// Kurum hesabı açıksa öğrencileri eşitler (hesap yoksa hiçbir şey yapmaz)
+hesapBaslat();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

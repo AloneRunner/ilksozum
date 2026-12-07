@@ -37,7 +37,7 @@ const BasaraLessonMapScreen: React.FC<Props> = ({ lessons, keyPrefix, title, act
     const isDone = completed(l.id);
     const isOpen = unlocked(l.id);
     const badge = l.tag === 'vowel' ? l.newUnit.toLocaleUpperCase('tr-TR') : l.newUnit.replace(/\s+/g, '');
-    const badgeSize = badge.length <= 2 ? 'text-4xl' : badge.length <= 3 ? 'text-3xl' : 'text-xl';
+    const badgeSize = badge.length <= 2 ? 'text-4xl' : badge.length <= 3 ? 'text-3xl' : badge.length <= 5 ? 'text-xl' : 'text-base';
     const tur = l.tag === 'vowel' ? { ad: 'ünlü', renk: 'from-amber-300 to-orange-400' }
       : l.tag === 'sight' ? { ad: 'görme kelimesi', renk: 'from-violet-400 to-fuchsia-500' }
       : { ad: 'hece', renk: 'from-sky-400 to-blue-500' };
@@ -91,7 +91,7 @@ const BasaraLessonMapScreen: React.FC<Props> = ({ lessons, keyPrefix, title, act
 
         {phase2.length > 0 && (
           <>
-            <h2 className="text-sm font-bold text-sky-600 uppercase tracking-wide mb-2">2. Aşama — Tüm ünlülerle (ileri okuma)</h2>
+            <h2 className="text-sm font-bold text-sky-600 uppercase tracking-wide mb-2">2. Aşama — Sessizler tüm ünlülerle</h2>
             <div className="grid grid-cols-4 sm:grid-cols-6 landscape:grid-cols-8 gap-2.5">
               {phase2.map(renderLesson)}
             </div>

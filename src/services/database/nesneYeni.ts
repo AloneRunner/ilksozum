@@ -412,8 +412,8 @@ export const NESNE_YENI: Record<number, string> = {
   598: '/images/4717.webp', // 
   599: '/images/8061.webp', // yol
   600: '/images/8600.webp', // zarf
-  603: '/images/8603.webp', // gökyüzü
-  604: '/images/8603.webp', // 
+  603: '/images/8619.webp', // gece: gece gökyüzünde ay (2026-12-07 öğretmen: gece ve gündüz aynı resimdi, çocuklar ayırt edemiyordu)
+  604: '/images/8603.webp', // gündüz: güneşli gökyüzü
   606: '/images/5120.webp', // yatak
   607: '/images/8607.webp', // sokak lambası
   609: '/images/2009.webp', // ağaç

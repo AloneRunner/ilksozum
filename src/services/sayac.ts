@@ -20,6 +20,7 @@ const platform = (): string => (Capacitor.isNativePlatform() ? Capacitor.getPlat
 let bekleyen: Record<string, { '.sv': { increment: number } }> = {};
 let sonEkran = '';
 let pdfAdi = '';
+let sonEtkinlik = '';
 let zamanlayici: ReturnType<typeof setTimeout> | null = null;
 const gonder = () => {
   if (zamanlayici) { clearTimeout(zamanlayici); zamanlayici = null; }
@@ -50,7 +51,12 @@ export const acilisSay = () => {
 export const ekranSay = (ekran: string) => { sonEkran = ekran; pdfAdi = ''; say('ekran', ekran, 'acildi'); };
 
 /** Etkinlik açıldı / sonuna kadar bitirildi (kimlik: etkinlik adı ya da kategori) */
-export const etkinlikSay = (etkinlik: string, durum: 'acildi' | 'bitti') => say('etkinlik', etkinlik, durum);
+export const etkinlikSay = (etkinlik: string, durum: 'acildi' | 'bitti') => { if (durum === 'acildi') sonEtkinlik = etkinlik; say('etkinlik', etkinlik, durum); };
+
+/** Sorun bildirimi için: son açılan ekran ve etkinlik */
+export const sonBaglam = () => ({ ekran: sonEkran, etkinlik: sonEtkinlik });
+export const SAYAC_DB = DB;
+export const sayacPlatform = platform;
 
 /** Etkinlik bitince toplam doğru / soru (zorluk ölçüsü) */
 export const basariSay = (etkinlik: string, dogru: number, soru: number) => { say('basari', etkinlik, 'dogru', dogru); say('basari', etkinlik, 'soru', soru); };

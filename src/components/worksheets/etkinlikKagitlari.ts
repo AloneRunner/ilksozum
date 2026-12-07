@@ -22,7 +22,7 @@ export const ETKINLIK_KAGIT: Record<string, string> = {
   [A(ActivityType.SeffafOpak)]: 'transparent-opaque', [A(ActivityType.DikenliPuruzsuz)]: 'spiky-smooth', [A(ActivityType.DerinSig)]: 'deep-shallow',
   [A(ActivityType.KalabalikTenha)]: 'crowded-empty', [A(ActivityType.HungryFull)]: 'hungry-full', [A(ActivityType.TersDuz)]: 'upside-down',
   [A(ActivityType.FullEmpty)]: 'full-empty', [A(ActivityType.BrokenIntact)]: 'broken-intact', [A(ActivityType.MessyClean)]: 'messy-clean',
-  [A(ActivityType.DugumCozuk)]: 'knotted-untied', [A(ActivityType.HalfQuarterWhole)]: 'whole-half',
+  [A(ActivityType.DugumCozuk)]: 'knotted-untied', [A(ActivityType.YenirYenmez)]: 'edible', [A(ActivityType.TehlikeliGuvenli)]: 'danger-safe', [A(ActivityType.HalfQuarterWhole)]: 'whole-half',
   [A(ActivityType.OddEven)]: 'odd-even', [A(ActivityType.CountMatch)]: 'how-many',
   [A(ActivityType.OnUnder)]: 'on-under', [A(ActivityType.InsideOutside)]: 'inside-outside', [A(ActivityType.KutuOyunu)]: 'inside-outside',
   [A(ActivityType.InFrontOfBehind)]: 'in-front-behind', [A(ActivityType.LeftRight)]: 'left-right', [A(ActivityType.BelowAbove)]: 'above-below',
