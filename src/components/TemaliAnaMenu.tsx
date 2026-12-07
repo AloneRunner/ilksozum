@@ -33,9 +33,10 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
         <span className="flex flex-col"><span className={`text-[15px] font-black leading-tight ${tas.kartBaslik(12)}`}>İfade Kartları <span className="ml-1 px-1.5 rounded-md bg-sky-100 text-sky-700 text-[12px] align-middle">AAC</span></span><span className={`text-[11px] ${tas.kartAlt(12)}`}>Kartlara dokun, cümle kur</span></span>
       </button>
     )}
-    <div className="w-full grid grid-cols-3 landscape:grid-cols-6 gap-3">
+    {/* 13 kart (Zihin Kuramı, 2026-12-07): son satır ortalı */}
+    <div className="w-full flex flex-wrap justify-center gap-3">
       {kartlar.map((k, i) => (
-        <button key={k.id} onClick={() => onKart(k.id)} className={`flex flex-col items-center text-center p-2 pt-3 min-h-[118px] transition ${tas.kart(i, k.grad)}`}>
+        <button key={k.id} onClick={() => onKart(k.id)} className={`w-[calc((100%-1.5rem)/3)] landscape:w-[calc((100%-3.75rem)/6)] flex flex-col items-center text-center p-2 pt-3 min-h-[118px] transition ${tas.kart(i, k.grad)}`}>
           <span className={`w-12 h-12 flex items-center justify-center text-3xl mb-1.5 ${tas.kartIkon(i, k.grad)}`} aria-hidden="true">{k.emoji}</span>
           <span className={`text-[13px] font-black leading-tight ${tas.kartBaslik(i)}`}>{k.title}</span>
           <span className={`mt-0.5 text-[10px] leading-snug line-clamp-2 ${tas.kartAlt(i)}`}>{k.subtitle}</span>

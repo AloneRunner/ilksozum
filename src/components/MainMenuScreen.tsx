@@ -48,6 +48,7 @@ type MainMenuCategory =
   | "el"
   | "konusma"
   | "duygular"
+  | "zihin"
   | "sosyal"
   | "muzik"
   | "sosyalOyku"
@@ -155,6 +156,9 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>YENİ — Okuma ders kâğıtları:</b> Çalışma Kâğıtları › Okuma’da her dersin okuma ve yazma sayfası; bütün dersler tek seferde <b>kitapçık</b> olarak basılır.
+            </p>
+            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
+              <b>YENİ — Zihin Kuramı kartı:</b> Onun Aklından Ne Geçiyor? ve Nasıl Hisseder? artık ana sayfada.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>YENİ — Söyle Bakalım, Evet mi Hayır mı?</b> ekolaliyi azaltma çalışması; <b>Kendine Bakım › Adım Adım</b>’da ileri ve geri zincirleme.
@@ -329,6 +333,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
     { id: "konusma", emoji: "🗣️", label: "Konuşma ve Anlama", icon: SpeakerIcon, title: "Konuşma ve Anlama", subtitle: "Ağzımı izle, 5N1K, yönergeler", color: "cyan", grad: "from-cyan-300 to-teal-400", hex: "#06b6d4" },
     // Gökhan Hoca 2026-11-23: Duygular, Sosyal Beceriler, Müzik ve Ritim, Sosyal Öyküler, Günlük Yaşam ayrı kart
     { id: "duygular", emoji: "😊", label: "Duygular", icon: SparklesIcon, title: "Duygular", subtitle: "Mutlu, üzgün, kızgın, korkmuş", color: "amber", grad: "from-yellow-300 to-amber-400", hex: "#f59e0b" },
+    { id: "zihin", emoji: "💭", label: "Zihin Kuramı", icon: BrainIcon, title: "Zihin Kuramı", subtitle: "Ne görür, ne bilir, ne sanır?", color: "indigo", grad: "from-purple-300 to-indigo-400", hex: "#8b5cf6" },
     { id: "sosyal", emoji: "🤝", label: "Sosyal Beceriler", icon: SpeakerIcon, title: "Sosyal Beceriler", subtitle: "Selamlaşma, sıra bekleme, paylaşma", color: "indigo", grad: "from-blue-300 to-indigo-400", hex: "#6366f1" },
     { id: "muzik", emoji: "🎵", label: "Müzik ve Ritim", icon: GameIcon, title: "Müzik ve Ritim", subtitle: "Ritim, müzik, hayvan sesleri", color: "rose", grad: "from-red-300 to-rose-400", hex: "#f43f5e" },
     { id: "sosyalOyku", emoji: "📖", label: "Sosyal Öyküler", icon: StoryIcon, title: "Sosyal Öyküler", subtitle: "Berber, doktor, market", color: "amber", grad: "from-orange-200 to-amber-400", hex: "#f97316" },
@@ -436,13 +441,13 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           </button>
           </div>
 
-          {/* Öğrenme alanları: 12 kart, telefonda 3, yatayda 6 sütun (Hoca: "kartları biraz küçültün") */}
-          <div className="grid grid-cols-3 landscape:grid-cols-6 gap-2">
+          {/* Öğrenme alanları: telefonda 3, yatayda 6 sütun (Hoca: "kartları biraz küçültün"); 13 kart (Zihin Kuramı, 2026-12-07): son satır ortalı */}
+          <div className="flex flex-wrap justify-center gap-2">
             {menuItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => kartSec(item.id)}
-                className="flex flex-col items-center text-center rounded-3xl bg-white/90 border border-white p-2 pt-3 min-h-[112px] shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_24px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 active:scale-95 transition"
+                className="w-[calc((100%-1rem)/3)] landscape:w-[calc((100%-2.5rem)/6)] flex flex-col items-center text-center rounded-3xl bg-white/90 border border-white p-2 pt-3 min-h-[112px] shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:shadow-[0_10px_24px_rgba(15,23,42,0.16)] hover:-translate-y-0.5 active:scale-95 transition"
               >
                 <span className={`w-12 h-12 rounded-2xl bg-gradient-to-br ${item.grad} flex items-center justify-center text-3xl shadow-inner mb-1.5`} aria-hidden="true">{item.emoji}</span>
                 <span className="text-[13px] font-black leading-tight text-slate-800">{item.title}</span>

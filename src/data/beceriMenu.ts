@@ -5,7 +5,7 @@ import { ActivityType } from '../types.ts';
 import { SORU_SETLERI, soruSetiHazir } from './hocaIcerik3.ts';
 import { GUVENLIK_OYKULERI, GUVENLIK_ALT, TAKLIT_HAREKETLER, KAYBOLMA_OYUN, gorselHazir, oykuHazir, taklitHazir, ZIHIN_OYKULERI, zihinHazir } from './hocaIcerik2.ts';
 
-export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'duygular' | 'sosyal' | 'muzik' | 'gunluk' | 'oyunOdasi';
+export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'duygular' | 'zihin' | 'sosyal' | 'muzik' | 'gunluk' | 'oyunOdasi';
 export type BeceriEkran = 'basara' | 'basara2' | 'sesTaklit' | 'besNBirK' | 'agiz' | 'tuvalet' | 'saat'
   | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'kediyiYakala' | 'sesinYeri' | 'islevselOkuma' | 'okumaElakin' | 'okumaAnetil' // özel eğitim (ozel/OzelEkran.tsx)
   | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'sarkilar' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | 'soyleBakalim' | `soru:${string}` | `oyku:${string}`;
@@ -184,11 +184,19 @@ export const BECERILER: Beceri[] = [
     ogeler: [
       e(ActivityType.Emotions, '😊', 'Duygular', 'Önce mutlu ve üzgün, sonra kızgın'),
       { tur: 'ekran', ekran: 'nasilHisseder', emoji: '😊', baslik: 'Nasıl Hisseder?', alt: 'Durumdan duyguyu bul' },
-      // Zihin kuramı (2026-12-06): görselleri gelince görünür
-      ...(ZIHIN_OYKULERI.some(zihinHazir) ? [{ tur: 'ekran', ekran: 'zihinKurami', emoji: '💭', baslik: 'Onun Aklından Ne Geçiyor?', alt: 'Ne görüyor, ne biliyor, ne sanıyor?' } as BeceriOge] : []),
-      ...soruOgeleri(['bakis']),
       { tur: 'ekran', ekran: 'nasilim', emoji: '🙂', baslik: 'Bugün Nasılım?', alt: 'Duygunu seç, söyle' },
       { tur: 'ekran', ekran: 'nefes', emoji: '🎈', baslik: 'Nefes Al', alt: 'Balon, mum, çiçek, kare nefes' },
+    ],
+  },
+  {
+    // Kaan 2026-12-07: zihin kuramı ana sayfada ayrı kart (önceden Duygular'ın içindeydi)
+    id: 'zihin', emoji: '💭', baslik: 'Zihin Kuramı', alt: 'Ne görür, ne bilir, ne sanır?',
+    renk: 'from-purple-400 to-indigo-500',
+    ogeler: [
+      // görselleri gelince görünür
+      ...(ZIHIN_OYKULERI.some(zihinHazir) ? [{ tur: 'ekran', ekran: 'zihinKurami', emoji: '💭', baslik: 'Onun Aklından Ne Geçiyor?', alt: 'Ne görüyor, ne biliyor, ne sanıyor?' } as BeceriOge] : []),
+      ...soruOgeleri(['bakis']),
+      { tur: 'ekran', ekran: 'nasilHisseder', emoji: '😊', baslik: 'Nasıl Hisseder?', alt: 'Durumdan duyguyu bul' },
     ],
   },
   {
