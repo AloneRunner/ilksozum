@@ -156,7 +156,10 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
               <b>YENİ — Okuma ders kâğıtları:</b> Çalışma Kâğıtları › Okuma’da her dersin okuma ve yazma sayfası; bütün dersler tek seferde <b>kitapçık</b> olarak basılır.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Söyle Bakalım, Evet mi Hayır mı?</b> ekolaliyi azaltma çalışması; <b>Kendine Bakım › İzle</b> ile rutini önce izleme.
+              <b>YENİ — Söyle Bakalım, Evet mi Hayır mı?</b> ekolaliyi azaltma çalışması; <b>Kendine Bakım › Adım Adım</b>’da ileri ve geri zincirleme.
+            </p>
+            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
+              <b>YENİ — Gelişim raporu:</b> bağımsızlık, yanıt süresi, en çok karıştırdıkları, davranış sıklığı sayacı; okuma yöntemlerinde isteğe bağlı süre ve doğruluk kaydı. <b>İfade Kartları</b> artık <b>AAC</b> etiketiyle.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>YENİ — Kurum Hesabı (isteğe bağlı):</b> öğrenci bilgileri e-posta ve şifreyle buluta eşitlenir, cihaz değişince kaybolmaz. Hesapsız: Öğrenci Profilleri › <b>Başka cihaza aktar</b>.
@@ -430,7 +433,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           {/* İfade Kartları: kartların başında tam genişlikte (Gökhan Hoca 2026-11-29: "normal kartlar kısmına alınsın") */}
           <button onClick={() => onSelectCategory("ifade")} className="w-full flex items-center gap-3 rounded-3xl bg-white/90 border border-white px-4 py-3 shadow-[0_6px_16px_rgba(15,23,42,0.10)] hover:-translate-y-0.5 active:scale-95 transition text-left">
             <span className="w-12 h-12 shrink-0 rounded-2xl bg-gradient-to-br from-violet-300 to-purple-400 flex items-center justify-center text-3xl shadow-inner" aria-hidden="true">💬</span>
-            <span className="flex flex-col"><span className="text-[15px] font-black leading-tight text-slate-800">İfade Kartları</span><span className="text-[11px] text-slate-500">Kartlara dokun, cümle kur</span></span>
+            <span className="flex flex-col"><span className="text-[15px] font-black leading-tight text-slate-800">İfade Kartları <span className="ml-1 px-1.5 rounded-md bg-sky-100 text-sky-700 text-[12px] align-middle">AAC</span></span><span className="text-[11px] text-slate-500">Kartlara dokun, cümle kur</span></span>
           </button>
           </div>
 

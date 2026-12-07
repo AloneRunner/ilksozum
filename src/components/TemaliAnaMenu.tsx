@@ -30,7 +30,7 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
     {onIfade && (
       <button onClick={onIfade} className={`w-full mb-3 flex items-center gap-3 px-4 py-3 text-left transition ${tas.kart(12, 'from-violet-300 to-purple-400')}`}>
         <span className={`w-12 h-12 shrink-0 flex items-center justify-center text-3xl ${tas.kartIkon(12, 'from-violet-300 to-purple-400')}`} aria-hidden="true">💬</span>
-        <span className="flex flex-col"><span className={`text-[15px] font-black leading-tight ${tas.kartBaslik(12)}`}>İfade Kartları</span><span className={`text-[11px] ${tas.kartAlt(12)}`}>Kartlara dokun, cümle kur</span></span>
+        <span className="flex flex-col"><span className={`text-[15px] font-black leading-tight ${tas.kartBaslik(12)}`}>İfade Kartları <span className="ml-1 px-1.5 rounded-md bg-sky-100 text-sky-700 text-[12px] align-middle">AAC</span></span><span className={`text-[11px] ${tas.kartAlt(12)}`}>Kartlara dokun, cümle kur</span></span>
       </button>
     )}
     <div className="w-full grid grid-cols-3 landscape:grid-cols-6 gap-3">

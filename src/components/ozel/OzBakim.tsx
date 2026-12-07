@@ -6,6 +6,7 @@ import { oturumYaz } from '../../utils/raporKayit.ts';
 import { RUTINLER, type Rutin } from './ozelVeri.ts';
 import { SecimKarti, Sekmeler, karistir, konus, bekle } from './ozelOrtak.tsx';
 import RutinIzle from './RutinIzle.tsx';
+import { basamakEkleOnerisi, cocugunMu, zincirOku, zincirYaz, ZINCIR_ACIKLAMA, type BasamakDurumu, type ZincirKayit, type ZincirModu } from '../../utils/zincirleme.ts';
 import { BECERI_RUTINLERI, RUTIN_GRUP_ADLARI, rutinHazir, ozelUrl, type RutinGrup } from '../../data/hocaIcerik2.ts';
 
 // Gökhan Hoca 2026-12-05: ayrıntılı beceri basamakları (hocaIcerik2.ts). Bir rutinin bütün görselleri gelince ayrıntılı
@@ -38,31 +39,115 @@ type Sekme = 'izle' | 'adim' | 'sirala';
 // ▶ İzle (RutinIzle.tsx) 2026-12-07 denendi; Gökhan Hoca beklediği gibi bulmadı, "sonra yapalım" → şimdilik kapalı
 const IZLE_ACIK = false;
 
+// Görev analizi ve zincirleme (Gökhan Hoca 2026-12-07): tüm görev / ileri / geri. Çocuğun basamağında öğretmen nasıl yaptığını
+// işaretler (Yaptım = bağımsız, Yardımla, Yapamadı); öğretmenin basamağında yalnız Devam. Basamak tablosu zamanla yeşile döner.
+const DURUM = [
+  { ad: 'Bağımsız', renk: 'bg-emerald-500' }, { ad: 'Yardımla', renk: 'bg-amber-400' }, { ad: 'Yapamadı', renk: 'bg-rose-400' },
+] as const;
+
+const BasamakTablosu: React.FC<{ rutin: Rutin; z: ZincirKayit }> = ({ rutin, z }) => {
+  const son = z.gecmis.slice(-6);
+  if (!son.length) return <p className="text-xs text-slate-400 text-center">Tablo, ilk çalışma bitince dolar.</p>;
+  return (
+    <div className="w-full overflow-x-auto rounded-2xl bg-white/90 p-2 shadow">
+      <table className="w-full text-xs">
+        <thead><tr className="text-slate-400"><th className="text-left font-bold">Basamak</th>{son.map((g, j) => <th key={j} className="px-0.5 font-bold">{new Date(g.t).toLocaleDateString('tr-TR', { day: 'numeric', month: 'numeric' })}</th>)}</tr></thead>
+        <tbody>
+          {rutin.adimlar.map((a, i) => (
+            <tr key={i} className="border-t border-slate-100">
+              <td className="py-0.5 pr-1 font-bold text-slate-600 max-w-[9rem] truncate">{i + 1}. {a.yazi}</td>
+              {son.map((g, j) => { const d = g.d[i]; return <td key={j} className="px-0.5"><span title={d === null || d === undefined ? 'Öğretmen yaptı' : DURUM[d].ad} className={`mx-auto block h-4 w-4 rounded ${d === null || d === undefined ? 'bg-slate-200' : DURUM[d].renk}`} /></td>; })}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="mt-1 flex flex-wrap justify-center gap-2 text-[10px] font-bold text-slate-500">
+        {DURUM.map((d) => <span key={d.ad} className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded ${d.renk}`} />{d.ad}</span>)}
+        <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded bg-slate-200" />Öğretmen yaptı</span>
+      </div>
+    </div>
+  );
+};
+
 const Adimlar: React.FC<{ rutin: Rutin }> = ({ rutin }) => {
+  const n = rutin.adimlar.length;
+  const [z, setZ] = useState<ZincirKayit>(() => zincirOku(rutin.id));
   const [adim, setAdim] = useState(0);
   const [kutla, setKutla] = useState(false);
-  const a = rutin.adimlar[adim], son = adim === rutin.adimlar.length - 1;
+  const [tablo, setTablo] = useState(false);
+  const durumlar = useRef<BasamakDurumu[]>([]);
+  const mesgul = useRef(false); // kutlama sürerken ikinci dokunuş ikinci kayıt yazmasın
+  const a = rutin.adimlar[adim], son = adim === n - 1;
+  const k = Math.min(z.k, n);
+  const cocugun = cocugunMu(adim, n, z.mod, k);
   const bas = useRef(Date.now());
   useEffect(() => { speak(a.soz); }, [adim]); // eslint-disable-line react-hooks/exhaustive-deps
-  const ileri = async () => {
+  const ayarla = (x: Partial<ZincirKayit>) => { const y = { ...z, ...x }; setZ(y); zincirYaz(rutin.id, y); setAdim(0); durumlar.current = []; bas.current = Date.now(); };
+  const ileri = async (d: BasamakDurumu) => {
+    if (mesgul.current) return;
+    durumlar.current[adim] = d;
     if (!son) { setAdim(adim + 1); void playEffect('correct', { volume: 0.25 }); return; }
+    mesgul.current = true;
     setKutla(true); etkinlikSay(`Kendine Bakım: ${rutin.ad}`, 'bitti');
-    // Rapor: rutin baştan sona yapıldı (adım sayısı ve süre); yardım düzeyini öğretmen kapanışta işaretler
-    const n = rutin.adimlar.length;
-    oturumYaz({ ad: `Kendine Bakım: ${rutin.ad}`, id: `ozBakim:${rutin.id}`, sure: Math.round((Date.now() - bas.current) / 1000), dogru: n, toplam: n, ipucu: 0, yanlis: 0, hatalar: [] });
-    await konus('Aferin! Hepsini yaptın.'); setKutla(false); setAdim(0); bas.current = Date.now();
+    // Rapor: çocuğun basamakları; bağımsız = doğru, yardımla = ipucu, yapamadı = yanlış
+    const dl = Array.from({ length: n }, (_, i) => (cocugunMu(i, n, z.mod, k) ? (durumlar.current[i] ?? 0) : null));
+    const c = dl.filter((x) => x !== null) as (0 | 1 | 2)[];
+    const yeni = { ...z, gecmis: [...z.gecmis, { t: Date.now(), mod: z.mod, d: dl }] };
+    setZ(yeni); zincirYaz(rutin.id, yeni);
+    const yontem = z.mod === 'tum' ? '' : z.mod === 'ileri' ? ' (ileri zincirleme)' : ' (geri zincirleme)';
+    oturumYaz({ ad: `Kendine Bakım: ${rutin.ad}${yontem}`, id: `ozBakim:${rutin.id}`, sure: Math.round((Date.now() - bas.current) / 1000),
+      dogru: c.filter((x) => x === 0).length, toplam: c.length, ipucu: c.filter((x) => x === 1).length, yanlis: c.filter((x) => x === 2).length,
+      hatalar: dl.map((x, i) => (x === 1 || x === 2 ? rutin.adimlar[i].yazi : '')).filter(Boolean) });
+    await konus('Aferin! Hepsini yaptın.'); setKutla(false); setAdim(0); durumlar.current = []; bas.current = Date.now(); mesgul.current = false;
   };
+  const oneri = basamakEkleOnerisi(z, n);
   return (
-    <div className="flex-1 flex flex-col landscape:flex-row items-center justify-center gap-4">
-      <img key={adim} src={a.url} alt="" draggable={false} className="shrink-0 w-[min(100%,46vh)] sm-landscape:w-[min(46vw,56vh)] aspect-square object-cover rounded-3xl shadow-xl bg-white" style={{ animation: 'ok-yildiz .35s ease-out both' }} />
-      <div className="flex flex-col items-center gap-3">
-        <div className="flex gap-1.5">{rutin.adimlar.map((_, i) => <span key={i} className={`w-3 h-3 rounded-full ${i <= adim ? 'bg-emerald-400' : 'bg-slate-200'}`} />)}</div>
-        <button onClick={() => speak(a.soz)} className="text-3xl sm-landscape:text-2xl font-black text-slate-800 text-center active:scale-95"><span className="text-sky-500 mr-2">{adim + 1}.</span>{a.yazi} <span className="text-xl">🔊</span></button>
-        <div className="flex gap-3">
-          <button onClick={() => setAdim(adim - 1)} disabled={adim === 0} className="px-5 py-4 rounded-3xl bg-white shadow text-2xl font-black disabled:opacity-30 active:scale-95">◀</button>
-          <button onClick={() => void ileri()} className="px-7 py-4 rounded-3xl bg-emerald-500 text-white shadow-lg text-2xl font-black active:scale-95">{son ? 'Bitti! ⭐' : 'Yaptım ✓'}</button>
+    <div className="flex-1 flex flex-col items-center gap-2">
+      <div className="flex flex-wrap items-center justify-center gap-1.5">
+        <span className="text-xs font-bold text-slate-500">Öğretim:</span>
+        {([['tum', 'Tüm görev'], ['ileri', 'İleri zincirleme'], ['geri', 'Geri zincirleme']] as [ZincirModu, string][]).map(([m, ad]) => (
+          <button key={m} onClick={() => ayarla({ mod: m })} className={`rounded-full px-3 py-1 text-xs font-black ${z.mod === m ? 'bg-sky-500 text-white' : 'bg-white text-slate-600 shadow-sm'}`}>{ad}</button>
+        ))}
+        {z.mod !== 'tum' && (
+          <span className="flex items-center gap-1 rounded-full bg-white px-2 py-0.5 text-xs font-bold text-slate-600 shadow-sm">
+            Çocuğun basamağı
+            <button onClick={() => ayarla({ k: Math.max(1, k - 1) })} className="h-6 w-6 rounded-full bg-slate-100 font-black" aria-label="Bir basamak azalt">−</button>
+            <span className="font-black text-slate-800">{k}/{n}</span>
+            <button onClick={() => ayarla({ k: Math.min(n, k + 1) })} className="h-6 w-6 rounded-full bg-slate-100 font-black" aria-label="Bir basamak ekle">+</button>
+          </span>
+        )}
+        <button onClick={() => setTablo(!tablo)} className="rounded-full bg-white px-3 py-1 text-xs font-black text-slate-600 shadow-sm">📊 Basamak tablosu</button>
+      </div>
+      <p className="text-[11px] text-slate-500 text-center max-w-xl">{ZINCIR_ACIKLAMA[z.mod]}</p>
+      {oneri && (
+        <div className="flex flex-wrap items-center justify-center gap-2 rounded-2xl bg-emerald-50 px-3 py-1.5 ring-1 ring-emerald-200">
+          <span className="text-xs font-bold text-emerald-800">Son 2 çalışmada çocuğun basamakları bağımsız. Bir basamak ekleyelim mi?</span>
+          <button onClick={() => ayarla({ k: k + 1 })} className="rounded-full bg-emerald-500 px-3 py-1 text-xs font-black text-white">Ekle</button>
         </div>
-        <p className="text-xs text-slate-500 text-center max-w-xs">Çocuğunuzla adım adım birlikte yapın; her adımda resme bakıp söyleyin.</p>
+      )}
+      {tablo && <div className="w-full max-w-2xl"><BasamakTablosu rutin={rutin} z={z} /></div>}
+      <div className="flex-1 w-full flex flex-col landscape:flex-row items-center justify-center gap-4">
+        <div className="relative shrink-0">
+          <img key={adim} src={a.url} alt="" draggable={false} className={`w-[min(100%,46vh)] sm-landscape:w-[min(46vw,52vh)] aspect-square object-cover rounded-3xl shadow-xl bg-white ${cocugun ? '' : 'opacity-60 grayscale-[40%]'}`} style={{ animation: 'ok-yildiz .35s ease-out both' }} />
+          {z.mod !== 'tum' && <span className={`absolute top-2 left-2 rounded-full px-3 py-1 text-sm font-black text-white shadow ${cocugun ? 'bg-emerald-500' : 'bg-slate-500'}`}>{cocugun ? '🧒 Sen yap' : '🧑‍🏫 Birlikte yapalım'}</span>}
+        </div>
+        <div className="flex flex-col items-center gap-3">
+          <div className="flex gap-1.5">{rutin.adimlar.map((_, i) => <span key={i} className={`w-3 h-3 rounded-full ${i <= adim ? 'bg-emerald-400' : 'bg-slate-200'} ${cocugunMu(i, n, z.mod, k) && z.mod !== 'tum' ? 'ring-2 ring-emerald-600 ring-offset-1' : ''}`} />)}</div>
+          <button onClick={() => speak(a.soz)} className="text-3xl sm-landscape:text-2xl font-black text-slate-800 text-center active:scale-95"><span className="text-sky-500 mr-2">{adim + 1}.</span>{a.yazi} <span className="text-xl">🔊</span></button>
+          <div className="flex gap-3">
+            <button onClick={() => setAdim(adim - 1)} disabled={adim === 0} className="px-5 py-4 rounded-3xl bg-white shadow text-2xl font-black disabled:opacity-30 active:scale-95">◀</button>
+            {cocugun
+              ? <button onClick={() => void ileri(0)} className="px-7 py-4 rounded-3xl bg-emerald-500 text-white shadow-lg text-2xl font-black active:scale-95">{son ? 'Bitti! ⭐' : 'Yaptım ✓'}</button>
+              : <button onClick={() => void ileri(null)} className="px-7 py-4 rounded-3xl bg-slate-500 text-white shadow-lg text-2xl font-black active:scale-95">{son ? 'Bitti! ⭐' : 'Devam ▶'}</button>}
+          </div>
+          {cocugun && (
+            <div className="flex gap-2">
+              <button onClick={() => void ileri(1)} className="rounded-2xl bg-amber-100 px-3 py-1.5 text-sm font-black text-amber-800 active:scale-95">Yardımla yaptı</button>
+              <button onClick={() => void ileri(2)} className="rounded-2xl bg-rose-100 px-3 py-1.5 text-sm font-black text-rose-700 active:scale-95">Yapamadı</button>
+            </div>
+          )}
+          <p className="text-xs text-slate-500 text-center max-w-xs">Çocuğunuzla adım adım birlikte yapın; her adımda resme bakıp söyleyin.</p>
+        </div>
       </div>
       <Kutlama acik={kutla} />
     </div>

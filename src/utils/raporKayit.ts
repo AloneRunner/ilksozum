@@ -3,7 +3,7 @@
 import { kimliktenOge } from '../data/beceriMenu.ts';
 import { sonCalismaYaz } from './sonCalisma.ts';
 import { bittiIsaretle } from './ogretmenProgrami.ts';
-const aktifProfil = (): string => { try { return JSON.parse(localStorage.getItem('activeProfileId_v1') || 'null') || 'misafir'; } catch { return 'misafir'; } };
+export const aktifProfil = (): string => { try { return JSON.parse(localStorage.getItem('activeProfileId_v1') || 'null') || 'misafir'; } catch { return 'misafir'; } };
 const oku = <T,>(k: string, v: T): T => { try { const x = localStorage.getItem(k); return x ? (JSON.parse(x) as T) : v; } catch { return v; } };
 const yaz = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* yok say */ } };
 
@@ -17,6 +17,12 @@ export type Kaynak = 'program' | 'serbest' | 'ogretmen';
 export interface Oturum {
   ad: string; id: string; t: number; sure: number; dogru: number; toplam: number; ipucu: number; yanlis: number; hatalar: string[];
   beceri?: string; oge?: string; kaynak?: Kaynak; seviye?: number; yardim?: number; yardimAsama?: number[]; bitti?: boolean; sayisiz?: boolean; acilis?: number;
+  // Veri türleri (Hoca 2026-12-07, "Yöntem ve Teknikler" 4.4): yanıt süresi, hata örüntüsü, konum alışkanlığı
+  gecikme?: number;            // ilk dokunuşa kadar geçen ortalama süre (sn, ondalıklı)
+  karisan?: [string, string][]; // [doğru, ilk seçilen yanlış] çiftleri (ör. ka ↔ ba)
+  konum?: number[];            // her sorudaki ilk dokunuşun şık sırası (0'dan)
+  sikSay?: number;             // şık sayısı (konum alışkanlığı için)
+  ikinci?: number;             // ilk denemede yanlış ama ipucusuz bulunan soru sayısı
 }
 const OTURUM_SINIR = 1500;
 export const oturumAnahtar = (p: string) => `oturumlar_v1_${p}`;
@@ -90,7 +96,7 @@ export const oturumYaz = (o: Omit<Oturum, 't'>) => {
   const a = acik && acik.profil === p ? acik : null;
   if (a) { a.yazildi = true; a.ipucu += o.ipucu + o.yanlis; }
   ekle(p, {
-    ...o, hatalar: o.hatalar.slice(0, 10), t: Date.now(),
+    ...o, hatalar: o.hatalar.slice(0, 10), karisan: o.karisan?.slice(0, 20), konum: o.konum?.slice(0, 40), t: Date.now(),
     beceri: o.beceri ?? a?.beceri, oge: o.oge ?? a?.oge ?? kimliktenOge(o.id), kaynak: o.kaynak ?? a?.kaynak ?? 'serbest',
     bitti: o.bitti ?? true, acilis: a?.bas,
   });
@@ -149,3 +155,13 @@ export const ifadeCumleSay = (kartSayisi: number) => {
   d.cumle[anahtar] = (d.cumle[anahtar] || 0) + 1;
   yaz(k, d);
 };
+
+/**
+ * Sıklık kaydı (Hoca 2026-12-07, veri türleri: "davranışın kaç kez olduğu, öğretmen girişi"): öğretmen davranışları kendisi adlandırır,
+ * gün içinde + ile sayar. Öğrenci başına; yalnız bu cihazda. Kayıt: { d: davranış, t: zaman } (son 2000).
+ */
+export interface SiklikVeri { davranislar: string[]; kayit: { d: string; t: number }[] }
+export const SIKLIK_ORNEK = ['İstekte bulundu', 'Yardım istedi', 'Mola istedi', 'Selam verdi'];
+export const siklikAnahtar = (p: string) => `siklik_v1_${p}`;
+export const siklikOku = (p: string): SiklikVeri => oku<SiklikVeri>(siklikAnahtar(p), { davranislar: SIKLIK_ORNEK, kayit: [] });
+export const siklikYaz = (p: string, v: SiklikVeri) => yaz(siklikAnahtar(p), { davranislar: v.davranislar.slice(0, 12), kayit: v.kayit.slice(-2000) });

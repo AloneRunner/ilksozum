@@ -125,7 +125,7 @@ const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSp
         <button onClick={onBack} className="p-2 rounded-full bg-white/80 shadow active:scale-95" aria-label="Geri">
           <ArrowLeftIcon className="w-6 h-6 text-sky-700" />
         </button>
-        <h1 className="flex-1 text-xl font-black text-sky-900">İfade Tahtası</h1>
+        <h1 className="flex-1 text-xl font-black text-sky-900">İfade Kartları <span className="ml-1 px-2 rounded-lg bg-sky-100 text-sky-700 text-base align-middle">AAC</span></h1>
         <button onClick={boyutDegistir} className="px-3 py-2 rounded-full bg-white/80 shadow text-xs font-black text-sky-800 active:scale-95" aria-label="Kart boyutu">
           🔍 {boyut === 'buyuk' ? 'Büyük' : boyut === 'orta' ? 'Orta' : 'Küçük'}
         </button>

@@ -65,11 +65,11 @@ const SORULAR: Record<number, Soru[]> = {
   27: [['Ana ne alıyor?', 'tava', 'baklava', 'salata'], ['Taha nereye geliyor?', 'ovaya', 'pazara', 'sahaya'], ['Baba ne alıyor?', 'baklava', 'tava', 'kabak']],
   28: [['Ana ne aldı?', 'baklava', 'salata', 'kabak'], ['İsa ne istiyor?', 'baklava', 'salata', 'araba'], ['Baba nereye geliyor?', 'pazara', 'sahaya', 'kasaba']],
   29: [['İsa ne aradı?', 'cadı', 'karaca', 'baba'], ['Cadı nereye bakıyor?', 'bacaya', 'ovaya', 'masaya']],
-  30: [['Baba neye bakıyor?', 'kafaya', 'bacaya', 'arabaya'], ['Lafa kim bakamadı?', 'Sara', 'Baba', 'İsa']],
+  30: [['Sara nereye bakıyor?', 'rafa', 'masaya', 'arabaya'], ["Baba Sara'ya ne veriyor?", 'kabak', 'baklava', 'araba']], // 2026-12-07 sadeleşti
   31: [['Kaya ne aradı?', 'gaga', 'para', 'tava'], ['Gaga ne renk?', 'kara', 'kafa', 'gara']],
   32: [['Baba garaja ne aldı?', 'araba', 'baklava', 'kabak'], ['Taha bagaja ne aldı?', 'baklava', 'araba', 'salata']],
   33: [['Oya nereye geliyor?', 'yatağa', 'pazara', 'garaja'], ['Ana tabağa ne veriyor?', 'salata', 'baklava', 'kabak'], ['Kaya nereye bakıyor?', 'sağa', 'uzağa', 'tabağa']],
-  54: [['Kağan nereye çıktı?', 'dağa', 'ağaca', 'göle'], ['Ağacın yanında ne gördü?', 'kurbağa', 'kuş', 'kedi'], ['Kurbağa nereye zıpladı?', 'göle', 'dağa', 'ağaca']],
+  54: [['Kağan nereye çıktı?', 'dağa', 'ağaca', 'göle'], ['Ağaca ne kondu?', 'kuş', 'kedi', 'kurbağa']], // 2026-12-07 sadeleşti, 2 soru
 };
 export const OKUMA_METINLERI = Object.entries(SORULAR).map(([id, sorular]) => ({
   id: Number(id), metin: BASARA_LESSONS.find((l) => l.id === Number(id))?.story ?? [], sorular,

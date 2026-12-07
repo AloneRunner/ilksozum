@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { Profile } from '../../types.ts';
 import { Kart } from './OgrenciProfili.tsx';
 import { BECERILER, kimliktenOge, ogeBul } from '../../data/beceriMenu.ts';
-import { duygulariOku, haftaBasi, oturumlariOku, ozetleriOku, type Oturum } from '../../utils/raporKayit.ts';
+import { duygulariOku, haftaBasi, oturumlariOku, ozetleriOku, siklikOku, siklikYaz, type Oturum, type SiklikVeri } from '../../utils/raporKayit.ts';
 import { hedefIlerleme, hedefleriOku } from '../../utils/hedefler.ts';
 import { odulOku } from '../../utils/oduller.ts';
 import { STRATEJILER } from '../../data/hocaIcerik2.ts';
@@ -87,6 +87,59 @@ const Cizgi: React.FC<{ noktalar: { t: number; oran: number; n: number }[]; gunl
   );
 };
 
+// Bağımsızlık: ilk denemede doğru / ikinci denemede (ipucusuz) / ipucuyla (yanlış şıklar solduktan sonra). Sıralı yeşil→amber
+const BAGIMSIZ = [
+  { ad: 'İlk denemede doğru', renk: '#16a34a' }, { ad: 'İkinci denemede', renk: '#84cc16' }, { ad: 'İpucuyla', renk: '#f59e0b' },
+];
+const konumAdi = (i: number, n: number) => (n === 2 ? ['soldaki', 'sağdaki'][i] : n === 3 ? ['soldaki', 'ortadaki', 'sağdaki'][i] : `${i + 1}.`) ?? `${i + 1}.`;
+
+/** Sıklık kaydı: öğretmen davranışı adlandırır, + ile sayar; son 7 gün gün gün görünür (Hoca 2026-12-07, veri türleri) */
+const SiklikKarti: React.FC<{ ogrId: string; ad: string }> = ({ ogrId, ad }) => {
+  const [v, setV] = useState<SiklikVeri>(() => siklikOku(ogrId));
+  const [duzenle, setDuzenle] = useState(false);
+  const [yeni, setYeni] = useState('');
+  const kaydet = (x: SiklikVeri) => { setV(x); siklikYaz(ogrId, x); };
+  const bugun = gunBasi(Date.now());
+  const gunler = Array.from({ length: 7 }, (_, i) => bugun - (6 - i) * GUN);
+  const say = (d: string, g: number) => v.kayit.filter((k) => k.d === d && k.t >= g && k.t < g + GUN).length;
+  const eksi = (d: string) => {
+    const i = v.kayit.map((k, j) => (k.d === d && k.t >= bugun ? j : -1)).filter((j) => j >= 0).pop();
+    if (i !== undefined) kaydet({ ...v, kayit: v.kayit.filter((_, j) => j !== i) });
+  };
+  return (
+    <Kart baslik="Sıklık kaydı" sag={<button onClick={() => setDuzenle(!duzenle)} className="text-xs font-black text-sky-600 print:hidden">{duzenle ? 'Bitti' : '✏️ Düzenle'}</button>}>
+      <p className="mb-2 text-[11px] font-semibold text-slate-400">Bir davranış olduğunda + ile sayın ({ad} için). Son 7 gün gün gün görünür; en sağdaki bugün.</p>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead><tr className="text-[11px] text-slate-400">
+            <th className="py-1 text-left font-bold">Davranış</th>
+            {gunler.map((g) => <th key={g} className="px-1 font-bold">{new Date(g).toLocaleDateString('tr-TR', { weekday: 'short' })}</th>)}
+            <th className="print:hidden" />
+          </tr></thead>
+          <tbody>
+            {v.davranislar.map((d) => (
+              <tr key={d} className="border-t border-slate-100">
+                <td className="py-1 pr-2 font-bold text-slate-700">{d}{duzenle && <button onClick={() => kaydet({ ...v, davranislar: v.davranislar.filter((x) => x !== d) })} className="ml-1 text-rose-500" aria-label={`${d} sil`}>✕</button>}</td>
+                {gunler.map((g) => { const n = say(d, g); return <td key={g} className={`px-1 text-center font-black ${n ? 'text-slate-800' : 'text-slate-300'}`}>{n}</td>; })}
+                <td className="whitespace-nowrap pl-1 text-right print:hidden">
+                  <button onClick={() => eksi(d)} className="mr-1 h-8 w-8 rounded-full bg-slate-100 font-black text-slate-600 active:scale-90" aria-label={`${d} bir azalt`}>−</button>
+                  <button onClick={() => kaydet({ ...v, kayit: [...v.kayit, { d, t: Date.now() }] })} className="h-8 w-8 rounded-full bg-sky-500 font-black text-white active:scale-90" aria-label={`${d} bir ekle`}>+</button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {duzenle && (
+        <form className="mt-2 flex gap-2" onSubmit={(e) => { e.preventDefault(); const t = yeni.trim(); if (t && !v.davranislar.includes(t)) kaydet({ ...v, davranislar: [...v.davranislar, t] }); setYeni(''); }}>
+          <input value={yeni} onChange={(e) => setYeni(e.target.value)} maxLength={40} placeholder="Yeni davranış (ör. Sırasını bekledi)" className="flex-1 rounded-xl border border-slate-200 px-3 py-1.5 text-sm" />
+          <button className="rounded-xl bg-sky-500 px-3 text-sm font-black text-white">Ekle</button>
+        </form>
+      )}
+    </Kart>
+  );
+};
+
 const Tile: React.FC<{ ad: string; deger: string; alt?: string }> = ({ ad, deger, alt }) => (
   <div className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
     <div className="text-xs font-bold text-slate-500">{ad}</div>
@@ -151,6 +204,29 @@ const GelisimSekmesi: React.FC<{ ogr: Profile; onEskiRapor: () => void; onRozetl
   const yardimSay = YARDIM.map((_, i) => new Set(yardimlar.filter((o) => o.yardim === i).map((o) => o.acilis ?? o.t)).size);
   const yardimToplam = yardimSay.reduce((a, b) => a + b, 0);
 
+  // Bağımsızlık (yeni kayıtlarda "ikinci" var; eskilerde toplam − doğru − ipucu)
+  const bagimsiz = [dogru - ozetL.reduce((s, o) => s + o.dogru, 0), sayili.reduce((s, o) => s + (o.ikinci ?? Math.max(0, o.toplam - o.dogru - o.ipucu)), 0), ipucu];
+  const bagimsizToplam = bagimsiz.reduce((a, b) => a + b, 0);
+  // Yanıt süresi: ilk dokunuşa kadar ortalama (soru okunurken geçen süre dahil)
+  const gecikmeli = l.filter((o) => o.gecikme !== undefined);
+  const ortGecikme = gecikmeli.length ? gecikmeli.reduce((s, o) => s + o.gecikme! * o.toplam, 0) / Math.max(1, gecikmeli.reduce((s, o) => s + o.toplam, 0)) : null;
+  // Hata örüntüsü: en çok karıştırılan çiftler (yönsüz)
+  const karisanlar = useMemo(() => {
+    const m = new Map<string, { a: string; b: string; n: number; ad: string }>();
+    for (const o of l) for (const [a, b] of o.karisan || []) {
+      const [x, y] = [a, b].sort((p, q) => p.localeCompare(q, 'tr')); const k = `${x}|${y}`;
+      const z = m.get(k) || { a: x, b: y, n: 0, ad: o.ad }; z.n++; m.set(k, z);
+    }
+    return [...m.values()].filter((z) => z.n >= 2).sort((p, q) => q.n - p.n).slice(0, 8);
+  }, [donem, tum]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Konum alışkanlığı: aynı şık sayılı sorularda ilk dokunuşların %70'i aynı yere ve en az 12 dokunuş
+  const konumUyari = useMemo(() => {
+    const m = new Map<number, number[]>();
+    for (const o of l) if (o.konum?.length && o.sikSay && o.sikSay > 1) { const a = m.get(o.sikSay) || Array(o.sikSay).fill(0); for (const i of o.konum) if (i >= 0 && i < a.length) a[i]++; m.set(o.sikSay, a); }
+    for (const [n, a] of m) { const top = a.reduce((x, y) => x + y, 0), en = Math.max(...a); if (top >= 12 && en / top >= 0.7) return { n, i: a.indexOf(en), oran: Math.round((en / top) * 100), top }; }
+    return null;
+  }, [donem, tum]); // eslint-disable-line react-hooks/exhaustive-deps
+
   const zorlar = useMemo(() => {
     const m = new Map<string, { soru: string; ad: string; n: number }>();
     for (const o of l) for (const s of o.hatalar || []) { const k = `${o.ad}|${s}`; const x = m.get(k) || { soru: s, ad: o.ad, n: 0 }; x.n++; m.set(k, x); }
@@ -158,10 +234,11 @@ const GelisimSekmesi: React.FC<{ ogr: Profile; onEskiRapor: () => void; onRozetl
   }, [donem, tum]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const etkinlikler = useMemo(() => {
-    const m = new Map<string, { ad: string; n: number; sure: number; d: number; t: number; bitti: number; son: number; yardim?: number }>();
+    const m = new Map<string, { ad: string; n: number; sure: number; d: number; t: number; bitti: number; son: number; yardim?: number; gs: number; gn: number }>();
     for (const o of l) {
-      const k = ogeAnah(o), x = m.get(k) || { ad: ogeBul(k)?.oge.baslik || o.ad, n: 0, sure: 0, d: 0, t: 0, bitti: 0, son: 0 };
+      const k = ogeAnah(o), x = m.get(k) || { ad: ogeBul(k)?.oge.baslik || o.ad, n: 0, sure: 0, d: 0, t: 0, bitti: 0, son: 0, gs: 0, gn: 0 };
       x.n++; x.sure += o.sure; if (!o.sayisiz) { x.d += o.dogru; x.t += o.toplam; } if (o.bitti !== false) x.bitti++;
+      if (o.gecikme !== undefined) { x.gs += o.gecikme * o.toplam; x.gn += o.toplam; }
       if (o.t > x.son) { x.son = o.t; if (o.yardim !== undefined) x.yardim = o.yardim; }
       m.set(k, x);
     }
@@ -181,6 +258,9 @@ const GelisimSekmesi: React.FC<{ ogr: Profile; onEskiRapor: () => void; onRozetl
     ...beceriler.map((x) => `- ${x.b.baslik}: %${x.oran} (${x.n} oturum)`),
     ...(hedefler.length ? ['Hedefler:', ...hedefler.map((h) => { const il = hedefIlerleme(ogr.id, h, tum); return `- ${h.metin} (${Math.min(il.seri, il.gerekli)}/${il.gerekli})`; })] : []),
     ...(yardimToplam ? [`Yardım düzeyi: ${YARDIM.map((y, i) => `${y.ad} ${yardimSay[i]}`).join(', ')}`] : []),
+    ...(bagimsizToplam ? [`Bağımsızlık: ${BAGIMSIZ.map((b, i) => `${b.ad} ${bagimsiz[i]}`).join(', ')}`] : []),
+    ...(ortGecikme !== null ? [`Ortalama yanıt süresi: ${ortGecikme.toFixed(1)} sn`] : []),
+    ...(karisanlar.length ? ['Karıştırdıkları: ' + karisanlar.map((z) => `${z.a}–${z.b} (${z.n})`).join(', ')] : []),
     ...(zorlar.length ? ['Zorlandığı sorular: ' + zorlar.slice(0, 5).map((z) => `${z.soru} (${z.n})`).join(', ')] : []),
     `Yıldız: ${odulOku(ogr.id).yildiz}`,
     'İlk Sözüm uygulamasından',
@@ -256,6 +336,35 @@ const GelisimSekmesi: React.FC<{ ogr: Profile; onEskiRapor: () => void; onRozetl
             </Kart>
           )}
 
+          {bagimsizToplam > 0 && (
+            <Kart baslik="Bağımsızlık (sorulu etkinlikler)">
+              <div className="flex h-7 w-full gap-[2px] overflow-hidden rounded-lg" role="img" aria-label={BAGIMSIZ.map((b, i) => `${b.ad} ${bagimsiz[i]}`).join(', ')}>
+                {BAGIMSIZ.map((b, i) => bagimsiz[i] > 0 && <div key={i} title={`${b.ad}: ${bagimsiz[i]}`} style={{ width: `${(bagimsiz[i] / bagimsizToplam) * 100}%`, background: b.renk }} />)}
+              </div>
+              <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+                {BAGIMSIZ.map((b, i) => (
+                  <span key={i} className="flex items-center gap-1 text-xs font-bold text-slate-600">
+                    <span className="h-3 w-3 rounded-sm" style={{ background: b.renk }} />{b.ad} <span className="text-slate-800">{bagimsiz[i]} (%{yuzde(bagimsiz[i], bagimsizToplam)})</span>
+                  </span>
+                ))}
+              </div>
+              {ortGecikme !== null && <p className="mt-2 text-sm font-bold text-slate-700">⏱ Ortalama yanıt süresi: {ortGecikme.toFixed(1)} sn <span className="text-[11px] font-semibold text-slate-400">(soru ekrana gelince ilk dokunuşa kadar; sesli yönerge süresi dahil)</span></p>}
+            </Kart>
+          )}
+
+          {konumUyari && (
+            <Kart baslik="Konum alışkanlığı">
+              <p className="text-sm font-semibold text-amber-700">⚠️ {ogr.name} ilk dokunuşlarının %{konumUyari.oran}'ini {konumAdi(konumUyari.i, konumUyari.n)} şıkka yaptı ({konumUyari.n} şıklı sorularda, {konumUyari.top} dokunuş). Cevaba bakmadan aynı yere dokunuyor olabilir: soruyu birlikte okuyun, şıklara bakmasını bekleyin, kısa mola verin.</p>
+            </Kart>
+          )}
+
+          {karisanlar.length > 0 && (
+            <Kart baslik="En çok karıştırdıkları">
+              <p className="mb-1 text-[11px] font-semibold text-slate-400">Doğru cevap yerine ilk dokunduğu şık (en az 2 kez). Bu çiftler için ayırt etme çalışması yapılabilir.</p>
+              <div className="flex flex-wrap gap-1.5">{karisanlar.map((z) => <span key={`${z.a}|${z.b}`} title={z.ad} className="rounded-full bg-amber-50 px-2.5 py-1 text-sm font-bold text-amber-800 ring-1 ring-amber-200">{z.a} ↔ {z.b} <span className="text-amber-500">{z.n}×</span></span>)}</div>
+            </Kart>
+          )}
+
           {yardimToplam > 0 && (
             <Kart baslik="Yardım düzeyi">
               <div className="flex h-7 w-full gap-[2px] overflow-hidden rounded-lg" role="img" aria-label={YARDIM.map((y, i) => `${y.ad} ${yardimSay[i]}`).join(', ')}>
@@ -290,7 +399,7 @@ const GelisimSekmesi: React.FC<{ ogr: Profile; onEskiRapor: () => void; onRozetl
               <table className="w-full text-left text-sm [&_td]:whitespace-nowrap [&_th]:whitespace-nowrap">
                 <thead><tr className="text-xs text-slate-500">
                   <th className="py-1 pr-2 font-bold">Etkinlik</th><th className="px-1 font-bold">Oturum</th><th className="px-1 font-bold">Süre</th>
-                  <th className="px-1 font-bold">Doğru</th><th className="px-1 font-bold">Bitti</th><th className="px-1 font-bold">Son</th>
+                  <th className="px-1 font-bold">Doğru</th><th className="px-1 font-bold">Yanıt</th><th className="px-1 font-bold">Bitti</th><th className="px-1 font-bold">Son</th>
                 </tr></thead>
                 <tbody>
                   {etkinlikler.map((e, i) => (
@@ -298,6 +407,7 @@ const GelisimSekmesi: React.FC<{ ogr: Profile; onEskiRapor: () => void; onRozetl
                       <td className="!whitespace-normal py-1 pr-2 font-bold text-slate-700">{e.ad}{e.yardim !== undefined && <span className="ml-1 text-[10px] font-bold text-slate-400">({YARDIM[e.yardim]?.ad})</span>}</td>
                       <td className="px-1 text-slate-600">{e.n}</td><td className="px-1 text-slate-600">{dk(e.sure)}</td>
                       <td className="px-1 font-black text-slate-700">{e.t ? `%${yuzde(e.d, e.t)}` : '—'}</td>
+                      <td className="px-1 text-slate-600">{e.gn ? `${(e.gs / e.gn).toFixed(1)} sn` : '—'}</td>
                       <td className="px-1 text-slate-600">{e.bitti}</td><td className="px-1 whitespace-nowrap text-xs text-slate-500">{kisaTarih(e.son)}</td>
                     </tr>
                   ))}
@@ -307,6 +417,8 @@ const GelisimSekmesi: React.FC<{ ogr: Profile; onEskiRapor: () => void; onRozetl
           </Kart>
         </>
       )}
+
+      <SiklikKarti ogrId={ogr.id} ad={ogr.name} />
 
       {programGun.length > 0 && (
         <Kart baslik="Öğretmen programı" sag={<span className="text-xs font-bold text-slate-500">Son 7 gün</span>}>

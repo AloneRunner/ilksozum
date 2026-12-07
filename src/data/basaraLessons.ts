@@ -117,12 +117,11 @@ export const BASARA_LESSONS: BasaraLesson[] = [
   p2(52, 'G', 'g', ['gaz', 'gar', 'göz', 'gel', 'gol', 'gaga', 'bugün', 'dergi', 'çalgı', 'duygu', 'gayret', 'geniş'], ['Ergin gitarı gayet güzel çaldı', 'Ezgi bugün duygulu', 'Gizem bugün dergi aldı', 'Gözde Prag\'a gitmiş', 'Gaye gemi geldi.', 'Galip gazete getir.', 'Gamze garaj geniş.', 'Gürkan geyik gördü.']),
   p2(53, 'F', 'f', ['far', 'fok', 'fal', 'fes', 'fen', 'saf', 'şef', 'enfes', 'fayda', 'fırın', 'fırça', 'fidan'], ['Elif fırına enfes yemek koydu', 'Afşin faydalı ol', 'Latif fidan dik', 'Nazif komik fıkra anlattı', 'Fatih fırça al.', 'Funda fındık ye.', 'Ferit fatura fazla.', 'Filiz fular fena.']),
   p2(54, 'Ğ', 'ğ', ['doğa', 'doğu', 'boğa', 'ağaç', 'ağıl', 'boğaz', 'ciğer', 'göğüs', 'düğün', 'doğum', 'düğme', 'aşağı'], ['Kağan\'ın düğünü olmuş', 'Dağcılar Muğla\'ya gitti', 'Aşağıda koyunun oğlağı olmuş', 'Yiğit\'in göğsü ağrıyormuş', 'Uğur iğne iplik.', 'Çağla ağaç ağır.', 'Oğuz kağıt katla.', 'Tuğba yağmur yağıyor.'], [
+    // Hoca 2026-12-07: sadeleştirildi (kısa cümleler, iki soru)
     'Kağan dağa çıktı.',
-    'Dağda büyük bir ağaç vardı.',
-    'Ağacın yanında bir kurbağa gördü.',
-    'Kurbağa göle doğru zıpladı.',
-    'Yağmur yağmaya başladı.',
-    'Kağan aşağıya doğru koştu.'
+    'Dağda bir ağaç var.',
+    'Bir kuş ağaca kondu.',
+    'Kağan kuşa baktı.',
   ]),
 ];
 
@@ -146,7 +145,7 @@ const BASARA_OKUMA: Record<number, string[]> = {
   27: ["Baba baklava al.", "Ana tava al.", "Taha ovaya gel.", "Taha, ovaya bak! Hava kara."],
   28: ["Baba pazara gel.", "Baba salata aldı.", "Ana baklava aldı.", "İsa: Baba, bana baklava ver!", "Baba İsa'ya baklava aldı."],
   29: ["İsa cadı aradı.", "Cadı bacaya bak.", "Karaca ovaya kaçamadı.", "İsa, cadı o! Bak!"],
-  30: ["Baba kafaya bak.", "İsa, o tarafa bakma.", "Sara lafa bakamadı.", "Oya, o lafa bakma!"],
+  30: ["Baba rafa bak.", "Sara, rafa bak!", "Baba Sara'ya kabak ver.", "Sara kabak aldı."], // Hoca 2026-12-07: sadeleştirildi (lafa/bakamadı yok)
   31: ["Kaya gaga aradı.", "Baba gagaya bak.", "Ata, Kaya'ya gaga ver.", "Gaga kara, bak!"],
   32: ["Baba garaja gel.", "Baba garaja araba aldı.", "Taha bagaja baklava aldı.", "Taha, baraja bak!"],
   33: ["Oya yatağa gel.", "Oya uzağa bakamadı.", "Ana tabağa salata ver.", "Kaya, sağa bak!", "Baba ağaya baklava aldı."],
