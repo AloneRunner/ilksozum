@@ -1,4 +1,5 @@
 import { molaDurumu, molaBitir } from '../utils/molaSayaci.ts';
+import { ImzaSatirlari } from './ImzaSatirlari.tsx';
 import React from "react";
 import { createPortal } from "react-dom";
 import { useAppContext } from '../contexts/AppContext.ts';
@@ -228,11 +229,9 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
 // içerik pencerede açılır. Cihazda Türkçe ses yoksa ses düğmesi sarı uyarıya dönüşür.
 // Teşekkür (Kaan, 2026-10-29; soyadını hoca doğruladı: Laçin) ve geliştiren. Bütün temalarda; altındaki boşluk gezinme
 // çubuğu ve tema süsleri (dalga, çayır) son satırı örtmesin diye.
-export const TESEKKUR_YAZISI = "Tuğ Ortaokulu özel eğitim öğretmeni Gökhan Laçin'in katkılarıyla hazırlanmıştır. 🙏";
-export const GELISTIREN_YAZISI = 'Geliştiren: Kaan Özarık, Dikili Anadolu İmam Hatip Lisesi Fen Bilimleri öğretmeni';
 const TesekkurNotu: React.FC = () => getCurrentLanguage() !== 'tr' ? null : (
   <>
-    <p className="relative z-10 mx-auto w-fit max-w-full rounded-full bg-white/90 px-3 py-1 text-center text-[11px] font-semibold text-slate-600 shadow-sm">{TESEKKUR_YAZISI}<span className="block text-[10px] font-medium text-slate-500">{GELISTIREN_YAZISI}</span></p>
+    <p className="relative z-10 mx-auto w-fit max-w-full rounded-2xl bg-white/90 px-3 py-1 text-center text-[11px] font-semibold leading-snug text-slate-600 shadow-sm"><ImzaSatirlari /></p>
     <div className="h-16 shrink-0" aria-hidden="true" />
   </>
 );

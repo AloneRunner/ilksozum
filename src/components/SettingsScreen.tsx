@@ -31,6 +31,7 @@ import {
 } from '../themes/simpleTheme';
 import CosmicBackdrop from './ui/CosmicBackdrop.tsx';
 import PanelStars from './ui/PanelStars.tsx';
+import { ImzaSatirlari } from './ImzaSatirlari.tsx';
 
 type ThemeVariant = 'cat' | 'hilal' | 'snow' | 'fox' | 'zurafa' | 'geceorman' | 'ay' | 'yagmur' | 'geometri' | 'gunbatimi' | 'tilki2' | 'kus' | 'gunes' | 'deneme' | 'deneme2' | 'simple';
 
@@ -1316,7 +1317,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       </button>
                     </SettingsRow>
                   {/* Tema süsleri (kelebek, dalga) üstüne binmesin: önde ve zeminli */}
-                  <p className="relative z-10 rounded-2xl bg-white/90 px-3 py-2 text-sm font-semibold text-slate-600 shadow-sm">Tuğ Ortaokulu özel eğitim öğretmeni Gökhan Laçin'in katkılarıyla hazırlanmıştır. 🙏</p>
+                  <p className="relative z-10 rounded-2xl bg-white/90 px-3 py-2 text-sm font-semibold leading-snug text-slate-600 shadow-sm"><ImzaSatirlari /></p>
                   <div className="h-16" aria-hidden="true" />
                 </div>
             </div>

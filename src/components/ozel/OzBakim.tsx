@@ -127,8 +127,9 @@ const Adimlar: React.FC<{ rutin: Rutin }> = ({ rutin }) => {
       )}
       {tablo && <div className="w-full max-w-2xl"><BasamakTablosu rutin={rutin} z={z} /></div>}
       <div className="flex-1 w-full flex flex-col landscape:flex-row items-center justify-center gap-4">
-        <div className="relative shrink-0">
-          <img key={adim} src={a.url} alt="" draggable={false} className={`w-[min(100%,46vh)] sm-landscape:w-[min(46vw,52vh)] aspect-square object-cover rounded-3xl shadow-xl bg-white ${cocugun ? '' : 'opacity-60 grayscale-[40%]'}`} style={{ animation: 'ok-yildiz .35s ease-out both' }} />
+        {/* genişlik kutuda: resimde olursa kutu resmin gerçek boyuna (1024 px) şişer, masaüstünde düğmeler dışarı taşar */}
+        <div className="relative shrink-0 w-[min(100%,46vh)] sm-landscape:w-[min(46vw,52vh)]">
+          <img key={adim} src={a.url} alt="" draggable={false} className={`w-full aspect-square object-cover rounded-3xl shadow-xl bg-white ${cocugun ? '' : 'opacity-60 grayscale-[40%]'}`} style={{ animation: 'ok-yildiz .35s ease-out both' }} />
           {z.mod !== 'tum' && <span className={`absolute top-2 left-2 rounded-full px-3 py-1 text-sm font-black text-white shadow ${cocugun ? 'bg-emerald-500' : 'bg-slate-500'}`}>{cocugun ? '🧒 Sen yap' : '🧑‍🏫 Birlikte yapalım'}</span>}
         </div>
         <div className="flex flex-col items-center gap-3">
