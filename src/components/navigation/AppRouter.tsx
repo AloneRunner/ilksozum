@@ -85,7 +85,7 @@ const LineTracingScreen = lazy(() => import('../LineTracingScreen.tsx'));
 const BoyamaEkrani = lazy(() => import('../boyama/BoyamaEkrani.tsx'));
 const RhythmFollowingScreen = lazy(() => import('../RhythmFollowingScreen.tsx'));
 const LetterTracingScreen = lazy(() => import('../LetterTracingScreen.tsx'));
-const ParentTipsScreen = lazy(() => import('../ParentTipsScreen.tsx'));
+const AileKosesi = lazy(() => import('../AileKosesi.tsx'));
 const ActivityManagementScreen = lazy(() => import('../ActivityManagementScreen.tsx'));
 const PrintPreviewScreen = lazy(() => import('../PrintPreviewScreen.tsx'));
 const PrintPoolScreen = lazy(() => import('../PrintPoolScreen.tsx'));
@@ -665,6 +665,17 @@ export const AppRouter = () => {
                     if (bulunan) { setAktifBeceri(bulunan.beceri.id); beceriSec(bulunan.oge, bulunan.beceri.id); }
                     return;
                 }
+                // Etkinlik arama (2026-12-14): Kavramlar etkinliği doğrudan açılır
+                if (category.startsWith('kavram|')) { setBeceriDonus(false); void kavramAc(Number(category.split('|')[1]) as ActivityType, ScreenState.MainMenu); return; }
+                if (category.startsWith('ifade|')) { try { sessionStorage.setItem('ifade_sekme', category.split('|')[1]); } catch { /* yok say */ } ctx.navigation.setActiveTab(Tab.Communication); return; }
+                if (category.startsWith('kagit|')) {
+                    if (!ctx.settings.isPremium) { ctx.toast.showPremiumToast(); return; }
+                    try { sessionStorage.setItem('kagit_ac', category.split('|')[1]); } catch { /* yok say */ }
+                    setBeceriDonus(false); setKagitDonus(ScreenState.MainMenu); setScreenState(ScreenState.WorksheetCenter); return;
+                }
+                // Gökhan Hoca 2026-12-07: 5N1K ve Aile Köşesi ana sayfada ayrı kart
+                if (category === 'besNBirK') { setBeceriDonus(false); ctx.activity.setActivityType(ActivityType.FiveWOneH); setScreenState(ScreenState.FiveWOneHMenu); return; }
+                if (category === 'aile') { setScreenState(ScreenState.ParentTips); return; }
                 if (category === 'gorselProgram') { setBeceriDonus(false); setScreenState(ScreenState.GorselProgram); return; }
                 if (category === 'reports') { profilSekmesiIste('gelisim'); setScreenState(ScreenState.OgrenciProfili); return; }
                 if (category === 'ifade') { ctx.navigation.setActiveTab(Tab.Communication); return; }
@@ -1069,7 +1080,7 @@ export const AppRouter = () => {
         case ScreenState.Achievements: return <AchievementsScreen activityStats={ctx.profile.activityStats} onSelectParentReport={() => setScreenState(ScreenState.ParentReport)} onBack={() => setScreenState(profilDonus ? ScreenState.OgrenciProfili : ScreenState.MainMenu)} isPremium={ctx.settings.isPremium} />;
         case ScreenState.BannedImages: return <BannedImagesScreen bannedImageIds={ctx.settings.bannedImageIds} onUnbanImage={ctx.settings.handleUnbanImage} onBack={() => setScreenState(ScreenState.Settings)} />;
         case ScreenState.ParentReport: return <ParentReportScreen activityStats={ctx.profile.activityStats} onBack={() => setScreenState(profilDonus ? ScreenState.OgrenciProfili : ScreenState.MainMenu)} />;
-        case ScreenState.ParentTips: return <ParentTipsScreen onBack={() => setScreenState(ScreenState.MainMenu)} />;
+        case ScreenState.ParentTips: return <AileKosesi onBack={() => setScreenState(ScreenState.MainMenu)} />; // eski İpuçları Aile Köşesi'nin içinden açılır
         case ScreenState.ActivityManagement: return <ActivityManagementScreen onBack={() => setScreenState(ScreenState.Settings)} category={ctx.categoryToManage!} enabledActivities={ctx.profile.enabledActivitiesSet} onToggleActivity={ctx.profile.handleToggleActivityEnabled} onToggleCategory={ctx.profile.handleToggleCategoryEnabled} isPremium={ctx.settings.isPremium} showPremiumToast={ctx.toast.showPremiumToast} />;
 
         // Communication Flow

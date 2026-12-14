@@ -1,4 +1,4 @@
-import React, { useState, useMemo, Suspense } from 'react';
+import React, { useState, useMemo, useEffect, Suspense } from 'react';
 import { lazyGuvenli as lazy } from '../../utils/lazyGuvenli.ts';
 import ArrowLeftIcon from '../icons/ArrowLeftIcon.tsx';
 import PrintIcon from '../icons/PrintIcon.tsx';
@@ -29,6 +29,7 @@ const KartAtolyesi = lazy(() => import('./KartAtolyesi.tsx'));
 const SaatKagidi = lazy(() => import('./SaatKagidi.tsx'));
 const OkumaKagidi = lazy(() => import('./OkumaKagidi.tsx')); // ELAKİN, ANETİL, Hece Okuma ders kâğıtları (Gökhan Hoca 2026-12-07)
 const KesYapistir = lazy(() => import('./KesYapistir.tsx'));
+const YaziDefteri = lazy(() => import('./YaziDefteri.tsx')); // çizgi, rakam, harf yazma: örnek → silik → kendin yaz (Kaan 2026-12-14)
 
 interface WorksheetCenterScreenProps {
   onBack: () => void;
@@ -45,7 +46,8 @@ type ViewState =
   | { mode: 'kart' }
   | { mode: 'saat' }
   | { mode: 'okuma' }
-  | { mode: 'kes' };
+  | { mode: 'kes' }
+  | { mode: 'yazi' };
 
 // Category config
 const CATEGORY_META: Record<WorksheetCategory, { icon: string; bg: string; text: string }> = {
@@ -58,8 +60,9 @@ const CATEGORY_META: Record<WorksheetCategory, { icon: string; bg: string; text:
 };
 
 // Kendi ayar ekranı olan özel üreticiler (eskiden menü başında büyük afişlerdi)
-type OzelId = 'kart' | 'kes' | 'saat' | 'fineMotor' | 'matching' | 'okuma';
+type OzelId = 'yazi' | 'kart' | 'kes' | 'saat' | 'fineMotor' | 'matching' | 'okuma';
 const OZEL: Record<OzelId, { icon: string; baslik: string; alt: string; renk: string }> = {
+  yazi:      { icon: '📝', baslik: 'Yazı Defteri', alt: 'Sarı bantlı satırlarda çizgi, rakam ve harf yazma: örnek, silik, kendin yaz', renk: 'linear-gradient(135deg,#eab308,#ca8a04)' },
   fineMotor: { icon: '✏️', baslik: 'Çizgi, Makas ve Boyama', alt: 'Çizgi çalışması, makas basamakları, boyama sayfaları', renk: 'linear-gradient(135deg,#10b981,#0d9488)' },
   kes:       { icon: '✂️', baslik: 'Kes, Yapıştır, Sırala', alt: 'Kendine bakım ve öykü resimlerini kes, sırayla yapıştır', renk: 'linear-gradient(135deg,#f43f5e,#db2777)' },
   matching:  { icon: '🧩', baslik: 'Eşleştirme', alt: 'Gölge, parça-bütün ve yavrusunu bul', renk: 'linear-gradient(135deg,#3b82f6,#4f46e5)' },
@@ -75,7 +78,7 @@ const ALANLAR: { id: string; icon: string; ad: string; alt: string; renk: string
   { id: 'nesne', icon: '🍎', ad: 'Kelimeler', alt: 'Hayvan, meyve, eşya, meslek…', renk: 'linear-gradient(135deg,#f97316,#e11d48)', kategoriler: ['Nesne Tanıma'] },
   { id: 'dusunme', icon: '🧠', ad: 'Düşünme', alt: '5N1K, gruba uymayan, eksik olan', renk: 'linear-gradient(135deg,#c026d3,#7c3aed)', kategoriler: ['Akıl Yürütme'] },
   { id: 'zaman', icon: '⏰', ad: 'Zaman ve Duyular', alt: 'Önce-sonra, gece-gündüz, saat', renk: 'linear-gradient(135deg,#06b6d4,#0369a1)', kategoriler: ['Zaman & Duyular'], ozel: ['saat'] },
-  { id: 'el', icon: '✋', ad: 'El Becerisi', alt: 'Çizgi, makas, boyama, kes-yapıştır', renk: 'linear-gradient(135deg,#10b981,#047857)', ozel: ['fineMotor', 'kes'] },
+  { id: 'el', icon: '✋', ad: 'El Becerisi', alt: 'Yazı defteri, çizgi, makas, boyama, kes-yapıştır', renk: 'linear-gradient(135deg,#10b981,#047857)', ozel: ['yazi', 'fineMotor', 'kes'] },
   { id: 'esle', icon: '🧩', ad: 'Eşleştirme', alt: 'Gölge, parça-bütün, yavrusu', renk: 'linear-gradient(135deg,#3b82f6,#4338ca)', dogrudan: 'matching' },
   { id: 'kart', icon: '🃏', ad: 'Kart Atölyesi', alt: 'PECS, kelime kartı, görsel program', renk: 'linear-gradient(135deg,#f59e0b,#e11d48)', dogrudan: 'kart' },
 ];
@@ -84,7 +87,14 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
   const onerilenler = (onerilen || []).map((id) => WORKSHEET_REGISTRY.find((w) => w.id === id)).filter((w): w is WorksheetDef => !!w);
   // Öğrenci kartındaki program "Yazdır" düğmesinden gelindiyse doğrudan Kart Atölyesi; geri de öğrenci kartına
   const [programdan] = useState(() => { try { return !!sessionStorage.getItem(PROGRAM_YAZDIR); } catch { return false; } });
-  const [view, setView] = useState<ViewState>(programdan ? { mode: 'kart' } : { mode: 'menu' });
+  // Etkinlik aramasından bir kâğıt bölümü seçildiyse doğrudan o açılır (bir kez okunur)
+  const [view, setView] = useState<ViewState>(() => {
+    if (programdan) return { mode: 'kart' };
+    try { const k = sessionStorage.getItem('kagit_ac'); if (k && k in OZEL) return { mode: k } as ViewState; } catch { /* yok say */ }
+    return { mode: 'menu' };
+  });
+  // ilk kurulum atılıp yeniden yapılabilir (Suspense): anahtar ekran gerçekten açılınca silinir
+  useEffect(() => { try { sessionStorage.removeItem('kagit_ac'); } catch { /* yok say */ } }, []);
   // Menü (Kaan 2026-12-07 "baskı merkezini baştan düzenleriz"): önce alan, sonra o alanın kâğıtları; arama her şeyde
   const [alanId, setAlanId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
@@ -187,6 +197,15 @@ const WorksheetCenterScreen: React.FC<WorksheetCenterScreenProps> = ({ onBack, o
     return (
       <Suspense fallback={null}>
         <KesYapistir onBack={() => setView({ mode: 'menu' })} />
+      </Suspense>
+    );
+  }
+
+  /* ───── YAZI DEFTERİ ───── */
+  if (view.mode === 'yazi') {
+    return (
+      <Suspense fallback={null}>
+        <YaziDefteri onBack={() => setView({ mode: 'menu' })} />
       </Suspense>
     );
   }

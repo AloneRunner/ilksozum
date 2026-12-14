@@ -8,7 +8,7 @@ import { GUVENLIK_OYKULERI, GUVENLIK_ALT, TAKLIT_HAREKETLER, KAYBOLMA_OYUN, gors
 export type BeceriId = 'harfler' | 'sayilar' | 'dusunme' | 'el' | 'konusma' | 'duygular' | 'zihin' | 'sosyal' | 'muzik' | 'gunluk' | 'oyunOdasi';
 export type BeceriEkran = 'basara' | 'basara2' | 'sesTaklit' | 'besNBirK' | 'agiz' | 'tuvalet' | 'saat'
   | 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'kediyiYakala' | 'sesinYeri' | 'islevselOkuma' | 'okumaElakin' | 'okumaAnetil' // özel eğitim (ozel/OzelEkran.tsx)
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'sarkilar' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | 'soyleBakalim' | `soru:${string}` | `oyku:${string}`;
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'sarkilar' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | 'soyleBakalim' | 'dokunSay' | `soru:${string}` | `oyku:${string}`;
 
 // bolum: menüde numaralı başlık altında toplanır (Gökhan Hoca 2026-12-05: okumada 8 aşama); sıra listedeki sırayla aynı
 interface OgeTemel { emoji: string; baslik: string; alt: string; sadeceTr?: boolean; bolum?: string }
@@ -94,6 +94,8 @@ export const BECERILER: Beceri[] = [
       { tur: 'ekran', ekran: 'oruntu', emoji: '🔷', baslik: 'Örüntü', alt: 'Sıradakini bul: renk, şekil, sayı' },
       { tur: 'ekran', ekran: 'hangisiBuyuk', emoji: '🔝', baslik: 'Hangi Sayı Büyük?', alt: 'İki sayıyı karşılaştır' },
       e(ActivityType.OddEven, '🧦', 'Tek / Çift', 'Tek mi, bir çift mi?'),
+      // Gökhan Hoca 2026-12-07: dokunma noktalarıyla sayma ve toplama
+      { tur: 'ekran', ekran: 'dokunSay', emoji: '👆', baslik: 'Dokun Say', alt: 'Rakamdaki noktalara dokunarak say ve topla' },
       { tur: 'ekran', ekran: 'toplama', emoji: '➕', baslik: 'Toplama', alt: 'İki grubu birleştir, hepsini say' },
       { tur: 'ekran', ekran: 'cikarma', emoji: '➖', baslik: 'Çıkarma', alt: 'Bazıları gidince kaç tane kalır?' },
       { tur: 'ekran', ekran: 'paralar', emoji: '💰', baslik: 'Paralarımız', alt: 'Kâğıt ve madeni paraları tanı' },
@@ -161,14 +163,14 @@ export const BECERILER: Beceri[] = [
     ],
   },
   {
-    id: 'konusma', emoji: '🗣️', baslik: 'Konuşma ve Anlama', alt: 'Ağzımı izle, 5N1K, yönergeler',
+    id: 'konusma', emoji: '🗣️', baslik: 'Konuşma ve Anlama', alt: 'Ağzımı izle, yönergeler, taklit',
     renk: 'from-cyan-400 to-teal-500',
     ogeler: [
       // Gökhan Hoca 2026-12-05: en başta; 1. düzeyin en az 6 hareketinin görseli gelince görünür
       ...(TAKLIT_HAREKETLER.filter((t) => t.duzey === 1 && taklitHazir(t)).length >= 6
         ? [{ tur: 'ekran', ekran: 'taklit', emoji: '🙌', baslik: 'Beni Taklit Et', alt: 'Alkışla, el salla, zıpla…' } as BeceriOge] : []),
       { tur: 'ekran', ekran: 'agiz', emoji: '👄', baslik: 'Ağzımı İzle', alt: 'Sesleri ve kelimeleri ağız hareketiyle öğren' },
-      { tur: 'ekran', ekran: 'besNBirK', emoji: '❓', baslik: '5N1K', alt: 'Kim, ne, nerede, ne zaman, neden, nasıl' },
+      // 5N1K 2026-12-14'ten beri ana sayfada ayrı kart (Gökhan Hoca)
       { tur: 'ekran', ekran: 'yonerge', emoji: '👆', baslik: 'Yönerge Takibi', alt: '"Topa dokun", "Önce elmaya, sonra topa"' },
       { tur: 'ekran', ekran: 'neYapiyor', emoji: '🏃', baslik: 'Ne Yapıyor?', alt: 'Uyuyor, yüzüyor, kitap okuyor…' },
       { tur: 'ekran', ekran: 'benSenO', emoji: '👉', baslik: 'Ben, Sen, O', alt: 'Ben, sen, o; benim, senin, onun' },

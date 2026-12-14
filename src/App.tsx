@@ -139,8 +139,9 @@ export default function App(): React.ReactNode {
         <YardimDuzeyi />
         <ProgramSuresi />
         <MolaRozeti />
-        {/* Sorun bildir: etkinlik ekranlarında (menü, ayar, rapor ekranlarında değil); Ayarlar'dan kapatılabilir */}
-        {sorunDugmesiAcik() && !/Menu|Selection|Settings|PrivacyPolicy|Achievements|BannedImages|Parent|ActivityManagement|Print|ProgramIntro|WorksheetCenter|Loading/.test(ScreenState[appCore.screenState] ?? '') && <SorunBildir ekranAdi={ScreenState[appCore.screenState] ?? ''} />}
+        {/* Sorun bildir: etkinlik ekranlarında (menü, ayar, rapor ekranlarında değil); Ayarlar'dan kapatılabilir.
+            SoundImitationMenu adı "Menu" olsa da Ses Taklit Kartları / Şarkılar etkinliğinin kendisi (Kaan 2026-12-14) */}
+        {sorunDugmesiAcik() && (appCore.screenState === ScreenState.SoundImitationMenu || !/Menu|Selection|Settings|PrivacyPolicy|Achievements|BannedImages|Parent|ActivityManagement|Print|ProgramIntro|WorksheetCenter|Loading/.test(ScreenState[appCore.screenState] ?? '')) && <SorunBildir ekranAdi={ScreenState[appCore.screenState] ?? ''} />}
         {showConsent && (
           <PrivacyConsentModal
             onAccept={() => {

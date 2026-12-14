@@ -210,7 +210,7 @@ const Dugme: React.FC<{ aktif: boolean; onClick: () => void; children: React.Rea
 );
 
 const FineMotorWorksheetScreen: React.FC<{ onBack: () => void }> = ({ onBack }) => {
-  const [tur, setTur] = useState<Tur>('makas');
+  const [tur, setTur] = useState<Tur>('cizgi') // Kaan 2026-12-14: makasla açılınca çizgi kâğıdı yok sanıldı;
   const [zorluk, setZorluk] = useState(0);
   const [basamak, setBasamak] = useState(0);
   const [kalin, setKalin] = useState(true);
@@ -236,12 +236,12 @@ const FineMotorWorksheetScreen: React.FC<{ onBack: () => void }> = ({ onBack }) 
       <div className="shrink-0 space-y-2 bg-white px-3 pb-3 pt-3 shadow print:hidden">
         <div className="flex items-center gap-2">
           <button onClick={onBack} className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100" aria-label="Geri"><ArrowLeftIcon className="h-6 w-6 text-slate-700" /></button>
-          <h1 className="flex-1 text-lg font-black text-slate-800">✂️ İnce Motor Kâğıtları</h1>
+          <h1 className="flex-1 text-lg font-black text-slate-800">✏️ Çizgi, Makas ve Boyama</h1>
           <button onClick={() => window.print()} className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-black text-white shadow">🖨️ Yazdır / PDF</button>
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
-          <Dugme aktif={tur === 'makas'} onClick={() => setTur('makas')}>✂️ Makas</Dugme>
           <Dugme aktif={tur === 'cizgi'} onClick={() => setTur('cizgi')}>〰️ Çizgi</Dugme>
+          <Dugme aktif={tur === 'makas'} onClick={() => setTur('makas')}>✂️ Makas</Dugme>
           <Dugme aktif={tur === 'boyama'} onClick={() => setTur('boyama')}>🖍️ Boyama</Dugme>
         </div>
         <div className="flex flex-wrap items-center gap-1.5 text-xs font-bold text-slate-600">

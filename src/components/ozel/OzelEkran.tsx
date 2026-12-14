@@ -24,6 +24,7 @@ const Paralar = lazy(() => import('./Paralar.tsx'));
 const Cikarma = lazy(() => import('./Matematik.tsx').then(m => ({ default: m.Cikarma })));
 const SayiNesne = lazy(() => import('./Matematik.tsx').then(m => ({ default: m.SayiNesne })));
 const HangisiBuyuk = lazy(() => import('./Matematik.tsx').then(m => ({ default: m.HangisiBuyuk })));
+const DokunSay = lazy(() => import('./DokunSay.tsx').then(m => ({ default: m.DokunSay }))); // Gökhan Hoca 2026-12-07
 const RakamEslestirme = lazy(() => import('./Matematik.tsx').then(m => ({ default: m.RakamEslestirme })));
 const Oruntu = lazy(() => import('./Oruntu.tsx'));
 const SerbestCizim = lazy(() => import('./SerbestCizim.tsx'));
@@ -49,7 +50,7 @@ const SakinSesler = lazy(() => import('./Mola.tsx').then(m => ({ default: m.Saki
 const DuygumaGoreMola = lazy(() => import('./Mola.tsx').then(m => ({ default: m.DuygumaGoreMola })));
 
 export type OzelEkranId = 'sosyalOyku' | 'ozBakim' | 'nasilHisseder' | 'benSenO' | 'mevsimler' | 'kediyiBul' | 'sesinYeri' | 'islevselOkuma' | 'okumaElakin' | 'okumaAnetil'
-  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | 'soyleBakalim' | `soru:${string}` | `oyku:${string}`; // soru:<set> Şenda Hoca soru setleri; oyku:<id> tek öyküyü açar (Sosyal Beceriler)
+  | 'neYapiyor' | 'yonerge' | 'dinleBul' | 'toplama' | 'gunlerAylar' | 'paralar' | 'kediyiYakala' | 'cikarma' | 'sayiNesne' | 'hangisiBuyuk' | 'rakamEslestirme' | 'sayiEslestirme' | 'oruntu' | 'sepetYakala' | 'serbestCizim' | 'bilgilerim' | 'tehlikeli' | 'taklit' | 'kimdenYardim' | 'yoldanTasi' | 'cumleOku' | 'okuduguAnla' | 'calgiTani' | 'calgiCal' | 'ritim' | 'nefes' | 'nasilim' | 'sakinSesler' | 'molaDuygu' | 'kesYapistir' | 'zihinKurami' | 'soyleBakalim' | 'dokunSay' | `soru:${string}` | `oyku:${string}`; // soru:<set> Şenda Hoca soru setleri; oyku:<id> tek öyküyü açar (Sosyal Beceriler)
 
 // --- Ne yapıyor? Eylem fotoğrafları: Tanı (dokun, dinle) + Soru ("Kim uyuyor?") ---
 const NeYapiyor: React.FC<{ onBack: () => void }> = ({ onBack }) => {
@@ -223,6 +224,7 @@ const OzelEkran: React.FC<{ ekran: OzelEkranId; onBack: () => void; onAc?: (anah
     {ekran === 'sayiNesne' && <SayiNesne onBack={onBack} />}
     {ekran === 'hangisiBuyuk' && <HangisiBuyuk onBack={onBack} />}
     {ekran === 'rakamEslestirme' && <RakamEslestirme onBack={onBack} />}
+    {ekran === 'dokunSay' && <DokunSay onBack={onBack} />}
     {ekran === 'sayiEslestirme' && <SayiEslestirme onBack={onBack} />}
     {ekran === 'oruntu' && <Oruntu onBack={onBack} />}
     {ekran === 'sepetYakala' && <SepetYakala onBack={onBack} />}

@@ -37,6 +37,11 @@ const BOLGE_RESIM: Record<Cocuk, Sekil[]> = {
     el('kulak', 34.5, 24, 3, 4), el('kulak', 65.5, 24, 3, 4), el('goz', 44, 22.5, 3.5, 2.5), el('goz', 56, 22.5, 3.5, 2.5), el('dis', 50, 27.5, 4.5, 2),
   ],
 };
+// Kaan 2026-12-14: başa dokununca yüz büyür, çocuk yüzün neresi (baş, göz, kulak, diş, boğaz) olduğunu daha iyi gösterir.
+// Başın ortası (yüzde koordinat) ve büyütme oranı; büyükken bütün bölgeler yine dokunulur.
+const BAS_MERKEZ: Record<Cocuk, [number, number]> = { kiz: [50, 21], erkek: [50, 19.5] };
+const YUZ_BUYUT = 2.2;
+const YUZ_BOLGE = new Set(['bas', 'goz', 'kulak', 'dis']);
 const resimHazir = () => gorselHazir(VUCUT_HARITA_GORSEL.kiz) && gorselHazir(VUCUT_HARITA_GORSEL.erkek);
 
 const oku = (): Cocuk => { try { return localStorage.getItem('vucutCocuk_v1') === 'kiz' ? 'kiz' : 'erkek'; } catch { return 'erkek'; } };
@@ -47,7 +52,7 @@ const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge, cocuk: Cocuk) => void }> =
   const k = KIYAFET[cocuk], kiz = cocuk === 'kiz';
   const bolge = (id: string) => AGRI_BOLGELER.find((b) => b.id === id) as AgriBolge;
   const sec = (id: string) => { setSecili(id); onSec(bolge(id), cocuk); };
-  const cocukSec = (c: Cocuk) => { setCocuk(c); try { localStorage.setItem('vucutCocuk_v1', c); } catch { /* yok say */ } };
+  const cocukSec = (c: Cocuk) => { setCocuk(c); setYuz(false); try { localStorage.setItem('vucutCocuk_v1', c); } catch { /* yok say */ } };
   // Dokunulabilir parça: kendi rengi, seçilince pembe ve kırmızı çizgi
   const p = (id: string, renk: string, cizgi = TEN_CIZGI) => ({
     onClick: () => sec(id), style: { cursor: 'pointer' } as React.CSSProperties,
@@ -55,8 +60,10 @@ const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge, cocuk: Cocuk) => void }> =
   });
   const yok = { pointerEvents: 'none' as const };
   const [ozel, setOzel] = useState(false);
+  const [yuz, setYuz] = useState(false);
   const resim = resimHazir();
   const dokun = (id: string) => {
+    if (!yuz && YUZ_BOLGE.has(id)) { setOzel(false); setYuz(true); return; } // önce yüze yaklaş, sonra tam yeri seçsin
     if (id === 'ozel') { setSecili('ozel'); setOzel(true); void speak(OZEL_BOLGE.soz); return; }
     setOzel(false); sec(id);
   };
@@ -81,10 +88,17 @@ const VucutHaritasi: React.FC<{ onSec: (b: AgriBolge, cocuk: Cocuk) => void }> =
       <div className="flex flex-col landscape:flex-row items-center gap-3 w-full">
         {resim ? (
           <div className="relative h-[50vh] landscape:h-[58vh] aspect-[725/1080] max-w-full rounded-3xl bg-white shadow-sm overflow-hidden touch-manipulation select-none">
-            <img src={ozelUrl(VUCUT_HARITA_GORSEL[cocuk])} alt="Vücut haritası" draggable={false} className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
-            <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" role="img" aria-label="Vücut haritası">
-              {BOLGE_RESIM[cocuk].map(cizim)}
-            </svg>
+            <div className="absolute inset-0 transition-transform duration-500 ease-out"
+              style={{ transformOrigin: `${BAS_MERKEZ[cocuk][0]}% ${BAS_MERKEZ[cocuk][1]}%`, transform: yuz ? `translateY(${50 - BAS_MERKEZ[cocuk][1]}%) scale(${YUZ_BUYUT})` : 'none' }}>
+              <img src={ozelUrl(VUCUT_HARITA_GORSEL[cocuk])} alt="Vücut haritası" draggable={false} className="absolute inset-0 w-full h-full object-contain pointer-events-none" />
+              <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full" role="img" aria-label="Vücut haritası">
+                {BOLGE_RESIM[cocuk].map(cizim)}
+              </svg>
+            </div>
+            {yuz
+              ? <button onClick={() => setYuz(false)} className="absolute top-2 left-2 rounded-full bg-white/95 px-3 py-1.5 text-sm font-black text-slate-700 shadow active:scale-95">↩ Tüm vücut</button>
+              : <span className="pointer-events-none absolute top-2 left-2 rounded-full bg-white/90 px-2.5 py-1 text-[11px] font-bold text-slate-500 shadow-sm">Başa dokun: yüz büyür</span>}
+            {yuz && <span className="pointer-events-none absolute top-2 right-2 rounded-full bg-sky-500/95 px-3 py-1.5 text-sm font-black text-white shadow">Neresi? 👆</span>}
             {ozel && (
               <div className="absolute inset-x-2 bottom-2 rounded-2xl bg-amber-100 border-2 border-amber-400 px-3 py-2 text-center font-black text-amber-900 shadow" onClick={() => setOzel(false)}>
                 ✋ {OZEL_BOLGE.soz}

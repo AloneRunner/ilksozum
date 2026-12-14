@@ -27,6 +27,8 @@ import GameIcon from "./icons/GameIcon.tsx";
 import OgrenciKarti from "./OgrenciKarti.tsx";
 import HesapPenceresi, { useHesap } from './ogrenci/HesapPenceresi.tsx';
 import { hesapAcik } from '../services/hesapAyar.ts';
+// Etkinlik arama (Kaan 2026-12-14): kutuya dokununca açılır, ilk açılışta yüklenir
+const AramaEkrani = React.lazy(() => import('./AramaEkrani.tsx'));
 type MainMenuCategory =
   | `devam|${string}`
   | "gorselProgram"
@@ -48,7 +50,10 @@ type MainMenuCategory =
   | "el"
   | "konusma"
   | "duygular"
+  | `kavram|${string}` | `ifade|${string}` | `kagit|${string}`
   | "zihin"
+  | "besNBirK" // Gökhan Hoca 2026-12-07: 5N1K Konuşma ve Anlama'dan ayrı ana kart
+  | "aile" // Aile Köşesi kartı (AileKosesi.tsx)
   | "sosyal"
   | "muzik"
   | "sosyalOyku"
@@ -150,27 +155,24 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
         
         {isTr ? (
           <>
-            {/* Duyurular 9.8 (2026-12-07): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
+            {/* Duyurular 9.8.2 (2026-12-14): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Üç okuma yöntemi:</b> Harfler ve Okuma › Hece Oluşturma’da <b>ELAKİN</b>, <b>ANETİL</b> ve kitap sırasıyla <b>Hece Okuma</b>. Birleştirme, hece tablosu, kelime, cümle, piramit, metin, labirent ve hece çarkı.
+              <b>YENİ — Etkinlik arama:</b> ana sayfadaki <b>Etkinlik ara</b> kutusuna adını yazın; etkinlik, İfade Kartları sekmesi ya da çalışma kâğıdı doğrudan açılır.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Okuma ders kâğıtları:</b> Çalışma Kâğıtları › Okuma’da her dersin okuma ve yazma sayfası; bütün dersler tek seferde <b>kitapçık</b> olarak basılır.
+              <b>YENİ — 5N1K ve Aile Köşesi ana sayfada:</b> Gökhan Hoca’nın önerisiyle 5N1K ayrı kart; yanında Zihin Kuramı ve <b>Aile Köşesi</b> (aile rehberi, Evde Yapalım, fırsat yaratma, olumlu dil).
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Zihin Kuramı kartı:</b> Onun Aklından Ne Geçiyor? ve Nasıl Hisseder? artık ana sayfada.
+              <b>YENİ — Dokun Say:</b> Matematik’te rakamdaki noktalara dokunarak sayma ve toplama.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Söyle Bakalım, Evet mi Hayır mı?</b> ekolaliyi azaltma çalışması; <b>Kendine Bakım › Adım Adım</b>’da ileri ve geri zincirleme.
+              <b>YENİ — Yazı Defteri:</b> Çalışma Kâğıtları › El Becerisi’nde sarı bantlı satırlarda çizgi, rakam ve harf yazma: örnek, silik, kendin yaz.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Gelişim raporu:</b> bağımsızlık, yanıt süresi, en çok karıştırdıkları, davranış sıklığı sayacı; okuma yöntemlerinde isteğe bağlı süre ve doğruluk kaydı. <b>İfade Kartları</b> artık <b>AAC</b> etiketiyle.
+              <b>İyileştirmeler:</b> Neresi ağrıyor?’da başa dokununca yüz büyür; ⚠️ Sorun bildir artık gönderiyor.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Kurum Hesabı (isteğe bağlı):</b> öğrenci bilgileri e-posta ve şifreyle buluta eşitlenir, cihaz değişince kaybolmaz. Hesapsız: Öğrenci Profilleri › <b>Başka cihaza aktar</b>.
-            </p>
-            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Sorun bildir:</b> yanlış resim, ses ya da soru görürseniz ekrandaki ⚠️ düğmesiyle bize bildirin.
+              <b>9.8’de gelenler:</b> ELAKİN, ANETİL ve Hece Okuma; okuma ders kâğıtları; Söyle Bakalım; ileri ve geri zincirleme; gelişim raporunda yeni veriler; isteğe bağlı Kurum Hesabı.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>Özel eğitimcilerin önerisi:</b> <b>Ayarlar › Yanlışta kavramı olumsuzla</b> açılınca yanlışta "Hayır, bu atkı kısa." yerine "Hayır, bu atkı uzun değil." denir.
@@ -183,7 +185,7 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
             </p>
             {androidUygulama && (
               <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-                <b>DESTEK 💛:</b> Seslendirmeler (ses kredisi), yeni gerçek fotoğraflar ve iPhone/iPad sürümü (Apple geliştirici hesabı) için desteğe ihtiyacımız var. <b>Ebeveyn Köşesi › Destek Ol</b> ya da <b>Ayarlar › {destekKartiAdi}</b> bölümünden gönüllü bağış yapabilirsiniz. Bağış hiçbir özelliği açmaz.
+                <b>DESTEK 💛:</b> Seslendirmeler (ses kredisi), yeni gerçek fotoğraflar ve iPhone/iPad sürümü (Apple geliştirici hesabı) için desteğe ihtiyacımız var. <b>Aile Köşesi › Destek Ol</b> ya da <b>Ayarlar › {destekKartiAdi}</b> bölümünden gönüllü bağış yapabilirsiniz. Bağış hiçbir özelliği açmaz.
               </p>
             )}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
@@ -288,6 +290,14 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
   const [hesapPencere, setHesapPencere] = React.useState(false);
   const hesapKarti = hesapAcik() ? [{ id: 'hesap', emoji: '☁️', label: hesap.oturum ? 'Hesabım' : 'Kurum Hesabı', onClick: () => setHesapPencere(true) }] : [];
   const hesapPenceresi = hesapPencere && createPortal(<HesapPenceresi onKapat={() => setHesapPencere(false)} />, document.body);
+  const [aramaAcik, setAramaAcik] = React.useState(false);
+  const aramaPenceresi = aramaAcik && createPortal(
+    <React.Suspense fallback={null}><AramaEkrani onKapat={() => setAramaAcik(false)} onSec={(h) => { setAramaAcik(false); onSelectCategory(h as MainMenuCategory); }} /></React.Suspense>, document.body);
+  const aramaDugmesi = (
+    <button onClick={() => setAramaAcik(true)} className="w-full flex items-center gap-2 rounded-2xl bg-white/90 border border-white px-4 py-2.5 shadow-[0_4px_12px_rgba(15,23,42,0.08)] text-left active:scale-[.99]">
+      <span aria-hidden>🔍</span><span className="text-sm font-bold text-slate-400">Etkinlik ara…</span>
+    </button>
+  );
   const destegeGit = () => { try { localStorage.setItem('ayarHedef', 'destek'); } catch { /* yok say */ } onSelectSettings?.(); };
   const tas = tasarimAl(ayarlar.sahne);
   const lang = getCurrentLanguage();
@@ -330,14 +340,17 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
     { id: "sayilar", emoji: "🔢", label: "Matematik", icon: NumberIcon, title: "Matematik", subtitle: "Say, eşle, topla, karşılaştır", color: "lime", grad: "from-lime-300 to-green-400", hex: "#22c55e" },
     { id: "dusunme", emoji: "🧠", label: "Düşünme ve Hafıza", icon: BrainIcon, title: "Düşünme ve Hafıza", subtitle: "Hangisi farklı, hafıza, sıralama, örüntü", color: "indigo", grad: "from-indigo-300 to-violet-400", hex: "#6366f1" },
     { id: "el", emoji: "✋", label: "El Becerisi", icon: HandIcon, title: "El Becerisi", subtitle: "Çizgi, boyama, labirent, yapboz", color: "rose", grad: "from-rose-300 to-pink-400", hex: "#f43f5e" },
-    { id: "konusma", emoji: "🗣️", label: "Konuşma ve Anlama", icon: SpeakerIcon, title: "Konuşma ve Anlama", subtitle: "Ağzımı izle, 5N1K, yönergeler", color: "cyan", grad: "from-cyan-300 to-teal-400", hex: "#06b6d4" },
+    { id: "konusma", emoji: "🗣️", label: "Konuşma ve Anlama", icon: SpeakerIcon, title: "Konuşma ve Anlama", subtitle: "Ağzımı izle, yönergeler, taklit", color: "cyan", grad: "from-cyan-300 to-teal-400", hex: "#06b6d4" },
     // Gökhan Hoca 2026-11-23: Duygular, Sosyal Beceriler, Müzik ve Ritim, Sosyal Öyküler, Günlük Yaşam ayrı kart
     { id: "duygular", emoji: "😊", label: "Duygular", icon: SparklesIcon, title: "Duygular", subtitle: "Mutlu, üzgün, kızgın, korkmuş", color: "amber", grad: "from-yellow-300 to-amber-400", hex: "#f59e0b" },
-    { id: "zihin", emoji: "💭", label: "Zihin Kuramı", icon: BrainIcon, title: "Zihin Kuramı", subtitle: "Ne görür, ne bilir, ne sanır?", color: "indigo", grad: "from-purple-300 to-indigo-400", hex: "#8b5cf6" },
     { id: "sosyal", emoji: "🤝", label: "Sosyal Beceriler", icon: SpeakerIcon, title: "Sosyal Beceriler", subtitle: "Selamlaşma, sıra bekleme, paylaşma", color: "indigo", grad: "from-blue-300 to-indigo-400", hex: "#6366f1" },
     { id: "muzik", emoji: "🎵", label: "Müzik ve Ritim", icon: GameIcon, title: "Müzik ve Ritim", subtitle: "Ritim, müzik, hayvan sesleri", color: "rose", grad: "from-red-300 to-rose-400", hex: "#f43f5e" },
     { id: "sosyalOyku", emoji: "📖", label: "Sosyal Öyküler", icon: StoryIcon, title: "Sosyal Öyküler", subtitle: "Berber, doktor, market", color: "amber", grad: "from-orange-200 to-amber-400", hex: "#f97316" },
     { id: "gunluk", emoji: "🧼", label: "Günlük Yaşam", icon: HandIcon, title: "Günlük Yaşam", subtitle: "Kendine bakım, tuvalet, giyinme", color: "sky", grad: "from-cyan-200 to-sky-400", hex: "#0ea5e9" },
+    // Gökhan Hoca 2026-12-07: son satırda yan yana 5N1K, Zihin Kuramı, Aile Köşesi
+    { id: "besNBirK", emoji: "❓", label: "5N1K", icon: SpeakerIcon, title: "5N1K", subtitle: "Kim, ne, nerede, ne zaman, neden, nasıl", color: "sky", grad: "from-sky-300 to-cyan-400", hex: "#0ea5e9" },
+    { id: "zihin", emoji: "💭", label: "Zihin Kuramı", icon: BrainIcon, title: "Zihin Kuramı", subtitle: "Ne görür, ne bilir, ne sanır?", color: "indigo", grad: "from-purple-300 to-indigo-400", hex: "#8b5cf6" },
+    { id: "aile", emoji: "👨‍👩‍👧", label: "Aile Köşesi", icon: SparklesIcon, title: "Aile Köşesi", subtitle: "Evde yapalım, aile rehberi", color: "rose", grad: "from-rose-200 to-pink-400", hex: "#f43f5e" },
     { id: "oyunOdasi", emoji: "🎈", label: "Mola Köşesi", icon: GameIcon, title: "Mola Köşesi", subtitle: "Mola ve rahatlama oyunları", color: "fuchsia", grad: "from-fuchsia-300 to-purple-400", hex: "#a855f7" },
   ];
   // Izgarada 12 kart; Mola Köşesi Program Modu'nun yanında geniş düğme
@@ -371,9 +384,10 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         onRastgele={rastgeleGoster ? onStartRandomMode : undefined}
         onMola={() => kartSec(mola.id)}
         onIfade={() => onSelectCategory("ifade")}
+        ara={aramaDugmesi}
         ogrenci={onOgrenciler ? <OgrenciKarti onOgrenciler={onOgrenciler} onProgram={() => onSelectCategory('programMode')} onDevam={(b, g) => onSelectCategory(`devam|${b}|${g}`)} onGorselProgram={() => onSelectCategory('gorselProgram')} /> : undefined}
         ebeveyn={[
-          { id: 'tips', emoji: '💡', label: 'İpuçları', onClick: onSelectParentTips },
+          { id: 'tips', emoji: '💡', label: 'Öneriler', onClick: onSelectParentTips },
           ...(onSelectWorksheets ? [{ id: 'sheets', emoji: '🖨️', label: 'Çalışma Kâğıtları', onClick: onSelectWorksheets }] : []),
           { id: 'reports', emoji: '📊', label: 'Raporlar', onClick: () => onSelectCategory('reports') },
           ...hesapKarti,
@@ -386,6 +400,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
         <TesekkurNotu />
         <YenilikPenceresi onDestek={onSelectSettings ? destegeGit : undefined} />
         {hesapPenceresi}
+        {aramaPenceresi}
       </TemaliAnaMenu>
     );
   }
@@ -440,8 +455,9 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
             <span className="flex flex-col"><span className="text-[15px] font-black leading-tight text-slate-800">İfade Kartları <span className="ml-1 px-1.5 rounded-md bg-sky-100 text-sky-700 text-[12px] align-middle">AAC</span></span><span className="text-[11px] text-slate-500">Kartlara dokun, cümle kur</span></span>
           </button>
           </div>
+          {aramaDugmesi}
 
-          {/* Öğrenme alanları: telefonda 3, yatayda 6 sütun (Hoca: "kartları biraz küçültün"); 13 kart (Zihin Kuramı, 2026-12-07): son satır ortalı */}
+          {/* Öğrenme alanları: telefonda 3, yatayda 6 sütun (Hoca: "kartları biraz küçültün"); 15 kart (2026-12-14: 5N1K ve Aile Köşesi eklendi); yatayda son satır ortalı */}
           <div className="flex flex-wrap justify-center gap-2">
             {menuItems.map((item) => (
               <button
@@ -493,12 +509,12 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           {/* Ebeveyn köşesi */}
           <div>
             <div className="flex items-center gap-2 mb-2">
-              <span className={`text-sm font-black ${subtitleColorClass}`}>👨‍👩‍👧 {t('menu.parentCorner', 'Ebeveyn Köşesi')}</span>
+              <span className={`text-sm font-black ${subtitleColorClass}`}>👨‍👩‍👧 Aile Köşesi</span>
               <span className="flex-1 h-px bg-current opacity-20" />
             </div>
             <div className={`grid ${2 + (onSelectWorksheets ? 1 : 0) + hesapKarti.length + (destekGoster ? 1 : 0) === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-2`}>
               {[
-                { id: 'tips', emoji: '💡', label: t('menu.parentTips.short', 'İpuçları'), onClick: onSelectParentTips },
+                { id: 'tips', emoji: '💡', label: 'Öneriler', onClick: onSelectParentTips },
                 ...(onSelectWorksheets ? [{ id: 'sheets', emoji: '🖨️', label: t('menu.worksheets.short', 'Çalışma Kâğıtları'), onClick: onSelectWorksheets }] : []),
                 { id: 'reports', emoji: '📊', label: t('menu.reports.title', 'Raporlar'), onClick: () => onSelectCategory('reports') },
                 ...hesapKarti,
@@ -521,6 +537,7 @@ const MainMenuScreen: React.FC<MainMenuScreenProps> = ({
           <TesekkurNotu />
         <YenilikPenceresi onDestek={onSelectSettings ? destegeGit : undefined} />
         {hesapPenceresi}
+        {aramaPenceresi}
         </div>
       </div>
     </div>

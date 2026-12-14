@@ -10,6 +10,7 @@ interface Props {
   onProgram: () => void;
   onRastgele?: () => void;
   onMola?: () => void; // Mola Köşesi, Program Modu'nun yanında
+  ara?: React.ReactNode; // etkinlik arama kutusu (2026-12-14)
   onIfade?: () => void; // İfade Kartları, kartların başında tam genişlikte (Hoca 2026-11-29)
   ebeveyn: Array<{ id: string; emoji: string; label: string; onClick: () => void }>;
   selam: string;
@@ -18,7 +19,7 @@ interface Props {
   ogrenci?: React.ReactNode; // üstte öğrenci kartı (Hoca 2026-11-14)
 }
 
-const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, onMola, onIfade, ebeveyn, selam, baslik, children, ogrenci }) => (
+const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRastgele, onMola, onIfade, ara, ebeveyn, selam, baslik, children, ogrenci }) => (
   <div className="relative flex flex-col items-center h-full w-full max-w-lg landscape:max-w-5xl mx-auto px-4 pt-4 pb-6 overflow-y-auto animate-fade-in">
     <div className={`text-center mb-5 ${tas.baslikKutu}`}>
       <p className={tas.baslikUst}>{selam}</p>
@@ -33,7 +34,8 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
         <span className="flex flex-col"><span className={`text-[15px] font-black leading-tight ${tas.kartBaslik(12)}`}>İfade Kartları <span className="ml-1 px-1.5 rounded-md bg-sky-100 text-sky-700 text-[12px] align-middle">AAC</span></span><span className={`text-[11px] ${tas.kartAlt(12)}`}>Kartlara dokun, cümle kur</span></span>
       </button>
     )}
-    {/* 13 kart (Zihin Kuramı, 2026-12-07): son satır ortalı */}
+    {ara && <div className="w-full mb-3">{ara}</div>}
+    {/* 15 kart (2026-12-14: 5N1K ve Aile Köşesi eklendi); yatayda son satır ortalı */}
     <div className="w-full flex flex-wrap justify-center gap-3">
       {kartlar.map((k, i) => (
         <button key={k.id} onClick={() => onKart(k.id)} className={`w-[calc((100%-1.5rem)/3)] landscape:w-[calc((100%-3.75rem)/6)] flex flex-col items-center text-center p-2 pt-3 min-h-[118px] transition ${tas.kart(i, k.grad)}`}>
@@ -59,7 +61,7 @@ const TemaliAnaMenu: React.FC<Props> = ({ tas, kartlar, onKart, onProgram, onRas
     </div>
 
     <div className="w-full mt-6">
-      <p className={`text-sm font-black mb-2 ${tas.bolumBaslik}`}>👨‍👩‍👧 Ebeveyn Köşesi</p>
+      <p className={`text-sm font-black mb-2 ${tas.bolumBaslik}`}>👨‍👩‍👧 Aile Köşesi</p>
       <div className={`grid ${ebeveyn.length === 4 ? 'grid-cols-4' : 'grid-cols-3'} gap-3`}>
         {ebeveyn.map((e) => (
           <button key={e.id} onClick={e.onClick} className={`flex flex-col items-center justify-center gap-1 py-3 px-1 transition active:scale-95 ${tas.kucukDugme}`}>

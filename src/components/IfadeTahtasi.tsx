@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { ifadeSay } from '../services/sayac.ts';
 import ArrowLeftIcon from './icons/ArrowLeftIcon.tsx';
 import { CommunicationCard, CommunicationCategory } from '../types.ts';
@@ -81,7 +81,9 @@ const KartIcerik: React.FC<{ card: CommunicationCard; kucuk?: boolean }> = ({ ca
 
 const IfadeTahtasi: React.FC<Props> = ({ categories, sentence, onCardClick, onSpeakSentence, onClearSentence, onRemoveLast, onBack, isPremium, printPool, onTogglePrintPool }) => {
   const [boyut, setBoyut] = useState<Boyut>(() => oku('ifade_boyut_v1', 'orta'));
-  const [katId, setKatId] = useState<string>('sik');
+  // Etkinlik aramasından gelindiyse istenen sekme (bir kez okunur)
+  const [katId, setKatId] = useState<string>(() => { try { return sessionStorage.getItem('ifade_sekme') || 'sik'; } catch { return 'sik'; } });
+  useEffect(() => { try { sessionStorage.removeItem('ifade_sekme'); } catch { /* yok say */ } }, []);
   const [altId, setAltId] = useState<string | null>(null);
   const [yazdirma, setYazdirma] = useState(false);
   const yazdirmaIdleri = useMemo(() => new Set(printPool.map((c) => c.id)), [printPool]);

@@ -412,7 +412,7 @@ const emojiIkon = (e: string): React.FC<{ className?: string }> => ({ className 
 
 // Kavram sekmeleri (2026-10): ne öğrettiğine göre 8 sekme + zor seviye kıyaslama.
 // Etkinlik tanımları eski listeden alınır; sadece gruplama değişir.
-const buildTabs = (lang: ReturnType<typeof getCurrentLanguage>): ConceptTab[] => {
+export const buildTabs = (lang: ReturnType<typeof getCurrentLanguage>): ConceptTab[] => {
   const isTr = lang === "tr";
   const tanim = new Map<ActivityType, ConceptActivity>();
   for (const tab of buildEskiTabs(lang)) for (const a of tab.activities) tanim.set(a.type, a);
