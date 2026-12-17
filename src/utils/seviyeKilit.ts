@@ -17,7 +17,7 @@ const oyunAdi = (oyun: string): string => {
   }
   return ad || oyun;
 };
-const ICADLAR: Record<string, string> = { cizgiTakip: 'Çizgi Takip', boyama: 'Şekil Boyama', boyamaKurallı: 'Kurallı Boyama' };
+const ICADLAR: Record<string, string> = { cizgiTakip: 'Çizgi Takip', boyama: 'Şekil Boyama', boyamaKurallı: 'Kurallı Boyama', renkOgrenKarisik: 'Renkler (Karışık)' };
 
 /** Öğrencinin oynadığı, iç seviyesi olan oyunlar */
 export const oyunSeviyeleri = (profil: string): OyunSeviyesi[] => {

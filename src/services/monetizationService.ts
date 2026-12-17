@@ -1,16 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import {
-  AdMob,
-  BannerAdOptions,
-  BannerAdPosition,
-  BannerAdSize,
-} from '@capacitor-community/admob';
 import { Purchases, LOG_LEVEL, PRODUCT_CATEGORY } from '@revenuecat/purchases-capacitor';
-
-// ---- Ad IDs
-const REAL_BANNER_ID = 'ca-app-pub-1337451525993562/1685338874';
-const TEST_BANNER_ID = 'ca-app-pub-3940256099942544/6300978111';
-const BANNER_ID = Capacitor.isNativePlatform() ? REAL_BANNER_ID : TEST_BANNER_ID;
 
 // ---- RevenueCat
 const RC_PUBLIC_SDK_KEY = 'goog_nISmHsACCmafpOJYWwvRhaaFCyW';
@@ -72,68 +61,6 @@ export const initializeRevenueCat = async (userId?: string) => {
   }
 };
 
-// Guard: showBanner must not be called before AdMob.initialize() completes.
-// BannerExecutor throws NullPointerException on Android if called too early.
-let adMobReady = false;
-
-export const initializeAds = async (): Promise<void> => {
-  if (!Capacitor.isNativePlatform()) return;
-
-  try {
-    await AdMob.initialize();
-    console.log('AdMob initialized');
-
-    const cfgFn = (AdMob as any)?.setRequestConfiguration as
-      | ((cfg: any) => Promise<void>)
-      | undefined;
-
-    if (cfgFn) {
-      await cfgFn({
-        maxAdContentRating: 'G',
-        tagForChildDirectedTreatment: true,
-        tagForUnderAgeOfConsent: true,
-      });
-      console.log('Kids mode request configuration applied.');
-    } else {
-      console.log('AdMob setRequestConfiguration API not found; skipping.');
-    }
-
-    adMobReady = true;
-  } catch (e) {
-    console.error('AdMob init error:', e);
-  }
-};
-
-export const showBanner = async () => {
-  if (!Capacitor.isNativePlatform()) return;
-  if (!adMobReady) {
-    console.warn('AdMob not ready yet, skipping banner show.');
-    return;
-  }
-
-  const opts: BannerAdOptions = {
-    adId: BANNER_ID,
-    adSize: BannerAdSize.ADAPTIVE_BANNER,
-    position: BannerAdPosition.TOP_CENTER,
-  };
-
-  try {
-    await AdMob.showBanner(opts);
-    console.log('Banner shown:', BANNER_ID);
-  } catch (e) {
-    console.error('Banner show error:', e);
-  }
-};
-
-export const hideBanner = async () => {
-  if (!Capacitor.isNativePlatform()) return;
-  try {
-    await AdMob.hideBanner();
-  } catch {
-    // no-op
-  }
-};
-
 export const restorePurchases = async (userId?: string) => {
   if (!Capacitor.isNativePlatform()) return false;
 
@@ -143,7 +70,6 @@ export const restorePurchases = async (userId?: string) => {
   try {
     const { customerInfo } = await Purchases.restorePurchases();
     const hasPremium = !!customerInfo.entitlements.active[PREMIUM_ENTITLEMENT_ID];
-    if (hasPremium) await hideBanner();
     return hasPremium;
   } catch (e) {
     console.error('restorePurchases error:', e);
@@ -179,7 +105,6 @@ export const purchasePremium = async (userId?: string) => {
 
     const { customerInfo } = await Purchases.purchasePackage({ aPackage: pkg as any });
     const hasPremium = !!customerInfo.entitlements.active[PREMIUM_ENTITLEMENT_ID];
-    if (hasPremium) await hideBanner();
     return hasPremium;
   } catch (e: any) {
     if (e?.userCancelled) {
@@ -251,7 +176,6 @@ export const purchasePackageByIdentifier = async (packageIdentifier: string, use
     const selected = pkg ?? current.availablePackages[0];
     const { customerInfo } = await Purchases.purchasePackage({ aPackage: selected as any });
     const hasPremium = !!customerInfo.entitlements.active[PREMIUM_ENTITLEMENT_ID];
-    if (hasPremium) await hideBanner();
     return hasPremium;
   } catch (e: any) {
     if (e?.userCancelled) return false;
@@ -278,7 +202,6 @@ export const purchaseMonthlySubscription = async (userId?: string): Promise<bool
     }) ?? current.availablePackages[0];
     const { customerInfo } = await Purchases.purchasePackage({ aPackage: monthly as any });
     const hasPremium = !!customerInfo.entitlements.active[PREMIUM_ENTITLEMENT_ID];
-    if (hasPremium) await hideBanner();
     return hasPremium;
   } catch (e: any) {
     if (e?.userCancelled) return false;
@@ -295,7 +218,6 @@ export const syncPremiumEntitlement = async (userId?: string): Promise<boolean> 
     const { customerInfo } = (await (Purchases as any).getCustomerInfo?.()) || {};
     const info = customerInfo ?? (await Purchases.restorePurchases()).customerInfo;
     const hasPremium = !!info?.entitlements?.active?.[PREMIUM_ENTITLEMENT_ID];
-    if (hasPremium) await hideBanner();
     return !!hasPremium;
   } catch (e) {
     console.error('syncPremiumEntitlement error:', e);
@@ -344,7 +266,6 @@ export const migrateOldPurchases = async (oldUserId: string): Promise<boolean> =
     
     if (hasNewPremium) {
       console.log('✅ Successfully migrated purchases to device user!');
-      await hideBanner();
       
       // Mark migration as complete
       try {

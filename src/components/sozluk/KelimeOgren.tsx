@@ -17,7 +17,8 @@ import { ilkKelimelerOnde } from '../../data/ilkKelimeler.ts';
 interface Oge { kelime: string; url: string }
 // asama: sıradaki kelimenin aşaması (0: 2 şık, 1: 3 şık, 2: 4 şık); hata: o aşamada üst üste geçilemeyen oturum
 // secili: ailenin seçtiği başlangıç kelimesi (Gökhan Hoca: "isteyen istediği meyveden başlasın")
-interface Kayit { ogrenilen: string[]; asama?: number; hata?: number; secili?: string }
+// sabit: öğretmen şık sayısını elle seçti, kendiliğinden artmaz/azalmaz (2026-12-17, ağır düzey sınıfı: "2 şık çalışıyorduk, 3 oldu geri alamadım")
+interface Kayit { ogrenilen: string[]; asama?: number; hata?: number; secili?: string; sabit?: boolean }
 const siradakiBul = (ogeler: Oge[], k: Kayit): Oge | null =>
   ogeler.find(o => o.kelime === k.secili && !k.ogrenilen.includes(o.kelime)) || ogeler.find(o => !k.ogrenilen.includes(o.kelime)) || null;
 
@@ -111,7 +112,9 @@ const KelimeOgren: React.FC<{ katId: string; katAd: string; onBack: () => void; 
   const siradaki = siradakiBul(ogeler, kayit);
   const sifirla = () => { if (window.confirm(`${katAd}: öğrenilen kelimeler sıfırlansın mı?`)) kaydet({ ogrenilen: [] }); };
   // Başka kelime seçilince o kelime 2 şıktan başlar
-  const baslangicSec = (kelime: string) => { if (kelime !== siradaki?.kelime) kaydet({ ogrenilen: kayit.ogrenilen, secili: kelime }); };
+  const baslangicSec = (kelime: string) => { if (kelime !== siradaki?.kelime) kaydet({ ogrenilen: kayit.ogrenilen, secili: kelime, ...(kayit.sabit ? { sabit: true, asama: kayit.asama } : {}) }); };
+  // Öğretmen şık sayısını elle seçer; seçilen sayı sabit kalır, "Otomatik" yeniden 2 → 3 → 4 yapar
+  const sikSec = (i: number | null) => kaydet(i === null ? { ...kayit, sabit: false, hata: 0 } : { ...kayit, asama: i, sabit: true, hata: 0 });
   const ogrenilmemis = ogeler.filter(o => !kayit.ogrenilen.includes(o.kelime));
 
   if (ekran === 'tani') return <Tani katAd={katAd} ogeler={hepsi} onBack={() => setEkran('merkez')}
@@ -132,9 +135,20 @@ const KelimeOgren: React.FC<{ katId: string; katAd: string; onBack: () => void; 
           <span className="flex-1">
             <span className="block text-xl font-black text-slate-800">Tek Tek Öğren</span>
             <span className="block text-sm text-slate-500">{siradaki ? `Sıradaki: ${buyuk(siradaki.kelime)} · ${SIK[kayit.asama || 0]} şık` : 'Hepsi öğrenildi!'} · {ogrenilenler.length} / {ogeler.length} öğrenildi</span>
-            <span className="block text-xs text-slate-400">Her kelime 2 şık, 3 şık, 4 şık; her biri 10 soru, {GECME} doğru → sonraki</span>
+            <span className="block text-xs text-slate-400">{kayit.sabit ? `Şık sayısı sabit: her kelime ${SIK[kayit.asama || 0]} şık, 10 soruda ${GECME} doğru → öğrenildi` : `Her kelime 2 şık, 3 şık, 4 şık; her biri 10 soru, ${GECME} doğru → sonraki`}</span>
           </span>
         </button>
+        {siradaki && (
+          <div className="flex flex-wrap items-center gap-2 rounded-3xl bg-white/70 px-3 py-2">
+            <span className="text-sm font-bold text-slate-600">Şık sayısı:</span>
+            {SIK.filter(n => ogeler.length >= n).map((n, i) => (
+              <button key={n} onClick={() => sikSec(i)}
+                className={`w-11 h-11 rounded-xl text-lg font-black shadow-sm active:scale-95 ${kayit.sabit && (kayit.asama || 0) === i ? 'bg-sky-600 text-white' : 'bg-white text-sky-700'}`}>{n}</button>
+            ))}
+            <button onClick={() => sikSec(null)}
+              className={`px-3 h-11 rounded-xl text-sm font-black shadow-sm active:scale-95 ${!kayit.sabit ? 'bg-sky-600 text-white' : 'bg-white text-sky-700'}`}>Otomatik</button>
+          </div>
+        )}
         {ogrenilmemis.length > 1 && (
           <div className="rounded-3xl bg-white/70 p-3">
             <div className="text-sm font-bold text-slate-600 mb-2">Hangi kelimeyle başlayalım? (dokunun)</div>
@@ -213,6 +227,7 @@ const TekTekOgren: React.FC<{ katAd: string; ogeler: Oge[]; kayit: Kayit; kaydet
   const [ogrendi, setOgrendi] = useState<string | null>(null);
   const dogru = useRef(0);
   const kullanilan = useRef(new Set<string>());
+  const yeniKelime = useRef(false); // kelime öğrenildi; sabit şıkta da yeni kelime önce tek başına gösterilir
 
   useEffect(() => { etkinlikSay(`Kelime Öğren: ${katAd}`, 'acildi'); }, [katAd]);
   useEffect(() => { if (hedef) setSec(secenekler(hedef, ogeler, sik, kullanilan.current)); }, [hedef?.kelime, n, sik]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -229,13 +244,13 @@ const TekTekOgren: React.FC<{ katAd: string; ogeler: Oge[]; kayit: Kayit; kaydet
     const d = dogru.current, ad = `${buyuk(hedef.kelime)} · ${SIK[asama]} şık`;
     etkinlikSay(`Kelime Öğren: ${katAd}`, 'bitti'); basariSay(`Kelime Öğren: ${katAd}`, d, ASAMA_TUR);
     if (d >= GECME) {
-      if (asama + 1 < SIK.length) {
+      if (!kayit.sabit && asama + 1 < SIK.length) {
         kaydet({ ...kayit, asama: asama + 1, hata: 0 });
         setAra(`✅ ${ad} geçildi (${d}/${ASAMA_TUR}). Şimdi ${SIK[asama + 1]} şık.`);
         return;
       }
-      kaydet({ ogrenilen: [...kayit.ogrenilen, hedef.kelime] });
-      setOgrendi(hedef.kelime);
+      kaydet({ ogrenilen: [...kayit.ogrenilen, hedef.kelime], ...(kayit.sabit ? { sabit: true, asama } : {}) });
+      setOgrendi(hedef.kelime); yeniKelime.current = true;
       await konus('Aferin! Yeni bir kelime öğrendin.');
       setOgrendi(null);
       const kalan = ogeler.some(o => o.kelime !== hedef.kelime && !kayit.ogrenilen.includes(o.kelime));
@@ -243,7 +258,7 @@ const TekTekOgren: React.FC<{ katAd: string; ogeler: Oge[]; kayit: Kayit; kaydet
       return;
     }
     const hata = (kayit.hata || 0) + 1;
-    if (hata >= 2) {
+    if (hata >= 2 && !kayit.sabit) {
       kaydet({ ...kayit, asama: Math.max(0, asama - 1), hata: 0 });
       setAra(asama === 0 ? 'İki kez üst üste olmadı. Önce yeniden tanıyalım, sonra deneriz.' : `İki kez üst üste olmadı (${d}/${ASAMA_TUR}). ${SIK[asama - 1]} şıka dönüyoruz.`);
       return;
@@ -252,7 +267,7 @@ const TekTekOgren: React.FC<{ katAd: string; ogeler: Oge[]; kayit: Kayit; kaydet
     setAra(`${ad}: ${d}/${ASAMA_TUR}. Geçmek için ${GECME} gerekiyor; bir daha çalışalım.`);
   };
   // Sonraki oturum: yeni kelimede ya da 2 şıka dönüşte önce kelime tek başına gösterilir
-  const devam = () => { dogru.current = 0; kullanilan.current = new Set(); setN(0); setAra(null); setTanit((kayit.asama || 0) === 0); };
+  const devam = () => { dogru.current = 0; kullanilan.current = new Set(); setN(0); setAra(null); setTanit((kayit.asama || 0) === 0 || yeniKelime.current); yeniKelime.current = false; };
 
   if (!hedef) return <OyunCercevesi baslik={katAd} emoji="🎉" onBack={onBack}><OyunSonu onTekrar={onBack} onBack={onBack} /></OyunCercevesi>;
   return (

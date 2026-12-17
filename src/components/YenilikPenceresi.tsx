@@ -6,16 +6,14 @@ import { etkinlikSay } from '../services/sayac.ts';
 // Açılışta "Bu sürümde yeni" penceresi (Kaan, 2026-10-28): her yeni sürümde bir kez kendiliğinden açılır.
 // 2. sayfa bağış ricası; bağış Google Play ile alındığı için yalnız Android'de.
 // Yeni sürümde: SURUM'ü değiştir, YENILIKLER'i yeniden yaz.
-export const SURUM = '2026-12-e';
+export const SURUM = '2026-12-f';
 const ANAHTAR = 'yenilikGoruldu_v1';
 
 const YENILIKLER: { emoji: string; baslik: string; metin: string }[] = [
-  { emoji: '🔍', baslik: 'Etkinlik arama', metin: 'Ana sayfadaki "Etkinlik ara" kutusuna adını yazın (Türkçe harf şart değil): etkinlik, İfade Kartları sekmesi ya da çalışma kâğıdı doğrudan açılır.' },
-  { emoji: '❓', baslik: '5N1K ve Aile Köşesi ana sayfada', metin: 'Gökhan Hoca\'nın önerisiyle 5N1K ayrı kart oldu. Yanında Zihin Kuramı ve yeni Aile Köşesi: aile rehberi, Evde Yapalım önerileri, fırsat yaratma ve olumlu dil.' },
-  { emoji: '👆', baslik: 'Dokun Say', metin: 'Matematik: rakamdaki noktalara dokunarak say ve topla. Tanı, Say ve Topla aşamaları; 6–9\'da halkalı noktalara iki kez dokunulur.' },
-  { emoji: '📝', baslik: 'Yazı Defteri', metin: 'Çalışma Kâğıtları › El Becerisi: sarı bantlı satırlarda çizgi, rakam ve harf. Baştaki örnek, silik kopyalar, sonra kendin yaz; satırlar kademeli olarak boşalır.' },
-  { emoji: '🩹', baslik: 'Neresi ağrıyor? yüz büyür', metin: 'İfade Kartları › Neresi ağrıyor?: başa dokununca yüz büyür; göz, kulak, diş ya da baş daha kolay gösterilir.' },
-  { emoji: '⚠️', baslik: 'Sorun bildir düzeldi', metin: 'Gönder’e basınca "Gönderilemedi" diyordu, düzeldi. Düğme artık Ses Taklit Kartları ve Şarkılar\'da da var.' },
+  { emoji: '🧩', baslik: 'İfade Kartları: Kartlarım', metin: 'Öğretmenlerin isteğiyle: çocuğun kullanacağı kartları siz seçin (2-4 kartla başlayın). "Çocuk ekranı"nda yalnız o kartlar çok büyük görünür; dokununca kartın adı söylenir.' },
+  { emoji: '🔢', baslik: 'Şık sayısını siz seçin', metin: 'Kelimeler › Tek Tek Öğren: Şık sayısı 2, 3 ya da 4 olarak sabitlenir, kendiliğinden artmaz. "Otomatik" eskisi gibi 2 → 3 → 4 ilerler. Renkler › Karışık da artık 2 şıkla başlar.' },
+  { emoji: '👃', baslik: 'Vücudun Bölümleri: 30 organ', metin: 'Bütün organ resimleri yenilendi; her resimde yalnız o organ var. 14 yeni organ: baş, alın, yanak, çene, kirpik, boyun, dirsek, bilek, tırnak, diz, topuk, karın, sırt, ayak parmağı.' },
+  { emoji: '🔍', baslik: 'Kartlar daha büyük', metin: 'İfade Kartları artık büyük kartlarla açılır; boyutu sağ üstteki düğmeden değiştirebilirsiniz.' },
 ];
 
 // Daha önce kullanılmış cihaz mı? (yeni kuruluma "yenilikler" gösterilmez)

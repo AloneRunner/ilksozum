@@ -371,7 +371,7 @@
     "title": "Ayarlar",
     "premium": {
       "title": "Premium Özellikler",
-      "desc": "Tüm eğitim içeriği ücretsizdir ve herkese açıktır. Premium; reklamları kaldırma, temalar, çalışma kağıtları (çıktı merkezi) ve hızlı geçiş gibi konfor özellikleri sunar. Yeni kullanıcılara 7 günlük deneme süresi tanımlanır. Destek olmak isterseniz Premium satın alabilirsiniz.",
+      "desc": "Tüm eğitim içeriği ücretsizdir ve herkese açıktır. Premium; temalar, çalışma kağıtları (çıktı merkezi) ve hızlı geçiş gibi konfor özellikleri sunar. Yeni kullanıcılara 7 günlük deneme süresi tanımlanır. Destek olmak isterseniz Premium satın alabilirsiniz.",
       "cta": "Premium'a Geç & Destek Ol",
       "mathQuestion": "Ebeveyn Onayı:\n\nDevam etmek için bu soruyu cevaplayın:\n\n{num1} + {num2} = ?",
       "wrongAnswer": "Yanlış cevap. Lütfen tekrar deneyin.",

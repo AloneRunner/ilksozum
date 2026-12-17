@@ -212,7 +212,7 @@ export const NESNE_YENI: Record<number, string> = {
   281: '/images/3810.webp', // kaktüs
   282: '/images/8282.webp', // gece lambası
   283: '/images/4717.webp', // perde
-  285: '/images/6305.webp', // el
+  285: '/images/8285.webp', // el
   287: '/images/5110.webp', // kitaplık
   288: '/images/8288.webp', // kamyon
   289: '/images/6002.webp', // traktör
@@ -351,11 +351,11 @@ export const NESNE_YENI: Record<number, string> = {
   462: '/images/4417.webp', // kuzu
   464: '/images/9034.webp', // 
   465: '/images/9034.webp', // 
-  479: '/images/3005.webp', // gözler
+  479: '/images/8479.webp', // gözler
   480: '/images/8480.webp', // yapboz
   481: '/images/8480.webp', // 
   486: '/images/8486.webp', // pasta dilimi
-  490: '/images/6302.webp', // kulak
+  490: '/images/8490.webp', // kulak
   491: '/images/8491.webp', // balina
   492: '/images/8621.webp', // 
   493: '/images/6016.webp', // sandal
@@ -383,9 +383,9 @@ export const NESNE_YENI: Record<number, string> = {
   548: '/images/8548.webp', // koltuk
   549: '/images/8548.webp', // 
   555: '/images/8555.webp', // kaş
-  556: '/images/6303.webp', // burun
+  556: '/images/8556.webp', // burun
   557: '/images/8557.webp', // dudak
-  558: '/images/6304.webp', // dil
+  558: '/images/8558.webp', // dil
   559: '/images/8559.webp', // omuz
   560: '/images/8560.webp', // kol
   561: '/images/8561.webp', // ayak
@@ -449,7 +449,7 @@ export const NESNE_YENI: Record<number, string> = {
   652: '/images/6860.webp', // 
   654: '/images/8149.webp', // cetvel
   657: '/images/8657.webp', // oyuncaklar
-  662: '/images/2414.webp', // saç
+  662: '/images/8662.webp', // saç
   663: '/images/2414.webp', // 
   668: '/images/4708.webp', // kağıt
   669: '/images/3710.webp', // tahta
@@ -677,7 +677,7 @@ export const NESNE_YENI: Record<number, string> = {
   946: '/images/8946.webp', // kumanda
   947: '/images/8947.webp', // kanguru
   948: '/images/8948.webp', // köpek balığı
-  949: '/images/8557.webp', // ağız
+  949: '/images/8949.webp', // ağız
   978: '/images/8978.webp', // kemer
   979: '/images/8979.webp', // toka
   980: '/images/8815.webp', // tuvalet kağıdı

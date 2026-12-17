@@ -86,7 +86,7 @@ const RenkOgren: React.FC<{ onBack: () => void; onSorular: () => void }> = ({ on
 
   if (ekran.ad === 'karisik') return (
     <SecimOyunu key="karisik" oyunId="renkOgrenKarisik" sayacAdi="Renk Öğren (Karışık)" baslik="Renkler · Karışık" emoji="🎨" onBack={merkez}
-      secenekSayilari={[3, 4]}
+      secenekSayilari={[2, 3, 4]}
       onBitti={(dogru, toplam) => {
         const gecti = dogru >= Math.ceil(toplam * KARISIK_GECME);
         // Kavram tamamı: 10 rengin hepsi öğrenilmiş ve karışık %80

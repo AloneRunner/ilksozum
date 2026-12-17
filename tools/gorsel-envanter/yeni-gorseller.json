@@ -16170,6 +16170,174 @@
       "category": "none",
       "sahne": true,
       "tags": {}
+    },
+    {
+      "id": 8479,
+      "kaynak": "nesne/479-gozler.jpg",
+      "word": "gözler",
+      "category": "none",
+      "sahne": true,
+      "tags": {
+        "nesneEskiId": 479
+      }
+    },
+    {
+      "id": 8556,
+      "kaynak": "nesne/556-burun.jpg",
+      "word": "burun",
+      "category": "none",
+      "sahne": true,
+      "tags": {
+        "nesneEskiId": 556
+      }
+    },
+    {
+      "id": 8949,
+      "kaynak": "nesne/949-agiz.jpg",
+      "word": "ağız",
+      "category": "none",
+      "sahne": true,
+      "tags": {
+        "nesneEskiId": 949
+      }
+    },
+    {
+      "id": 8662,
+      "kaynak": "nesne/662-sac.jpg",
+      "word": "saç",
+      "category": "none",
+      "sahne": true,
+      "tags": {
+        "nesneEskiId": 662
+      }
+    },
+    {
+      "id": 8285,
+      "kaynak": "nesne/285-el.jpg",
+      "word": "el",
+      "category": "none",
+      "sahne": true,
+      "tags": {
+        "nesneEskiId": 285
+      }
+    },
+    {
+      "id": 8490,
+      "kaynak": "nesne/490-kulak.jpg",
+      "word": "kulak",
+      "category": "none",
+      "sahne": true,
+      "tags": {
+        "nesneEskiId": 490
+      }
+    },
+    {
+      "id": 8558,
+      "kaynak": "nesne/558-dil.jpg",
+      "word": "dil",
+      "category": "none",
+      "sahne": true,
+      "tags": {
+        "nesneEskiId": 558
+      }
+    },
+    {
+      "id": 6400,
+      "kaynak": "organ/bas.jpg",
+      "word": "baş",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6401,
+      "kaynak": "organ/alin.jpg",
+      "word": "alın",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6402,
+      "kaynak": "organ/yanak.jpg",
+      "word": "yanak",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6403,
+      "kaynak": "organ/cene.jpg",
+      "word": "çene",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6404,
+      "kaynak": "organ/kirpik.jpg",
+      "word": "kirpik",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6405,
+      "kaynak": "organ/boyun.jpg",
+      "word": "boyun",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6406,
+      "kaynak": "organ/dirsek.jpg",
+      "word": "dirsek",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6407,
+      "kaynak": "organ/bilek.jpg",
+      "word": "bilek",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6408,
+      "kaynak": "organ/tirnak.jpg",
+      "word": "tırnak",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6409,
+      "kaynak": "organ/diz.jpg",
+      "word": "diz",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6410,
+      "kaynak": "organ/topuk.jpg",
+      "word": "topuk",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6411,
+      "kaynak": "organ/karin.jpg",
+      "word": "karın",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6412,
+      "kaynak": "organ/sirt.jpg",
+      "word": "sırt",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
+    },
+    {
+      "id": 6413,
+      "kaynak": "organ/ayak-parmagi.jpg",
+      "word": "ayak parmağı",
+      "category": "Vücudun Bölümleri",
+      "sahne": true
     }
   ]
 }

@@ -12,14 +12,6 @@ const config: CapacitorConfig = {
 
   android: {
   },
-  plugins: {
-    AdMob: {
-      appId: "ca-app-pub-1337451525993562~6961716283",
-      tagForChildDirectedTreatment: true,
-      tagForUnderAgeOfConsent: true,
-      maxAdContentRating: 'G',
-    },
-  }
 };
 
 export default config;

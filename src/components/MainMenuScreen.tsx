@@ -155,21 +155,18 @@ const SystemAnnouncementsCard: React.FC<{ theme: string }> = ({ theme }) => {
         
         {isTr ? (
           <>
-            {/* Duyurular 9.8.2 (2026-12-14): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
+            {/* Duyurular 9.8.3 (2026-12-17): her sürümde baştan yazılır, YenilikPenceresi ile aynı */}
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Etkinlik arama:</b> ana sayfadaki <b>Etkinlik ara</b> kutusuna adını yazın; etkinlik, İfade Kartları sekmesi ya da çalışma kâğıdı doğrudan açılır.
+              <b>YENİ — İfade Kartları › Kartlarım:</b> çocuğun kullanacağı kartları siz seçin (2-4 kartla başlayın). <b>Çocuk ekranı</b>nda yalnız o kartlar çok büyük görünür.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — 5N1K ve Aile Köşesi ana sayfada:</b> Gökhan Hoca’nın önerisiyle 5N1K ayrı kart; yanında Zihin Kuramı ve <b>Aile Köşesi</b> (aile rehberi, Evde Yapalım, fırsat yaratma, olumlu dil).
+              <b>YENİ — Şık sayısını siz seçin:</b> Kelimeler › Tek Tek Öğren’de şık sayısı 2, 3 ya da 4 olarak sabitlenir; kendiliğinden artmaz. Renkler › Karışık da 2 şıkla başlar.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Dokun Say:</b> Matematik’te rakamdaki noktalara dokunarak sayma ve toplama.
+              <b>YENİ — Vücudun Bölümleri 30 organ:</b> bütün organ resimleri yenilendi, 14 yeni organ eklendi (baş, yanak, çene, diz, dirsek, karın, sırt…).
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>YENİ — Yazı Defteri:</b> Çalışma Kâğıtları › El Becerisi’nde sarı bantlı satırlarda çizgi, rakam ve harf yazma: örnek, silik, kendin yaz.
-            </p>
-            <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
-              <b>İyileştirmeler:</b> Neresi ağrıyor?’da başa dokununca yüz büyür; ⚠️ Sorun bildir artık gönderiyor.
+              <b>9.8.2’de gelenler:</b> Etkinlik arama; 5N1K ve Aile Köşesi ana sayfada; Dokun Say; Yazı Defteri.
             </p>
             <p className={`text-xs sm:text-sm leading-relaxed ${subTextClass}`}>
               <b>9.8’de gelenler:</b> ELAKİN, ANETİL ve Hece Okuma; okuma ders kâğıtları; Söyle Bakalım; ileri ve geri zincirleme; gelişim raporunda yeni veriler; isteğe bağlı Kurum Hesabı.
